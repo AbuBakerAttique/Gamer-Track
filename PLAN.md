@@ -21,11 +21,42 @@ Other apps already record results and show a table for free (Couch Champions, Fu
 
 ## Groups
 
-- Create a group. Its creator is the leader.
-- People join by **invite link or QR code**. No username search, no friend requests.
+- Create a group. Its creator is the first admin. "Leader" elsewhere in this plan means an admin.
+- A group can have more than one admin, so a night can run without the creator.
 - One user can belong to many groups.
-- The leader can add and remove players, rename the group, edit or delete any match, hand over leadership, and turn the public page on or off.
-- A member can leave a group and can delete their account.
+- If the only admin leaves, the longest-standing member becomes admin.
+
+### Roles
+
+| Role | Can do |
+|---|---|
+| Visitor (no account) | See a public group page, a shared result card and the invite preview |
+| Guest (a name only) | Be picked for matches, have a rating and history. Cannot act in the app. |
+| Member | See their groups and everything in them, mark themselves present, enter a result for their own match, confirm or dispute, leave the group, edit their profile, delete their account |
+| Admin | Everything a member can, plus: add, rename, merge and remove players; share and reset the invite link; start and end sessions; choose the turn rule; override the queue; edit or delete any match; settle disputes; rename the group; switch the public page; make another admin; delete the group |
+
+### Invite link
+
+- People join by **invite link or QR code**. No username search, no friend requests.
+- The link is `/join/<random code>`. An admin can reset it, which stops the old link working.
+- Someone who is not signed in sees a preview (group name, member count) and "Join with Google". After signing in they come back to the same link.
+- They are asked "Are you one of these players?" and pick their guest name, or join as a new player.
+- Already a member: the link just opens the group.
+- A removed player cannot rejoin by link until an admin allows it.
+- Two people claim the same guest: the first claim wins and an admin can undo it.
+- Optional setting: an admin approves each join.
+
+### Inside a group
+
+After signing in, the home screen is **My groups**: one card per group with its name, your rank and a "Live now" badge when a session is running. With only one group, the app opens it directly.
+
+A group has four tabs, and a fifth for admins:
+
+- **Tonight:** the live session, who plays next and the queue. Shows the last recap when nothing is running.
+- **Table:** season ratings for 1v1 and 2v2, and past seasons.
+- **Matches:** full history, plus results waiting for you to confirm or dispute.
+- **Players:** everyone in the group. Tap a player for their stats and your head-to-head against them.
+- **Settings** (admins): players, invite link, admins, public page.
 
 ## Sessions and the turn queue
 
@@ -81,6 +112,20 @@ The table also shows played, won, drawn, lost, goals for, goals against and goal
 - Adjusted goals are used for goal difference and for the win margin. Goals in extra time are not counted.
 - The score shown in match history is always the real score.
 
+## Streaks
+
+Streaks are worked out from match history, so they cost little to build.
+
+- **Win streak:** wins in a row. A draw or a loss ends it.
+- **Unbeaten streak:** matches in a row without a loss.
+- **Weekly streak:** weeks in a row in which the player, or the group, played at least one match. Weekly, not daily, because most groups meet once or twice a week.
+- 1v1 and 2v2 streaks are counted separately, like the ratings.
+- A streak of 3 or more shows next to the player's name in the table, the queue and on result cards.
+- **Streak ender:** the result card calls it out when someone ends a streak of 5 or more.
+- Each profile keeps the player's best streak of each kind. Each season records the longest.
+- Streaks give no rating points. They are for bragging, and the rating already rewards winning.
+- An edited or deleted match recalculates streaks, like ratings.
+
 ## Sharing
 
 - **Result card:** an image of the final score and rating changes, made to paste into the group chat. It carries the group link.
@@ -88,6 +133,8 @@ The table also shows played, won, drawn, lost, goals for, goals against and goal
 - **Public page:** groups that opt in appear on the home page with their table. Only usernames and results are shown. Every member must agree before a group goes public.
 
 ## User flows
+
+A rough wireframe of flows 1, 2 and 2b is in [docs/flow-sketch.html](docs/flow-sketch.html). Download it and open it in a browser.
 
 ### 1. First game night
 
@@ -103,10 +150,18 @@ Nobody except Ali created an account.
 
 ### 2. A friend joins properly
 
-1. Hamza taps the group link from the recap card.
-2. He signs in with Google and sees "Are you one of these players?"
-3. He picks "Hamza". His guest history is now his.
-4. From now on he can mark himself present and confirm his own matches.
+1. Ali opens the group, taps Invite, and shares the link in the group chat.
+2. Hamza taps the link. He is not signed in, so he sees the group preview and "Join with Google".
+3. He signs in and comes back to the same link.
+4. He sees "Are you one of these players?" and picks "Hamza". His guest history is now his.
+5. He lands in the group. From now on he can mark himself present and confirm his own matches.
+
+### 2b. Opening a group later
+
+1. Hamza opens the app and signs in.
+2. He sees My groups: "Hostel 4B", his rank, and "Live now".
+3. He taps it and lands on Tonight, where he sees who is playing and where he is in the queue.
+4. He checks Table for his rating, Matches for a result waiting for him, and Players for his record against Ali.
 
 ### 3. A 2v2 round
 
@@ -153,32 +208,49 @@ Nobody except Ali created an account.
 | App | Next.js with TypeScript, mobile-first, installable as a PWA |
 | Styling | Tailwind CSS |
 | Hosting | Vercel Hobby (non-commercial use only) |
-| Database | Neon Postgres, added through the Vercel Marketplace |
-| Database access | Drizzle ORM |
-| Login | Better Auth with Google sign-in and its username plugin |
+| Backend | Supabase: Postgres database, Google sign-in, realtime updates, file storage for result photos |
 | Result cards | Images generated on the server |
 | Photo entry | An AI vision model through its API (paid per use) |
 
+- Next.js, not a Vite single-page app: invite links and result cards need server-rendered previews for WhatsApp, public pages must load without signing in, and ratings must be calculated on the server.
+- Row-level security is on for every table. Members can read only their own groups.
+- A match and its rating changes are saved together in one database function, never from the browser.
+- The session screen updates live through Supabase realtime. No polling.
 - No email service is needed in v1. Add one, with our own domain, if we add email and password login.
-- The session screen refreshes about every 30 seconds, and only while the page is visible.
-- Secrets (database URL, auth secret, Google client secret, AI API key) go in `.env.local` and Vercel settings, never in git.
+- Check the Supabase free-tier limits before launch, including whether an idle project is paused.
+- Secrets (Supabase service key, Google client secret, AI API key) go in `.env.local` and Vercel settings, never in git.
 - Keep the data model free of football-only assumptions so other games can be added.
 - Vercel Hobby does not allow commercial use. Move to a paid plan before any ads, paid features or lounge customers.
 
 ## Build order
 
 1. Project setup and first deploy
-2. Google sign-in for the group creator
-3. Groups, guest players and invite link
-4. Match entry, with edit and delete
-5. Rating table, match history and seasons
-6. Sessions, present list, turn queue and 2v2 pairing
-7. Result card, session recap and public page
-8. Photo entry
-9. Claiming a guest profile, confirmation and disputes
-10. "Ready to play" for online groups
+2. Supabase project, Google sign-in, row-level security
+3. Groups, guest players, My groups and the group tabs
+4. Invite link: preview, sign in, claim a guest name, join
+5. Match entry, with edit and delete
+6. Rating table, match history, seasons and streaks
+7. Sessions, present list, turn queue and 2v2 pairing
+8. Result card, session recap and public page
+9. Photo entry
+10. Confirmation, disputes, more than one admin, merging players
+11. "Ready to play" for online groups
+12. Global: profiles, challenges and the global table (see below)
 
 Before step 2, run one real game night with the queue rules on paper and note where people argue.
+
+## Global (phase 2)
+
+Players find opponents outside their own group, anywhere in the world, and play online on PS5. Build this only after groups come back week after week.
+
+- **Public profile** (opt in): username, country, PSN ID, global rating, record.
+- **Global table**, with a filter by country.
+- **Challenge request:** send one to any public player. If they accept, each sees the other's PSN ID and they arrange the match on PlayStation.
+- **Global rating is separate from group ratings.** It counts only challenge matches that both players confirm. Group matches never count, because ratings from separate groups cannot be compared and results inside a group are easy to invent.
+- A new global rating is marked provisional for the first 10 matches.
+- **Share cards:** a player card and a rank card sized for Instagram stories and WhatsApp status.
+- **Block and report** on every profile and request, from the first day.
+- **Chat:** start without it. Players already have PSN messages once they exchange IDs. In-app chat with strangers needs moderation, reporting and an age policy, so add it only if challenges are being used.
 
 ## Later ideas
 
@@ -187,7 +259,7 @@ Before step 2, run one real game night with the queue rules on paper and note wh
 - **Random club draw** and records by club
 - **Stakes:** "loser buys chai", with a running tab per group
 - **Tournament night:** knockout or league for one evening
-- **Awards:** biggest upset, longest streak, giant-killer
+- **Awards:** biggest upset, giant-killer
 - **AI extras:** rivalry write-ups, plain-language questions about the stats, typing a result as a sentence, flagging odd results for the leader
 - **WhatsApp bot** that takes results and answers "who's next?"
 - **Gaming lounges:** a public queue and house leaderboard for a venue
@@ -200,7 +272,10 @@ Before step 2, run one real game night with the queue rules on paper and note wh
 - Which rotation rule do our own groups use today?
 - Is this for our own friends or a product meant to grow?
 - Is a small paid cost for photo entry acceptable?
-- Can minors use it?
+- Can minors use it? This matters most once strangers can contact each other.
+- How do we stop two friends faking challenge matches to climb the global table?
+- In-app chat or PSN messages only?
+- The name. Candidates so far: Got Next, Run It Back, Baari, Winner Stays, Couch Clash. None checked for availability.
 
 ## Working together
 

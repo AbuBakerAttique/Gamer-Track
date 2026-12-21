@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BaariBoard flow sketch</title>
+<link href="https://fonts.googleapis.com/css2?family=Patrick+Hand&display=swap" rel="stylesheet">
+<style>
+body{margin:0;padding:32px 24px 80px;background:#f3f3f1;color:#1f1f1f;font-family:'Patrick Hand','Comic Sans MS',cursive;font-size:20px;line-height:1.25}
+h1{font-weight:400;font-size:44px;margin:0 0 8px}
+h2{font-weight:400;font-size:32px;margin:56px 0 20px}
+h3{font-weight:400;font-size:22px;margin:0 0 10px}
+.lead{color:#555;max-width:720px;margin:0}
+.row{display:flex;flex-wrap:wrap;gap:40px 32px}
+.shot{width:390px;max-width:100%;scroll-margin-top:16px}
+.phone{box-sizing:border-box;width:100%;height:844px;padding:24px;display:flex;flex-direction:column;gap:14px;background:#fff;border:2px solid #1f1f1f;border-radius:28px;overflow:hidden}
+.step{font-size:17px;color:#555}
+.note{margin:12px 0 0;padding:12px 14px;background:#e9e9e6;border-radius:8px;font-size:18px}
+.shot:target .phone{outline:4px solid #1d4ed8;outline-offset:4px}
+a{color:#1d4ed8}
+.t{border-collapse:separate;border-spacing:0;overflow:clip}
+.t tbody tr:last-child td,.t tbody tr:last-child th{border-bottom:0}
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion: reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<h1>BaariBoard flow sketch</h1>
+<p class="lead">A rough wireframe of the main flows in PLAN.md. Names, scores and ratings are made-up examples. The blue button on each screen jumps to the next screen.</p>
+<h2>First game night, screen by screen</h2>
+<div class="row">
+<section id="Main" class="shot">
+<h3>1. Sign in</h3>
+<div class="phone"><div class="step">Step 1 · Sign in</div>
+<div style="flex-grow: 1"></div>
+<div style="align-self: center; width: 96px; height: 96px; border: 2px solid #1f1f1f; border-radius: 24px; display: flex; align-items: center; justify-content: center; font-size: 44px">B</div>
+<h1 style="margin: 0; font-size: 44px; font-weight: 400; text-align: center">BaariBoard</h1>
+<div style="text-align: center; font-size: 24px">Whose turn is it?</div>
+<div style="flex-grow: 1"></div>
+<a href="#Group" style="display: flex; align-items: center; justify-content: center; min-height: 52px; border: 2px solid #1f1f1f; border-radius: 12px; background: #1d4ed8; color: #ffffff; text-decoration: none; font-size: 22px">Continue with Google</a>
+<div style="text-align: center; font-size: 18px; color: #555555">Only the person who creates the group signs in. Everyone else can be a guest.</div>
+</div>
+<p class="note">Only the group creator needs an account.</p>
+</section>
+<section id="Group" class="shot">
+<h3>2. New group</h3>
+<div class="phone"><div class="step">Step 2 · Create a group and add players</div>
+<h1 style="margin: 0; font-size: 36px; font-weight: 400; line-height: 1.1">New group</h1>
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 18px; color: #555555">Group name<input type="text" value="Hostel 4B" style="min-height: 46px; box-sizing: border-box; padding: 0 12px; border: 2px solid #1f1f1f; border-radius: 10px; font: inherit; font-size: 20px; color: #1f1f1f"></label>
+<div style="font-size: 18px; color: #555555">Players (just type a name, no account needed)</div>
+<div style="display: flex; flex-direction: column; gap: 8px"><div style="display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 44px; box-sizing: border-box; padding: 0 12px; border: 2px solid #1f1f1f; border-radius: 10px; background: #ffffff"><span>Ali (you)</span><span style="font-size: 17px; color: #555555">leader</span></div>
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 44px; box-sizing: border-box; padding: 0 12px; border: 2px solid #1f1f1f; border-radius: 10px; background: #ffffff"><span>Hamza</span><span style="font-size: 17px; color: #555555">guest</span></div>
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 44px; box-sizing: border-box; padding: 0 12px; border: 2px solid #1f1f1f; border-radius: 10px; background: #ffffff"><span>Bilal</span><span style="font-size: 17px; color: #555555">guest</span></div>
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 44px; box-sizing: border-box; padding: 0 12px; border: 2px solid #1f1f1f; border-radius: 10px; background: #ffffff"><span>Usman</span><span style="font-size: 17px; color: #555555">guest</span></div>
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 44px; box-sizing: border-box; padding: 0 12px; border: 2px solid #1f1f1f; border-radius: 10px; background: #ffffff"><span>Saad</span><span style="font-size: 17px; color: #555555">guest</span></div>
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 44px; box-sizing: border-box; padding: 0 12px; border: 2px solid #1f1f1f; border-radius: 10px; background: #ffffff"><span>Zain</span><span style="font-size: 17px; color: #555555">guest</span></div>
+<button type="button" style="min-height: 46px; border: 2px dashed #1f1f1f; border-radius: 12px; background: #ffffff; color: #1f1f1f; font: inherit; flex-grow: 1">+ Add a name</button></div>
+<div style="flex-grow: 1"></div>
+<div style="display: flex; gap: 10px"><button type="button" style="min-height: 46px; border: 2px solid #1f1f1f; border-radius: 12px; background: #ffffff; color: #1f1f1f; font: inherit; flex-grow: 1">Copy invite link</button>
+<button type="button" style="min-height: 46px; border: 2px solid #1f1f1f; border-radius: 12px; background: #ffffff; color: #1f1f1f; font: inherit; flex-grow: 1">Show QR</button></div>
+<a href="#Session" style="display: flex; align-items: center; justify-content: center; min-height: 52px; border: 2px solid #1f1f1f; border-radius: 12px; background: #1d4ed8; color: #ffffff; text-decoration: none; font-size: 22px">Start a session</a>
+</div>
+<p class="note">Players are typed in as guests. The invite link replaces friend requests.</p>
+</section>
+<section id="Session" class="shot">
+<h3>3. Start session</h3>
+<div class="phone"><div class="step">Step 3 · Start tonight's session</div>
+<h1 style="margin: 0; font-size: 36px; font-weight: 400; line-height: 1.1">Tonight</h1>
+<div style="font-size: 18px; color: #555555">Who is here?</div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px"><label style="display: flex; align-items: center; gap: 12px; min-height: 44px; box-sizing: border-box; padding: 0 12px; border: 2px solid #1f1f1f; border-radius: 10px"><input type="checkbox" checked style="width: 22px; height: 22px; accent-color: #1d4ed8"><span>Ali</span></label>
+<label style="display: flex; align-items: center; gap: 12px; min-height: 44px; box-sizing: border-box; padding: 0 12px; border: 2px solid #1f1f1f; border-radius: 10px"><input type="checkbox" checked style="width: 22px; height: 22px; accent-color: #1d4ed8"><span>Hamza</span></label>
+<label style="display: flex; align-items: center; gap: 12px; min-height: 44px; box-sizing: border-box; padding: 0 12px; border: 2px solid #1f1f1f; border-radius: 10px"><input type="checkbox" checked style="width: 22px; height: 22px; accent-color: #1d4ed8"><span>Bilal</span></label>
+<label style="display: flex; align-items: center; gap: 12px; min-height: 44px; box-sizing: border-box; padding: 0 12px; border: 2px solid #1f1f1f; border-radius: 10px"><input type="checkbox" checked style="width: 22px; height: 22px; accent-color: #1d4ed8"><span>Usman</span></label>
+<label style="display: flex; align-items: center; gap: 12px; min-height: 44px; box-sizing: border-box; padding: 0 12px; border: 2px solid #1f1f1f; border-radius: 10px"><input type="checkbox" checked style="width: 22px; height: 22px; accent-color: #1d4ed8"><span>Saad</span></label>
+<label style="display: flex; align-items: center; gap: 12px; min-height: 44px; box-sizing: border-box; padding: 0 12px; border: 2px solid #1f1f1f; border-radius: 10px"><input type="checkbox"  style="width: 22px; height: 22px; accent-color: #1d4ed8"><span>Zain</span></label></div>
+<div style="font-size: 18px; color: #555555">How do turns work?</div>
+<div style="display: flex; flex-direction: column; gap: 8px"><label style="display: flex; align-items: center; gap: 12px; min-height: 44px; box-sizing: border-box; padding: 0 12px; border: 2px solid #1f1f1f; border-radius: 10px; background: #e8eefc"><input type="radio" name="mode-Session" checked style="width: 22px; height: 22px; accent-color: #1d4ed8"><span>Winner stays on</span><span style="font-size: 16px; color: #555555; margin-left: auto">loser to the back</span></label>
+<label style="display: flex; align-items: center; gap: 12px; min-height: 44px; box-sizing: border-box; padding: 0 12px; border: 2px solid #1f1f1f; border-radius: 10px; background: #ffffff"><input type="radio" name="mode-Session"  style="width: 22px; height: 22px; accent-color: #1d4ed8"><span>Fair rotation</span><span style="font-size: 16px; color: #555555; margin-left: auto">least played first</span></label>
+<label style="display: flex; align-items: center; gap: 12px; min-height: 44px; box-sizing: border-box; padding: 0 12px; border: 2px solid #1f1f1f; border-radius: 10px; background: #ffffff"><input type="radio" name="mode-Session"  style="width: 22px; height: 22px; accent-color: #1d4ed8"><span>Round robin</span><span style="font-size: 16px; color: #555555; margin-left: auto">everyone plays everyone</span></label></div>
+<div style="font-size: 18px; color: #555555">Match type</div>
+<div style="display: flex; gap: 10px"><button type="button" style="min-height: 46px; flex-grow: 1; border: 2px solid #1f1f1f; border-radius: 12px; background: #e8eefc; color: #1f1f1f; font: inherit">1v1</button>
+<button type="button" style="min-height: 46px; border: 2px solid #1f1f1f; border-radius: 12px; background: #ffffff; color: #1f1f1f; font: inherit; flex-grow: 1">2v2</button></div>
+<div style="flex-grow: 1"></div>
+<a href="#Queue" style="display: flex; align-items: center; justify-content: center; min-height: 52px; border: 2px solid #1f1f1f; border-radius: 12px; background: #1d4ed8; color: #ffffff; text-decoration: none; font-size: 22px">Start</a>
+</div>
+<p class="note">The leader ticks who is here and picks the turn rule.</p>
+</section>
+<section id="Queue" class="shot">
+<h3>4. Up next</h3>
+<div class="phone"><div class="step">Step 4 · The app says who plays</div>
+<h1 style="margin: 0; font-size: 36px; font-weight: 400; line-height: 1.1">Up next</h1>
+<div style="border: 2px solid #1f1f1f; border-radius: 14px; padding: 18px; display: flex; flex-direction: column; gap: 10px; background: #e8eefc"><div style="display: flex; align-items: center; justify-content: space-between; font-size: 32px"><span>Ali</span><span style="font-size: 22px; color: #555555">v</span><span>Hamza</span></div><div style="font-size: 18px; color: #555555">1v1 · 4 minute halves</div><div style="font-size: 18px">Why: Ali won the last match, Hamza has waited longest.</div></div>
+<a href="#Result" style="display: flex; align-items: center; justify-content: center; min-height: 52px; border: 2px solid #1f1f1f; border-radius: 12px; background: #1d4ed8; color: #ffffff; text-decoration: none; font-size: 22px">Enter result</a>
+<div style="display: flex; gap: 10px"><button type="button" style="min-height: 46px; border: 2px solid #1f1f1f; border-radius: 12px; background: #ffffff; color: #1f1f1f; font: inherit; flex-grow: 1">Skip</button>
+<button type="button" style="min-height: 46px; border: 2px solid #1f1f1f; border-radius: 12px; background: #ffffff; color: #1f1f1f; font: inherit; flex-grow: 1">Change players</button></div>
+<div style="font-size: 18px; color: #555555">Waiting</div>
+<div style="display: flex; flex-direction: column; gap: 8px"><div style="display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 44px; box-sizing: border-box; padding: 0 12px; border: 2px solid #1f1f1f; border-radius: 10px; background: #ffffff"><span>1. Bilal</span><span style="font-size: 17px; color: #555555">played 1</span></div>
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 44px; box-sizing: border-box; padding: 0 12px; border: 2px solid #1f1f1f; border-radius: 10px; background: #ffffff"><span>2. Usman</span><span style="font-size: 17px; color: #555555">played 1</span></div>
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 44px; box-sizing: border-box; padding: 0 12px; border: 2px solid #1f1f1f; border-radius: 10px; background: #ffffff"><span>3. Saad</span><span style="font-size: 17px; color: #555555">played 0</span></div></div>
+<div style="flex-grow: 1"></div>
+<a href="#Recap" style="align-self: center; min-height: 44px; display: flex; align-items: center; font-size: 20px">End session</a>
+</div>
+<p class="note">The core screen. The app picks the match and says why.</p>
+</section>
+<section id="Result" class="shot">
+<h3>5. Enter result</h3>
+<div class="phone"><div class="step">Step 5 · Enter the score</div>
+<h1 style="margin: 0; font-size: 36px; font-weight: 400; line-height: 1.1">Full time</h1>
+<div style="display: flex; gap: 16px"><div style="flex: 1 1 0; display: flex; flex-direction: column; gap: 8px; align-items: stretch"><div style="font-size: 26px; text-align: center">Ali</div><label style="display: flex; flex-direction: column; gap: 4px; font-size: 16px; color: #555555">Club<input type="text" value="Arsenal" style="min-height: 44px; box-sizing: border-box; padding: 0 10px; border: 2px solid #1f1f1f; border-radius: 10px; font: inherit; color: #1f1f1f; width: 100%"></label><label style="display: flex; flex-direction: column; gap: 4px; font-size: 16px; color: #555555">Goals<input type="number" value="3" style="height: 96px; box-sizing: border-box; border: 2px solid #1f1f1f; border-radius: 14px; font: inherit; font-size: 56px; text-align: center; color: #1f1f1f; width: 100%"></label></div>
+<div style="flex: 1 1 0; display: flex; flex-direction: column; gap: 8px; align-items: stretch"><div style="font-size: 26px; text-align: center">Hamza</div><label style="display: flex; flex-direction: column; gap: 4px; font-size: 16px; color: #555555">Club<input type="text" value="Real Madrid" style="min-height: 44px; box-sizing: border-box; padding: 0 10px; border: 2px solid #1f1f1f; border-radius: 10px; font: inherit; color: #1f1f1f; width: 100%"></label><label style="display: flex; flex-direction: column; gap: 4px; font-size: 16px; color: #555555">Goals<input type="number" value="1" style="height: 96px; box-sizing: border-box; border: 2px solid #1f1f1f; border-radius: 14px; font: inherit; font-size: 56px; text-align: center; color: #1f1f1f; width: 100%"></label></div></div>
+<div style="font-size: 18px; color: #555555">Half length (minutes)</div>
+<div style="display: flex; gap: 8px"><button type="button" style="min-height: 44px; flex-grow: 1; border: 2px solid #1f1f1f; border-radius: 10px; background: #ffffff; color: #1f1f1f; font: inherit">3</button>
+<button type="button" style="min-height: 44px; flex-grow: 1; border: 2px solid #1f1f1f; border-radius: 10px; background: #e8eefc; color: #1f1f1f; font: inherit">4</button>
+<button type="button" style="min-height: 44px; flex-grow: 1; border: 2px solid #1f1f1f; border-radius: 10px; background: #ffffff; color: #1f1f1f; font: inherit">5</button>
+<button type="button" style="min-height: 44px; flex-grow: 1; border: 2px solid #1f1f1f; border-radius: 10px; background: #ffffff; color: #1f1f1f; font: inherit">6</button></div>
+<button type="button" style="min-height: 46px; border: 2px dashed #1f1f1f; border-radius: 12px; background: #ffffff; color: #1f1f1f; font: inherit; flex-grow: 0">Scan the full-time screen (later)</button>
+<div style="flex-grow: 1"></div>
+<div style="font-size: 18px; color: #555555">Counts straight away. Hamza can confirm or dispute later.</div>
+<a href="#Table" style="display: flex; align-items: center; justify-content: center; min-height: 52px; border: 2px solid #1f1f1f; border-radius: 12px; background: #1d4ed8; color: #ffffff; text-decoration: none; font-size: 22px">Save</a>
+</div>
+<p class="note">Under ten seconds. Players are already filled in from the queue.</p>
+</section>
+<section id="Table" class="shot">
+<h3>6. Table</h3>
+<div class="phone"><div class="step">Step 6 · The table updates</div>
+<h1 style="margin: 0; font-size: 36px; font-weight: 400; line-height: 1.1">Hostel 4B</h1>
+<div style="font-size: 18px; color: #555555">December season · ratings start at 1000</div>
+<div style="display: flex; gap: 8px"><button type="button" style="min-height: 44px; flex-grow: 1; border: 2px solid #1f1f1f; border-radius: 10px; background: #e8eefc; color: #1f1f1f; font: inherit">1v1</button>
+<button type="button" style="min-height: 44px; flex-grow: 1; border: 2px solid #1f1f1f; border-radius: 10px; background: #ffffff; color: #1f1f1f; font: inherit">2v2</button>
+<button type="button" style="min-height: 44px; flex-grow: 1; border: 2px solid #1f1f1f; border-radius: 10px; background: #ffffff; color: #1f1f1f; font: inherit">History</button></div>
+<table class="t" style="width: 100%; border: 2px solid #1f1f1f; border-radius: 12px"><thead><tr><th scope="col" style="width: 8%; text-align: left; font-weight: 400; font-size: 17px; color: #555555; border-bottom: 2px solid #1f1f1f; padding: 10px 6px">#</th><th scope="col" style="width: 28%; text-align: left; font-weight: 400; font-size: 17px; color: #555555; border-bottom: 2px solid #1f1f1f; padding: 10px 6px">Player</th><th scope="col" style="width: 10%; text-align: right; font-weight: 400; font-size: 17px; color: #555555; border-bottom: 2px solid #1f1f1f; padding: 10px 6px">P</th><th scope="col" style="width: 10%; text-align: right; font-weight: 400; font-size: 17px; color: #555555; border-bottom: 2px solid #1f1f1f; padding: 10px 6px">W</th><th scope="col" style="width: 20%; text-align: right; font-weight: 400; font-size: 17px; color: #555555; border-bottom: 2px solid #1f1f1f; padding: 10px 6px">Rating</th><th scope="col" style="width: 24%; text-align: right; font-weight: 400; font-size: 17px; color: #555555; border-bottom: 2px solid #1f1f1f; padding: 10px 6px">Tonight</th></tr></thead><tbody><tr><td style="border-bottom: 2px solid #1f1f1f; padding: 10px 6px">1</td><th scope="row" style="text-align: left; font-weight: 400; border-bottom: 2px solid #1f1f1f; padding: 10px 6px">Ali</th><td style="text-align: right; border-bottom: 2px solid #1f1f1f; padding: 10px 6px">3</td><td style="text-align: right; border-bottom: 2px solid #1f1f1f; padding: 10px 6px">3</td><td style="text-align: right; font-size: 22px; border-bottom: 2px solid #1f1f1f; padding: 10px 6px">1042</td><td style="text-align: right; color: #555555; border-bottom: 2px solid #1f1f1f; padding: 10px 6px">+20</td></tr><tr><td style="border-bottom: 2px solid #1f1f1f; padding: 10px 6px">2</td><th scope="row" style="text-align: left; font-weight: 400; border-bottom: 2px solid #1f1f1f; padding: 10px 6px">Bilal</th><td style="text-align: right; border-bottom: 2px solid #1f1f1f; padding: 10px 6px">2</td><td style="text-align: right; border-bottom: 2px solid #1f1f1f; padding: 10px 6px">1</td><td style="text-align: right; font-size: 22px; border-bottom: 2px solid #1f1f1f; padding: 10px 6px">1011</td><td style="text-align: right; color: #555555; border-bottom: 2px solid #1f1f1f; padding: 10px 6px">+11</td></tr><tr><td style="border-bottom: 2px solid #1f1f1f; padding: 10px 6px">3</td><th scope="row" style="text-align: left; font-weight: 400; border-bottom: 2px solid #1f1f1f; padding: 10px 6px">Usman</th><td style="text-align: right; border-bottom: 2px solid #1f1f1f; padding: 10px 6px">2</td><td style="text-align: right; border-bottom: 2px solid #1f1f1f; padding: 10px 6px">1</td><td style="text-align: right; font-size: 22px; border-bottom: 2px solid #1f1f1f; padding: 10px 6px">1000</td><td style="text-align: right; color: #555555; border-bottom: 2px solid #1f1f1f; padding: 10px 6px">0</td></tr><tr><td style="border-bottom: 2px solid #1f1f1f; padding: 10px 6px">4</td><th scope="row" style="text-align: left; font-weight: 400; border-bottom: 2px solid #1f1f1f; padding: 10px 6px">Saad</th><td style="text-align: right; border-bottom: 2px solid #1f1f1f; padding: 10px 6px">1</td><td style="text-align: right; border-bottom: 2px solid #1f1f1f; padding: 10px 6px">0</td><td style="text-align: right; font-size: 22px; border-bottom: 2px solid #1f1f1f; padding: 10px 6px">988</td><td style="text-align: right; color: #555555; border-bottom: 2px solid #1f1f1f; padding: 10px 6px">-12</td></tr><tr><td style="border-bottom: 2px solid #1f1f1f; padding: 10px 6px">5</td><th scope="row" style="text-align: left; font-weight: 400; border-bottom: 2px solid #1f1f1f; padding: 10px 6px">Hamza</th><td style="text-align: right; border-bottom: 2px solid #1f1f1f; padding: 10px 6px">2</td><td style="text-align: right; border-bottom: 2px solid #1f1f1f; padding: 10px 6px">0</td><td style="text-align: right; font-size: 22px; border-bottom: 2px solid #1f1f1f; padding: 10px 6px">959</td><td style="text-align: right; color: #555555; border-bottom: 2px solid #1f1f1f; padding: 10px 6px">-19</td></tr></tbody></table>
+<div style="font-size: 18px; color: #555555">Ali beat Hamza 3-1 · Ali +20, Hamza -20</div>
+<div style="flex-grow: 1"></div>
+<div style="border: 2px solid #1f1f1f; border-radius: 12px; padding: 12px; font-size: 20px">Next: Ali v Bilal</div>
+<a href="#Queue" style="display: flex; align-items: center; justify-content: center; min-height: 52px; border: 2px solid #1f1f1f; border-radius: 12px; background: #1d4ed8; color: #ffffff; text-decoration: none; font-size: 22px">Back to the queue</a>
+</div>
+<p class="note">Ratings (Elo) replace the old points total. One table per month.</p>
+</section>
+<section id="Recap" class="shot">
+<h3>7. Session recap</h3>
+<div class="phone"><div class="step">Step 7 · End the night and share</div>
+<h1 style="margin: 0; font-size: 36px; font-weight: 400; line-height: 1.1">Session recap</h1>
+<div style="border: 2px solid #1f1f1f; border-radius: 14px; padding: 18px; display: flex; flex-direction: column; gap: 12px"><div style="font-size: 26px">Hostel 4B · 21 Dec</div><div style="color: #555555">5 players · 5 matches</div><div style="display: flex; flex-direction: column; gap: 6px"><div style="display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 44px; box-sizing: border-box; padding: 0 12px; border: 2px solid #1f1f1f; border-radius: 10px; background: #ffffff"><span>Ali 3-1 Hamza</span></div>
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 44px; box-sizing: border-box; padding: 0 12px; border: 2px solid #1f1f1f; border-radius: 10px; background: #ffffff"><span>Bilal 4-0 Saad</span></div>
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 44px; box-sizing: border-box; padding: 0 12px; border: 2px solid #1f1f1f; border-radius: 10px; background: #ffffff"><span>Ali 2-2 Usman</span></div></div><div>Top of the table: Ali, 1042</div><div>Biggest win: Bilal 4-0 Saad</div><div>On a streak: Ali, 3 unbeaten</div><div style="font-size: 17px; color: #555555">baariboard.app/g/hostel-4b</div></div>
+<a href="#Main" style="display: flex; align-items: center; justify-content: center; min-height: 52px; border: 2px solid #1f1f1f; border-radius: 12px; background: #1d4ed8; color: #ffffff; text-decoration: none; font-size: 22px">Share to group chat</a>
+<div style="flex-grow: 1"></div>
+<div style="border: 2px dashed #1f1f1f; border-radius: 12px; padding: 12px; font-size: 18px">A friend taps the link, signs in, and picks their name. Their guest history becomes theirs.</div>
+</div>
+<p class="note">The recap card is how the app spreads: it carries the group link.</p>
+</section>
+</div>
+<h2>Joining by link and opening a group</h2>
+<div class="row">
+<section id="Invite" class="shot">
+<h3>8. Invite (admin)</h3>
+<div class="phone"><div class="step">Step 8 · The admin shares the link</div>
+<h1 style="margin: 0; font-size: 36px; font-weight: 400; line-height: 1.1">Invite players</h1>
+<div role="img" aria-label="QR code placeholder" style="align-self: center; width: 180px; height: 180px; border: 2px solid #1f1f1f; border-radius: 12px; display: flex; align-items: center; justify-content: center; color: #555555">QR code</div>
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 44px; box-sizing: border-box; padding: 0 12px; border: 2px solid #1f1f1f; border-radius: 10px; background: #ffffff"><span style="font-size: 18px">baariboard.app/join/x7k2p</span></div>
+<div style="display: flex; gap: 10px"><button type="button" style="min-height: 46px; border: 2px solid #1f1f1f; border-radius: 12px; background: #ffffff; color: #1f1f1f; font: inherit; flex-grow: 1">Copy link</button>
+<button type="button" style="min-height: 46px; border: 2px solid #1f1f1f; border-radius: 12px; background: #ffffff; color: #1f1f1f; font: inherit; flex-grow: 1">Share</button></div>
+<label style="display: flex; align-items: center; gap: 12px; min-height: 44px; box-sizing: border-box; padding: 0 12px; border: 2px solid #1f1f1f; border-radius: 10px"><input type="checkbox"  style="width: 22px; height: 22px; accent-color: #1d4ed8"><span>Approve each join myself</span></label>
+<button type="button" style="min-height: 46px; border: 2px dashed #1f1f1f; border-radius: 12px; background: #ffffff; color: #1f1f1f; font: inherit; flex-grow: 0">Reset link (old one stops working)</button>
+<div style="flex-grow: 1"></div>
+<a href="#Join" style="display: flex; align-items: center; justify-content: center; min-height: 52px; border: 2px solid #1f1f1f; border-radius: 12px; background: #1d4ed8; color: #ffffff; text-decoration: none; font-size: 22px">See what a friend sees</a>
+</div>
+<p class="note">An admin can reset the link or approve each join.</p>
+</section>
+<section id="Join" class="shot">
+<h3>9. Invite preview</h3>
+<div class="phone"><div class="step">Step 9 · A friend opens the link, not signed in</div>
+<div style="flex-grow: 1"></div>
+<div style="text-align: center; color: #555555">You are invited to</div>
+<h1 style="margin: 0; font-size: 44px; font-weight: 400; text-align: center">Hostel 4B</h1>
+<div style="text-align: center">6 players · 1v1 and 2v2</div>
+<div style="align-self: center; border: 2px solid #1f1f1f; border-radius: 999px; padding: 4px 14px; background: #e8eefc">Live now</div>
+<div style="flex-grow: 1"></div>
+<a href="#Claim" style="display: flex; align-items: center; justify-content: center; min-height: 52px; border: 2px solid #1f1f1f; border-radius: 12px; background: #1d4ed8; color: #ffffff; text-decoration: none; font-size: 22px">Join with Google</a>
+<div style="text-align: center; font-size: 18px; color: #555555">After signing in you come straight back to this group.</div>
+</div>
+<p class="note">Not signed in: a preview first, then Google sign-in, then back to the same link.</p>
+</section>
+<section id="Claim" class="shot">
+<h3>10. Claim your name</h3>
+<div class="phone"><div class="step">Step 10 · Signed in: pick your name</div>
+<h1 style="margin: 0; font-size: 36px; font-weight: 400; line-height: 1.1">Are you one of these players?</h1>
+<div style="font-size: 18px; color: #555555">Pick your name to keep your matches and rating.</div>
+<div style="display: flex; flex-direction: column; gap: 8px"><label style="display: flex; align-items: center; gap: 12px; min-height: 44px; box-sizing: border-box; padding: 0 12px; border: 2px solid #1f1f1f; border-radius: 10px; background: #e8eefc"><input type="radio" name="mode-Claim" checked style="width: 22px; height: 22px; accent-color: #1d4ed8"><span>Hamza</span><span style="font-size: 16px; color: #555555; margin-left: auto">2 matches</span></label>
+<label style="display: flex; align-items: center; gap: 12px; min-height: 44px; box-sizing: border-box; padding: 0 12px; border: 2px solid #1f1f1f; border-radius: 10px; background: #ffffff"><input type="radio" name="mode-Claim"  style="width: 22px; height: 22px; accent-color: #1d4ed8"><span>Bilal</span><span style="font-size: 16px; color: #555555; margin-left: auto">2 matches</span></label>
+<label style="display: flex; align-items: center; gap: 12px; min-height: 44px; box-sizing: border-box; padding: 0 12px; border: 2px solid #1f1f1f; border-radius: 10px; background: #ffffff"><input type="radio" name="mode-Claim"  style="width: 22px; height: 22px; accent-color: #1d4ed8"><span>Usman</span><span style="font-size: 16px; color: #555555; margin-left: auto">2 matches</span></label>
+<label style="display: flex; align-items: center; gap: 12px; min-height: 44px; box-sizing: border-box; padding: 0 12px; border: 2px solid #1f1f1f; border-radius: 10px; background: #ffffff"><input type="radio" name="mode-Claim"  style="width: 22px; height: 22px; accent-color: #1d4ed8"><span>Saad</span><span style="font-size: 16px; color: #555555; margin-left: auto">1 match</span></label>
+<label style="display: flex; align-items: center; gap: 12px; min-height: 44px; box-sizing: border-box; padding: 0 12px; border: 2px solid #1f1f1f; border-radius: 10px; background: #ffffff"><input type="radio" name="mode-Claim"  style="width: 22px; height: 22px; accent-color: #1d4ed8"><span>Zain</span><span style="font-size: 16px; color: #555555; margin-left: auto">0 matches</span></label></div>
+<button type="button" style="min-height: 46px; border: 2px dashed #1f1f1f; border-radius: 12px; background: #ffffff; color: #1f1f1f; font: inherit; flex-grow: 0">None of these, I am new</button>
+<div style="flex-grow: 1"></div>
+<a href="#Home" style="display: flex; align-items: center; justify-content: center; min-height: 52px; border: 2px solid #1f1f1f; border-radius: 12px; background: #1d4ed8; color: #ffffff; text-decoration: none; font-size: 22px">Join as Hamza</a>
+</div>
+<p class="note">Claiming a guest name moves its history to the new account. New players can skip this.</p>
+</section>
+<section id="Home" class="shot">
+<h3>11. My groups</h3>
+<div class="phone"><div class="step">Step 11 · Next time: sign in and see My groups</div>
+<h1 style="margin: 0; font-size: 36px; font-weight: 400; line-height: 1.1">My groups</h1>
+<a href="#GroupHome" style="display: flex; flex-direction: column; gap: 6px; border: 2px solid #1f1f1f; border-radius: 14px; padding: 16px; text-decoration: none; color: #1f1f1f"><span style="display: flex; align-items: center; justify-content: space-between; font-size: 28px"><span>Hostel 4B</span><span style="border: 2px solid #1f1f1f; border-radius: 999px; padding: 2px 12px; background: #e8eefc; color: #1f1f1f; font-size: 17px">Live now</span></span><span style="font-size: 18px; color: #555555">You are 5th of 5 · rating 959</span></a>
+<a href="#GroupHome" style="display: flex; flex-direction: column; gap: 6px; border: 2px solid #1f1f1f; border-radius: 14px; padding: 16px; text-decoration: none; color: #1f1f1f"><span style="display: flex; align-items: center; justify-content: space-between; font-size: 28px"><span>Office FC</span></span><span style="font-size: 18px; color: #555555">You are 2nd of 8 · rating 1031</span></a>
+<button type="button" style="min-height: 46px; border: 2px dashed #1f1f1f; border-radius: 12px; background: #ffffff; color: #1f1f1f; font: inherit; flex-grow: 0">+ Create a group</button>
+<button type="button" style="min-height: 46px; border: 2px solid #1f1f1f; border-radius: 12px; background: #ffffff; color: #1f1f1f; font: inherit; flex-grow: 0">Join with a link</button>
+<div style="flex-grow: 1"></div>
+<div style="font-size: 18px; color: #555555">With only one group, the app opens it directly.</div>
+</div>
+<p class="note">Home after signing in. One card per group, with rank and a live badge.</p>
+</section>
+<section id="GroupHome" class="shot">
+<h3>12. Inside a group</h3>
+<div class="phone"><div class="step">Step 12 · Everything about the group</div>
+<h1 style="margin: 0; font-size: 36px; font-weight: 400; line-height: 1.1">Hostel 4B</h1>
+<div style="display: flex; gap: 6px"><button type="button" style="flex: 1 1 0; min-height: 44px; display: flex; align-items: center; justify-content: center; border: 2px solid #1f1f1f; border-radius: 10px; background: #e8eefc; color: #1f1f1f; font: inherit; font-size: 18px; text-decoration: none; padding: 0">Tonight</button>
+<a href="#Table" style="flex: 1 1 0; min-height: 44px; display: flex; align-items: center; justify-content: center; border: 2px solid #1f1f1f; border-radius: 10px; background: #ffffff; color: #1f1f1f; font: inherit; font-size: 18px; text-decoration: none; padding: 0">Table</a>
+<button type="button" style="flex: 1 1 0; min-height: 44px; display: flex; align-items: center; justify-content: center; border: 2px solid #1f1f1f; border-radius: 10px; background: #ffffff; color: #1f1f1f; font: inherit; font-size: 18px; text-decoration: none; padding: 0">Matches</button>
+<button type="button" style="flex: 1 1 0; min-height: 44px; display: flex; align-items: center; justify-content: center; border: 2px solid #1f1f1f; border-radius: 10px; background: #ffffff; color: #1f1f1f; font: inherit; font-size: 18px; text-decoration: none; padding: 0">Players</button></div>
+<div style="border: 2px solid #1f1f1f; border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 8px; background: #e8eefc"><div style="font-size: 18px; color: #555555">Now playing</div><div style="display: flex; align-items: center; justify-content: space-between; font-size: 30px"><span>Ali</span><span style="font-size: 20px; color: #555555">v</span><span>Bilal</span></div></div>
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 44px; box-sizing: border-box; padding: 0 12px; border: 2px solid #1f1f1f; border-radius: 10px; background: #ffffff"><span>You are 2nd in the queue</span></div>
+<div style="font-size: 18px; color: #555555">Waiting for you</div>
+<div style="border: 2px solid #1f1f1f; border-radius: 14px; padding: 14px; display: flex; flex-direction: column; gap: 10px"><div>Ali 3-1 Hamza</div><div style="display: flex; gap: 10px"><button type="button" style="min-height: 46px; border: 2px solid #1f1f1f; border-radius: 12px; background: #ffffff; color: #1f1f1f; font: inherit; flex-grow: 1">Confirm</button>
+<button type="button" style="min-height: 46px; border: 2px solid #1f1f1f; border-radius: 12px; background: #ffffff; color: #1f1f1f; font: inherit; flex-grow: 1">Dispute</button></div></div>
+<div style="font-size: 18px; color: #555555">Last session</div>
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 44px; box-sizing: border-box; padding: 0 12px; border: 2px solid #1f1f1f; border-radius: 10px; background: #ffffff"><span>21 Dec · 5 matches</span><span style="font-size: 17px; color: #555555">Recap</span></div>
+<div style="flex-grow: 1"></div>
+<div style="font-size: 18px; color: #555555">Admins also see a Settings tab: players, invite link, admins, public page.</div>
+</div>
+<p class="note">Four tabs hold everything: Tonight, Table, Matches, Players. Results waiting for you show here.</p>
+</section>
+</div>
+</body>
+</html>
