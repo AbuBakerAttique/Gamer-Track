@@ -13,6 +13,7 @@ import type {
   PlayerPage,
   PlayerView,
   Profile,
+  PublicPageState,
   SeasonSummary,
   Size,
   Tables,
@@ -174,6 +175,7 @@ export function groupView(data: GroupData, userId: string, profiles: Map<string,
       "2v2": longestWinStreak(stats.matchesIn(stats.season), 2),
     },
     titles: stats.titles(),
+    publicPage: publicPageState(data, me.id, profiles),
     joinRequests: admin
       ? data.joinRequests.map((r) => ({
           ...r,
@@ -181,6 +183,18 @@ export function groupView(data: GroupData, userId: string, profiles: Map<string,
           claimName: r.claimPlayerId ? name(r.claimPlayerId) : null,
         }))
       : [],
+  };
+}
+
+/** Who has agreed to the public page. It is live only when every member with an account has. */
+export function publicPageState(data: GroupData, meId: string, profiles: Map<string, Profile>): PublicPageState {
+  const waiting = data.players.filter((p) => p.userId && !p.removedAt && !p.publicAgreed);
+  const requested = data.group.publicRequested;
+  return {
+    requested,
+    live: requested && waiting.length === 0,
+    agreed: !!data.players.find((p) => p.id === meId)?.publicAgreed,
+    waiting: waiting.map((p) => ({ playerId: p.id, name: p.name, username: profiles.get(p.userId!)?.username ?? null })),
   };
 }
 

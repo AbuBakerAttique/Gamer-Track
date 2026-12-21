@@ -8,6 +8,7 @@ import { byGoalPoints } from "@/lib/game/rankings";
 import type { Row, Size } from "@/lib/game/types";
 import { seasonTables } from "@/lib/game/views";
 import { StreakChip, TitleChips, sizeKey, useGroupContext } from "./context";
+import { PublicPageCard } from "./public-page";
 import { useFlip } from "./use-flip";
 
 type Metric = "rating" | "points";
@@ -113,6 +114,7 @@ export function TableTab() {
             : "nobody ranked"}
         </p>
       )}
+      <PublicPageCard />
     </>
   );
 }

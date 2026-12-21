@@ -3,6 +3,7 @@ import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import { AuthProvider } from "@/lib/auth";
 import { APP_NAME } from "@/lib/brand";
+import { siteUrl } from "@/lib/site";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -15,6 +16,8 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
+  // Link previews (invite links, shared cards) need absolute image URLs.
+  metadataBase: new URL(siteUrl()),
   title: { default: APP_NAME, template: `%s · ${APP_NAME}` },
   description: "Run your game night from one phone: whose turn it is, the scores and the table.",
   appleWebApp: { capable: true, title: APP_NAME, statusBarStyle: "black-translucent" },

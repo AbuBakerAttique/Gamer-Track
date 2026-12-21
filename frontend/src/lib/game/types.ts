@@ -16,6 +16,8 @@ export type GroupRow = {
   inviteCode: string;
   joinApproval: boolean;
   banterBadges: boolean;
+  /** An admin asked for the public page. It is live only once every member with an account agrees. */
+  publicRequested: boolean;
   createdAt: string;
 };
 
@@ -28,6 +30,8 @@ export type Player = {
   role: Role;
   removedAt: string | null;
   createdAt: string;
+  /** This player's account agreed to the public page. Cleared when the player changes hands. */
+  publicAgreed: boolean;
 };
 
 export type Session = {
@@ -197,6 +201,7 @@ export type GroupView = {
   /** Longest win streak this season, per table. */
   longestWinStreak: Record<"1v1" | "2v2", { playerIds: string[]; length: number } | null>;
   titles: Title[];
+  publicPage: PublicPageState;
   /** Only sent to admins. */
   joinRequests: (JoinRequest & { username: string; claimName: string | null })[];
 };
@@ -217,3 +222,14 @@ export type InvitePreview = { name: string; members: number; live: boolean };
 export type JoinResult = { status: "joined" | "member" | "pending"; groupId: string };
 
 export type Claimable = { id: string; name: string; matches: number };
+
+/** The public page as the group sees it. */
+export type PublicPageState = {
+  requested: boolean;
+  /** Requested, and every member with an account has agreed. */
+  live: boolean;
+  /** The caller has agreed. */
+  agreed: boolean;
+  /** Members with an account who have not agreed yet. */
+  waiting: { playerId: string; name: string; username: string | null }[];
+};

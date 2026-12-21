@@ -9,6 +9,7 @@ import { useGroup } from "@/lib/use-group";
 import { GroupContext, useGroupContext, type Group } from "./context";
 import { MatchesTab } from "./matches-tab";
 import { PlayersTab } from "./players-tab";
+import { PublicPageAsk } from "./public-page";
 import { SettingsTab } from "./settings-tab";
 import { TableTab } from "./table-tab";
 import { TonightTab } from "./tonight-tab";
@@ -109,6 +110,7 @@ function Tabs() {
           </Link>
         ))}
       </nav>
+      <PublicPageAsk />
       <div key={tab} className="animate-fade-in flex flex-col gap-5">
         {tab === "tonight" && <TonightTab />}
         {tab === "table" && <TableTab />}

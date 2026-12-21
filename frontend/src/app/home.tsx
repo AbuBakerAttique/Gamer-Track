@@ -14,7 +14,8 @@ import type { GroupSummary } from "@/lib/game/types";
 import { groupSummary } from "@/lib/game/views";
 import { db } from "@/lib/supabase";
 
-export default function Home() {
+/** `publicGroups` is rendered on the server and shown under the main content. */
+export default function Home({ publicGroups }: { publicGroups?: React.ReactNode }) {
   const { ready, userId, profile } = useAuth();
   const router = useRouter();
 
@@ -30,12 +31,12 @@ export default function Home() {
   }, [ready, userId, profile, router]);
 
   if (!ready) return <Spinner />;
-  if (!userId) return <Landing />;
+  if (!userId) return <Landing publicGroups={publicGroups} />;
   if (!profile) return <Spinner />;
-  return <MyGroups userId={userId} />;
+  return <MyGroups userId={userId} publicGroups={publicGroups} />;
 }
 
-function Landing() {
+function Landing({ publicGroups }: { publicGroups?: React.ReactNode }) {
   return (
     <main className="relative flex flex-1 flex-col overflow-hidden">
       <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden>
@@ -63,12 +64,13 @@ function Landing() {
         </ul>
         <SignInButtons />
         <p className="text-center text-xs text-muted">Football (EA FC) first. 1v1 and 2v2.</p>
+        {publicGroups}
       </div>
     </main>
   );
 }
 
-function MyGroups({ userId }: { userId: string }) {
+function MyGroups({ userId, publicGroups }: { userId: string; publicGroups?: React.ReactNode }) {
   const { profile, signOut } = useAuth();
   const router = useRouter();
   const params = useSearchParams();
@@ -151,6 +153,7 @@ function MyGroups({ userId }: { userId: string }) {
         </Link>
         <ScanQr />
       </div>
+      {publicGroups}
     </Screen>
   );
 }

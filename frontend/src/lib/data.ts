@@ -16,6 +16,7 @@ import type {
   Session,
   Side,
 } from "./game/types";
+import type { PublicGroupData, PublicGroupSummary, SharedCard, ShareInput } from "./game/cards";
 
 type Row = Record<string, unknown>;
 const iso = (v: unknown) => new Date(v as string).toISOString();
@@ -30,6 +31,7 @@ const groupFrom = (r: Row, inviteCode: string | null): GroupRow => ({
   inviteCode: inviteCode ?? "",
   joinApproval: r.join_approval as boolean,
   banterBadges: r.banter_badges as boolean,
+  publicRequested: (r.public_requested as boolean) ?? false,
   createdAt: iso(r.created_at),
 });
 const playerFrom = (r: Row): Player => ({
@@ -40,6 +42,7 @@ const playerFrom = (r: Row): Player => ({
   role: r.role as Player["role"],
   removedAt: isoOrNull(r.removed_at),
   createdAt: iso(r.created_at),
+  publicAgreed: (r.public_agreed as boolean) ?? false,
 });
 const sessionFrom = (r: Row): Session => ({
   id: r.id as string,
@@ -104,7 +107,7 @@ function check<T>(result: { data: T; error: { code?: string; message: string } |
   return result.data;
 }
 
-const GROUP_COLUMNS = "id, name, created_by, default_half_length, win_limit, join_approval, banter_badges, created_at";
+const GROUP_COLUMNS = "id, name, created_by, default_half_length, win_limit, join_approval, banter_badges, public_requested, created_at";
 
 export function gameData(db: SupabaseClient) {
   const rpc = async <T = null>(fn: string, args: Record<string, unknown> = {}) => check(await db.rpc(fn, args)) as T;
@@ -209,6 +212,16 @@ export function gameData(db: SupabaseClient) {
     join: (code: string, claimPlayerId: string | null) => rpc<JoinResult>("join_group", { code, claim_player_id: claimPlayerId }),
     approve: (id: string) => rpc("approve_request", { request_id: id }),
     reject: (id: string) => rpc("reject_request", { request_id: id }),
+
+    setPublicPage: (g: string, on: boolean) => rpc("set_public_page", { g, turn_on: on }),
+    agreePublicPage: (g: string, agree: boolean) => rpc("agree_public_page", { g, agree }),
+    /** Saves a card and returns its short code, for the link /s/<code>. */
+    share: (g: string, card: ShareInput) => rpc<string>("create_share", { g, kind: card.kind, ref: card.ref, card: card.card }),
+
+    // Public: these work signed out.
+    publicGroups: () => rpc<PublicGroupSummary[]>("public_groups"),
+    publicGroup: (id: string) => rpc<PublicGroupData>("public_group", { g: id }),
+    sharedCard: (code: string) => rpc<SharedCard>("share_card", { code }),
   };
 }
 
