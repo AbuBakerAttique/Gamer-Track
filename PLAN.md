@@ -39,6 +39,10 @@ Other apps already record results and show a table for free (Couch Champions, Fu
 
 - People join by **invite link or QR code**. No username search, no friend requests.
 - The link is `/join/<random code>`. An admin can reset it, which stops the old link working.
+- The QR code holds the same link, so every rule below applies to both. Resetting the link also replaces the QR code.
+- **Full-screen QR:** the admin holds up their phone, or puts it on the TV, and everyone in the room scans it with their camera.
+- **Save QR image:** to print for a lounge wall or post in a group chat.
+- **Scan a QR code:** a button on My groups that opens the camera, for phones whose camera app does not read QR codes.
 - Someone who is not signed in sees a preview (group name, member count) and "Join with Google". After signing in they come back to the same link.
 - They are asked "Are you one of these players?" and pick their guest name, or join as a new player.
 - Already a member: the link just opens the group.
