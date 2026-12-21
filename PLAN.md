@@ -4,6 +4,10 @@ A web app that runs a game night for a group of friends: it says whose turn it i
 
 The first version has one goal: **one person with one phone can run a whole game night, and nobody else has to sign up.**
 
+## Version 1 scope
+
+Sign in, groups, guest players, invite link and QR, match entry, rating and goal points tables, and the turn queue (build steps 1 to 7). Everything else comes after a real group has used these.
+
 ## Who it is for
 
 - **Main user:** a group of 4 to 10 friends playing EA FC on one console in one room (hostel, flat, office, gaming lounge).
@@ -37,7 +41,7 @@ Other apps already record results and show a table for free (Couch Champions, Fu
 
 ### Invite link
 
-- People join by **invite link or QR code**. No username search, no friend requests.
+- People join by **invite link or QR code**. No friend requests. Inviting by username can be added later.
 - The link is `/join/<random code>`. An admin can reset it, which stops the old link working.
 - The QR code holds the same link, so every rule below applies to both. Resetting the link also replaces the QR code.
 - **Full-screen QR:** the admin holds up their phone, or puts it on the TV, and everyone in the room scans it with their camera.
@@ -71,6 +75,7 @@ A **session** is one game night. The leader starts it and ends it. "Today" alway
   - **Winner stays on:** the winner keeps playing, the loser goes to the back of the queue. A winner sits out after 3 wins in a row (the number can be changed).
   - **Fair rotation:** fewest matches this session, then longest wait, then an opponent they have not just played, then opponents close in rating.
   - **Round robin:** everyone present plays everyone once.
+- Winner stays on in 2v2: the winning pair stays together and the losing pair goes to the back of the queue. The same win limit applies to the pair.
 - 2v2: the app picks the split with the smallest gap between the two teams' ratings.
 - The suggestion always shows its reason, for example "Bilal is next: he has waited longest."
 - The suggestion can be accepted, skipped or changed by hand.
@@ -84,9 +89,11 @@ A **session** is one game night. The leader starts it and ends it. "Today" alway
 - Any player in the match can dispute it. A disputed match is taken out of the ratings until the leader settles it.
 - The leader can edit or delete any match. Ratings are recalculated.
 - A match level at full time is a draw. A penalty winner can be noted but does not change the rating.
-- Results are entered by hand or by photo. EA and PlayStation have no public API we can use.
+- Results are entered by hand. EA and PlayStation have no public API we can use.
 
-### Photo entry (after v1)
+### Photo entry (later, not in v1)
+
+This is paid per use, so it waits until we decide to spend on it.
 
 The player photographs the full-time screen. An AI vision model fills in the clubs, the score and any stats shown. The player checks the result and saves. Nothing is saved without that check. Each group has a daily limit on photo reads, because this is the one paid service in the stack.
 
@@ -102,6 +109,14 @@ The main table is a **rating**, not a points total. A points total ranks whoever
 - A player appears in the table after 3 matches.
 
 The table also shows played, won, drawn, lost, goals for, goals against and goal difference.
+
+### Goal Points table
+
+A second table next to the rating, for bragging. It does not affect ratings or the turn queue.
+
+- Points per match = win 3, draw 1, loss 0, plus 1 per adjusted goal
+- Ordered by total points, then goal difference, then wins
+- Separate for 1v1 and 2v2, and reset each season
 
 ### Seasons
 
@@ -172,7 +187,7 @@ Rules:
 
 - **Result card:** an image of the final score and rating changes, made to paste into the group chat. It carries the group link.
 - **Session recap:** results, table movement and streaks for the night, as one card.
-- **Public page:** groups that opt in appear on the home page with their table. Only usernames and results are shown. Every member must agree before a group goes public.
+- **Public page:** groups that opt in appear on the home page with their table. Only usernames and results are shown. Every member with an account must agree before a group goes public. Guests cannot agree, so their names are hidden on the public page.
 
 ## User flows
 
@@ -259,25 +274,31 @@ Nobody except Ali created an account.
 - A match and its rating changes are saved together in one database function, never from the browser.
 - The session screen updates live through Supabase realtime. No polling.
 - No email service is needed in v1. Add one, with our own domain, if we add email and password login.
-- Check the Supabase free-tier limits before launch, including whether an idle project is paused.
+- Supabase pauses free projects after a period without use. Check this and the other free-tier limits before launch.
 - Secrets (Supabase service key, Google client secret, AI API key) go in `.env.local` and Vercel settings, never in git.
 - Keep the data model free of football-only assumptions so other games can be added.
 - Vercel Hobby does not allow commercial use. Move to a paid plan before any ads, paid features or lounge customers.
 
 ## Build order
 
+Version 1:
+
 1. Project setup and first deploy
 2. Supabase project, Google sign-in, row-level security
 3. Groups, guest players, My groups and the group tabs
-4. Invite link: preview, sign in, claim a guest name, join
+4. Invite link and QR: preview, sign in, claim a guest name, join
 5. Match entry, with edit and delete
-6. Rating table, match history, seasons and streaks
+6. Rating table, Goal Points table and match history
 7. Sessions, present list, turn queue and 2v2 pairing
-8. Result card, session recap, badges and public page
-9. Photo entry
+
+After version 1:
+
+8. Seasons, streaks and badges
+9. Result card, session recap and public page
 10. Confirmation, disputes, more than one admin, merging players
 11. "Ready to play" for online groups
 12. Global: profiles, challenges and the global table (see below)
+13. Photo entry
 
 Before step 2, run one real game night with the queue rules on paper and note where people argue.
 
@@ -305,6 +326,7 @@ Players find opponents outside their own group, anywhere in the world, and play 
 - **WhatsApp bot** that takes results and answers "who's next?"
 - **Gaming lounges:** a public queue and house leaderboard for a venue
 - **Other games**, and leaderboards between groups
+- Photo entry, inviting by username
 - Email and password login, push notifications for "your turn"
 
 ## Open decisions
