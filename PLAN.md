@@ -265,14 +265,15 @@ Nobody except Ali created an account.
 | App | Next.js with TypeScript, mobile-first, installable as a PWA |
 | Styling | Tailwind CSS |
 | Hosting | Vercel Hobby (non-commercial use only) |
-| API | Hono on Node.js, in `backend/`, separate from the app in `frontend/` |
-| Data and sign-in | Supabase: Postgres database, Google sign-in, realtime updates, file storage. Until it is set up, the API keeps data in a local file. |
+| Rules | Postgres functions and row-level security in Supabase (`supabase/migrations/`). No separate API server. |
+| Data and sign-in | Supabase: Postgres database, Google sign-in, realtime updates, file storage. The app talks to it directly with the Supabase SDK. |
 | Result cards | Images generated on the server |
 | Photo entry | An AI vision model through its API (paid per use) |
 
-- Next.js, not a Vite single-page app: invite links and result cards need server-rendered previews for WhatsApp, public pages must load without signing in, and ratings must be calculated on the server.
+- Next.js, not a Vite single-page app: invite links and result cards need server-rendered previews for WhatsApp, and public pages must load without signing in.
 - Row-level security is on for every table. Members can read only their own groups.
-- A match and its rating changes are saved together in one database function, never from the browser.
+- The browser reads its groups directly and never writes a table: every change is a database function that checks who may make it.
+- Ratings, tables, streaks and badges are not stored. They are worked out from match history each time, so editing or deleting a match recalculates them.
 - The session screen updates live through Supabase realtime. No polling.
 - No email service is needed in v1. Add one, with our own domain, if we add email and password login.
 - Supabase pauses free projects after a period without use. Check this and the other free-tier limits before launch.

@@ -1,0 +1,194 @@
+"use client";
+
+import { useState } from "react";
+import { Confirm, ErrorNote, Icon, Segmented, Sheet, useAction } from "@/components/ui";
+import type { Match, Side, Size } from "@/lib/game/types";
+import { db } from "@/lib/supabase";
+import { useGroupContext } from "./context";
+
+export type MatchDraft = { sideA: string[]; sideB: string[]; size: Size; edit?: Match };
+
+/**
+ * Enter or edit a result. Players come filled in from the suggestion; "change players"
+ * lets them be picked by hand. Target: under ten seconds.
+ */
+export function MatchSheet({ draft, onClose }: { draft: MatchDraft | null; onClose: () => void }) {
+  return (
+    <Sheet open={!!draft} onClose={onClose} title={draft?.edit ? "Edit result" : "Full time"}>
+      {draft && <MatchForm key={draft.edit?.id ?? draft.sideA.join() + draft.sideB.join()} draft={draft} onDone={onClose} />}
+    </Sheet>
+  );
+}
+
+function Stepper({ value, onChange, label }: { value: number; onChange: (n: number) => void; label: string }) {
+  return (
+    <div className="flex items-center gap-1" role="group" aria-label={label}>
+      <button type="button" className="btn size-11 p-0 text-xl" onClick={() => onChange(Math.max(0, value - 1))} aria-label={`${label}: one less`}>
+        −
+      </button>
+      <input
+        className="w-14 bg-transparent text-center text-4xl font-black tabular-nums outline-none"
+        inputMode="numeric"
+        value={value}
+        onChange={(e) => onChange(Math.min(99, Number(e.target.value.replace(/\D/g, "")) || 0))}
+        aria-label={label}
+      />
+      <button type="button" className="btn size-11 p-0 text-xl" onClick={() => onChange(Math.min(99, value + 1))} aria-label={`${label}: one more`}>
+        +
+      </button>
+    </div>
+  );
+}
+
+function MatchForm({ draft, onDone }: { draft: MatchDraft; onDone: () => void }) {
+  const { view, name, admin, reload } = useGroupContext();
+  const edit = draft.edit;
+  const [sideA, setSideA] = useState(draft.sideA);
+  const [sideB, setSideB] = useState(draft.sideB);
+  const [picking, setPicking] = useState(!draft.sideA.length);
+  const [goalsA, setGoalsA] = useState(edit?.goalsA ?? 0);
+  const [goalsB, setGoalsB] = useState(edit?.goalsB ?? 0);
+  const [clubA, setClubA] = useState(edit?.clubA ?? "");
+  const [clubB, setClubB] = useState(edit?.clubB ?? "");
+  const [half, setHalf] = useState(edit?.halfLength ?? view.defaultHalfLength);
+  const [penalty, setPenalty] = useState<Side | null>(edit?.penaltyWinner ?? null);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const { busy, error, run } = useAction();
+  const size = draft.size;
+  const choices = view.players.filter((p) => !p.removed);
+  const level = goalsA === goalsB;
+
+  const sideName = (ids: string[]) => ids.map(name).join(" & ") || "Pick players";
+
+  const pickFor = (side: "a" | "b", slot: number, id: string) => {
+    const set = side === "a" ? setSideA : setSideB;
+    const current = side === "a" ? sideA : sideB;
+    const next = [...current];
+    next[slot] = id;
+    set(next.filter(Boolean));
+  };
+
+  const ready = sideA.length === size && sideB.length === size && new Set([...sideA, ...sideB]).size === size * 2;
+
+  return (
+    <form
+      className="flex flex-col gap-4"
+      onSubmit={(e) => {
+        e.preventDefault();
+        run(async () => {
+          await db().saveMatch(view.id, edit?.id ?? null, {
+            sideA,
+            sideB,
+            goalsA,
+            goalsB,
+            halfLength: half,
+            clubA,
+            clubB,
+            penaltyWinner: level ? penalty : null,
+          });
+          await reload();
+          onDone();
+        });
+      }}
+    >
+      {picking ? (
+        <div className="flex flex-col gap-3">
+          {(["a", "b"] as const).map((side) => (
+            <fieldset key={side} className="flex flex-col gap-2">
+              <legend className="label mb-1">{side === "a" ? "Home side" : "Away side"}</legend>
+              {Array.from({ length: size }, (_, slot) => (
+                <select
+                  key={slot}
+                  className="field"
+                  value={(side === "a" ? sideA : sideB)[slot] ?? ""}
+                  onChange={(e) => pickFor(side, slot, e.target.value)}
+                  aria-label={`${side === "a" ? "Home" : "Away"} player ${slot + 1}`}
+                >
+                  <option value="">Pick a player</option>
+                  {choices.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.name}
+                    </option>
+                  ))}
+                </select>
+              ))}
+            </fieldset>
+          ))}
+        </div>
+      ) : (
+        admin &&
+        !edit && (
+          <button type="button" className="btn-quiet self-start -ml-3" onClick={() => setPicking(true)}>
+            <Icon name="swap" size={18} />
+            Change players
+          </button>
+        )
+      )}
+
+      {(["a", "b"] as const).map((side) => (
+        <div key={side} className="flex flex-col gap-2 rounded-[20px] bg-raised p-3">
+          <div className="flex items-center justify-between gap-2">
+            <span className="min-w-0 truncate text-lg font-bold">{sideName(side === "a" ? sideA : sideB)}</span>
+            <Stepper value={side === "a" ? goalsA : goalsB} onChange={side === "a" ? setGoalsA : setGoalsB} label={`Goals for ${sideName(side === "a" ? sideA : sideB)}`} />
+          </div>
+          <input
+            className="field min-h-10 py-2 text-sm"
+            placeholder="Club (optional)"
+            value={side === "a" ? clubA : clubB}
+            onChange={(e) => (side === "a" ? setClubA : setClubB)(e.target.value)}
+            maxLength={40}
+          />
+        </div>
+      ))}
+
+      <div className="flex flex-col gap-2">
+        <span className="label">Half length (minutes)</span>
+        <Segmented label="Half length" value={half} onChange={setHalf} options={[3, 4, 5, 6].map((n) => ({ value: n, label: n }))} />
+      </div>
+
+      {level && (
+        <div className="flex flex-col gap-2">
+          <span className="label">Level at full time. Penalties? (does not change ratings)</span>
+          <Segmented<Side | "none">
+            label="Penalty winner"
+            value={penalty ?? "none"}
+            onChange={(v) => setPenalty(v === "none" ? null : v)}
+            options={[
+              { value: "none", label: "No" },
+              { value: "a", label: sideName(sideA) },
+              { value: "b", label: sideName(sideB) },
+            ]}
+          />
+        </div>
+      )}
+
+      {error && <ErrorNote message={error} />}
+      <button className="btn-primary" disabled={busy || !ready}>
+        <Icon name="check" />
+        {edit ? "Save changes" : "Save"}
+      </button>
+      {!edit && <p className="text-center text-xs text-muted">Counts straight away. The table updates for everyone.</p>}
+
+      {edit && admin && (
+        <>
+          <button type="button" className="btn-danger" onClick={() => setConfirmDelete(true)}>
+            <Icon name="trash" size={18} />
+            Delete match
+          </button>
+          <Confirm
+            open={confirmDelete}
+            title="Delete this match?"
+            body={`${sideName(edit.sideA)} ${edit.goalsA}-${edit.goalsB} ${sideName(edit.sideB)}. Ratings, streaks and badges are worked out again without it.`}
+            action="Delete"
+            onClose={() => setConfirmDelete(false)}
+            onConfirm={async () => {
+              await db().deleteMatch(edit.id);
+              await reload();
+              onDone();
+            }}
+          />
+        </>
+      )}
+    </form>
+  );
+}

@@ -56,28 +56,24 @@ Keep `rankings.ts` and `queue.ts`. They are correct against PLAN.md and tested. 
 
 ## 4. Target architecture
 
+Changed during the build (21 December 2026): the owner chose to have the browser talk to Supabase directly, with no separate API server. `backend/` was removed.
+
 ```
 Browser (Next.js, frontend/)
-  |  Supabase Auth in the browser: Google sign-in, holds the session
-  |  every API call sends  Authorization: Bearer <access token>
+  |  Supabase SDK: Google sign-in, reads, and every change as a database function call
   v
-API (Hono, backend/)
-  |  checks the token, checks the caller's role in the group, runs the rules
-  |  reads and writes with the Supabase secret key
-  v
-Supabase Postgres          Supabase Realtime
-  (tables in section 5)      (API sends "changed" on group:<id>; browsers refetch)
+Supabase Postgres                       Supabase Realtime
+  row-level security for reads            a trigger sends "changed" on group:<id>
+  functions for writes, checking rules    after any change; open screens reload
 ```
 
 Decisions, with reasons:
 
-- **The API stays the only writer.** The browser never writes to tables. This keeps every rule in one place and matches the code that exists.
-- **Ratings are not stored.** Tables, streaks and badges are recalculated from match history on each read, as `rankings.ts` does now. This is what makes edit and delete safe. PLAN.md's line about saving "a match and its rating changes together in one database function" assumed stored ratings and no longer applies; update that line in PLAN.md as part of phase 1.
-- **Token check.** Verify the Supabase access token in the API against the project's JWKS endpoint (`/auth/v1/.well-known/jwks.json`) with `jose`, checking issuer and audience. Confirm the project uses asymmetric signing keys; if it uses a shared secret, call Supabase's `auth.getUser(token)` instead.
-- **Row-level security is on for every table with no policies**, so the publishable key can read nothing. The API uses the secret key. This is defence in depth, not the main check.
-- **Live updates by broadcast.** After every successful write, the API sends one message, event `changed`, on channel `group:<group id>` using `channel.httpSend()` (needs `supabase-js` 2.76.0 or later). Browsers subscribed to that channel refetch `GET /groups/:id`. The payload is empty, so the channel carries no data. The group id is a random UUID; treat it as unguessable, not secret.
-- **A store interface.** Put all data access behind one interface with two implementations: Supabase, and in-memory for tests and for local work without keys. Delete the JSON file store.
-- **One set of types.** Create `shared/types.ts` at the repo root and import it from both sides. Check that both Vercel projects can still build with a file outside their root directory; if not, keep one copy in `backend/` and generate the other with a script.
+- **The browser never writes a table.** Every change is a Postgres function (`supabase.rpc`) that checks `auth.uid()`, the caller's role and the rules in PLAN.md, in `supabase/migrations/20261221170000_rules.sql`. Table write privileges are revoked from `anon` and `authenticated`.
+- **Reads go through row-level security.** Members read only their own groups' rows. The invite code is a column only admins can read (through `invite_code()`), and join requests are readable by admins only. Signed-out visitors read nothing except `invite_preview()`.
+- **Ratings are not stored.** Tables, the turn queue, streaks and badges are worked out in the browser from match history (`frontend/src/lib/game/`), so edit and delete are safe.
+- **Live updates by broadcast.** A trigger on every table calls `realtime.send` with an empty `changed` event on `group:<group id>`. Screens subscribed to that channel reload. The group id is a random UUID; treat it as unguessable, not secret.
+- **Local Supabase for development and tests.** `supabase start` runs the whole stack in Docker; `npm run test:db` checks the rules as real signed-in users.
 
 ## 5. Data model
 
@@ -269,12 +265,10 @@ Report honestly: list each flow as passed, failed or not run, and say what could
 
 | Where | Name | Value |
 |---|---|---|
-| frontend | `NEXT_PUBLIC_API_URL` | API URL |
 | frontend | `NEXT_PUBLIC_SUPABASE_URL` | Supabase project URL |
 | frontend | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Supabase publishable key |
-| backend | `FRONTEND_URL` | Frontend URL, no trailing slash |
-| backend | `SUPABASE_URL` | Supabase project URL |
-| backend | `SUPABASE_SECRET_KEY` | Supabase secret key. Server only. |
+| frontend, local only | `NEXT_PUBLIC_EMAIL_SIGN_IN` | `1` shows email one-time-code sign-in for testing. Never set in production. |
+| frontend tests only | `SUPABASE_SECRET_KEY` | In `frontend/.env.test.local`, for `npm run test:db` to create test users. Never deployed. |
 
 Add a `.env.example` to each folder with the names and no values.
 

@@ -1,0 +1,112 @@
+import type { Match, Row, Size, Table } from "./types";
+
+export const START = 1000;
+const K = 32;
+export const RANKED_AFTER = 3;
+
+export const adjusted = (goals: number, halfLength: number) => (goals * 4) / halfLength;
+
+const marginFactor = (diff: number) => (diff >= 3 ? 1.5 : diff >= 2 ? 1.25 : 1);
+
+export const resultOf = (m: Match): 1 | 0.5 | 0 => (m.goalsA > m.goalsB ? 1 : m.goalsA < m.goalsB ? 0 : 0.5);
+
+export const sizeOf = (m: Match): Size => (m.sideA.length === 2 ? 2 : 1);
+
+/** Season = calendar month of the match, in UTC, as "YYYY-MM". */
+export const seasonOf = (playedAt: string) => new Date(playedAt).toISOString().slice(0, 7);
+
+export const byTime = (x: Match, y: Match) => x.playedAt.localeCompare(y.playedAt) || x.id.localeCompare(y.id);
+
+const emptyRow = (playerId: string): Row => ({
+  playerId,
+  rating: START,
+  goalPoints: 0,
+  played: 0,
+  won: 0,
+  drawn: 0,
+  lost: 0,
+  goalsFor: 0,
+  goalsAgainst: 0,
+  adjustedFor: 0,
+  adjustedAgainst: 0,
+  adjustedDiff: 0,
+  tonight: 0,
+});
+
+export type Replay = {
+  rows: Map<string, Row>;
+  /** Match id -> rating change for side A. */
+  changes: Map<string, number>;
+  /** Match id -> average rating of side A and side B before the match. */
+  before: Map<string, [number, number]>;
+};
+
+/**
+ * Everything is worked out from match history, in time order, so editing or deleting a
+ * match recalculates it. Pass the matches of one season for a season table.
+ */
+export function replay(playerIds: string[], matches: Match[], size: Size, sessionId: string | null = null): Replay {
+  const rows = new Map(playerIds.map((id) => [id, emptyRow(id)]));
+  const changes = new Map<string, number>();
+  const before = new Map<string, [number, number]>();
+  const row = (id: string) => {
+    if (!rows.has(id)) rows.set(id, emptyRow(id));
+    return rows.get(id)!;
+  };
+
+  for (const match of [...matches].sort(byTime)) {
+    if (sizeOf(match) !== size) continue;
+    const a = match.sideA.map(row);
+    const b = match.sideB.map(row);
+    const average = (side: Row[]) => side.reduce((sum, r) => sum + r.rating, 0) / side.length;
+
+    const adjA = adjusted(match.goalsA, match.halfLength);
+    const adjB = adjusted(match.goalsB, match.halfLength);
+    const score = resultOf(match);
+    const ratingA = average(a);
+    const ratingB = average(b);
+    const expected = 1 / (1 + 10 ** ((ratingB - ratingA) / 400));
+    const change = K * marginFactor(Math.abs(adjA - adjB)) * (score - expected);
+    changes.set(match.id, change);
+    before.set(match.id, [ratingA, ratingB]);
+    const tonight = sessionId !== null && match.sessionId === sessionId;
+
+    const apply = (side: Row[], result: number, delta: number, gf: number, ga: number, adjF: number, adjG: number) => {
+      for (const r of side) {
+        r.rating += delta;
+        if (tonight) r.tonight += delta;
+        r.played += 1;
+        if (result === 1) r.won += 1;
+        else if (result === 0) r.lost += 1;
+        else r.drawn += 1;
+        r.goalPoints += (result === 1 ? 3 : result === 0.5 ? 1 : 0) + adjF;
+        r.goalsFor += gf;
+        r.goalsAgainst += ga;
+        r.adjustedFor += adjF;
+        r.adjustedAgainst += adjG;
+        r.adjustedDiff += adjF - adjG;
+      }
+    };
+    apply(a, score, change, match.goalsA, match.goalsB, adjA, adjB);
+    apply(b, 1 - score, -change, match.goalsB, match.goalsA, adjB, adjA);
+  }
+  return { rows, changes, before };
+}
+
+/** Rating table, highest first. Kept for callers that want every row in one list. */
+export function rankings(players: { id: string }[], matches: Match[], size: Size): Row[] {
+  return [...replay(players.map((p) => p.id), matches, size).rows.values()].sort((x, y) => y.rating - x.rating);
+}
+
+/** Splits rows into ranked (3 or more matches, by rating) and unranked (fewer, by matches played). */
+export function toTable(rows: Iterable<Row>, listed: Set<string>): Table {
+  const all = [...rows].filter((r) => listed.has(r.playerId));
+  return {
+    ranked: all.filter((r) => r.played >= RANKED_AFTER).sort((x, y) => y.rating - x.rating || y.won - x.won),
+    unranked: all.filter((r) => r.played < RANKED_AFTER).sort((x, y) => y.played - x.played || y.rating - x.rating),
+  };
+}
+
+/** Goal Points order: total points, then goal difference, then wins. */
+export const byGoalPoints = (x: Row, y: Row) =>
+  y.goalPoints - x.goalPoints || y.adjustedDiff - x.adjustedDiff || y.won - x.won;

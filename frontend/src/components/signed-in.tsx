@@ -1,0 +1,29 @@
+"use client";
+
+import { usePathname, useRouter } from "next/navigation";
+import { useEffect } from "react";
+import { rememberNext, useAuth } from "@/lib/auth";
+import { Spinner } from "./ui";
+
+/**
+ * Shows its children only to a signed-in user with a username. Others are sent to sign in
+ * (or to choose a username), and come back to this page afterwards.
+ */
+export function SignedIn({ children }: { children: (userId: string) => React.ReactNode }) {
+  const { ready, userId, profile } = useAuth();
+  const router = useRouter();
+  const path = usePathname();
+
+  useEffect(() => {
+    if (!ready) return;
+    if (!userId) {
+      rememberNext(path);
+      router.replace("/");
+    } else if (!profile) {
+      router.replace(`/welcome?next=${encodeURIComponent(path)}`);
+    }
+  }, [ready, userId, profile, path, router]);
+
+  if (!ready || !userId || !profile) return <Spinner />;
+  return <>{children(userId)}</>;
+}

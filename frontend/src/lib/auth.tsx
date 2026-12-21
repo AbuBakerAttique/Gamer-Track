@@ -1,0 +1,102 @@
+"use client";
+
+import type { Session } from "@supabase/supabase-js";
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import type { Profile } from "./game/types";
+import { db, supabase, supabaseConfigured } from "./supabase";
+
+type Auth = {
+  /** false until the stored session has been read. */
+  ready: boolean;
+  session: Session | null;
+  userId: string | null;
+  /** null when signed in without a username yet. */
+  profile: Profile | null;
+  refreshProfile: () => Promise<void>;
+  signInWithGoogle: (next?: string) => Promise<void>;
+  sendEmailCode: (email: string, next?: string) => Promise<void>;
+  verifyEmailCode: (email: string, code: string) => Promise<void>;
+  signOut: () => Promise<void>;
+};
+
+const AuthContext = createContext<Auth | null>(null);
+
+const NEXT_KEY = "gamenight-next";
+
+/** Remembers where to go after sign-in, so /join/<code> comes back to the same link. */
+export function rememberNext(path: string) {
+  localStorage.setItem(NEXT_KEY, path);
+}
+export function takeNext(): string {
+  const next = localStorage.getItem(NEXT_KEY);
+  localStorage.removeItem(NEXT_KEY);
+  // Only paths inside the app.
+  return next && next.startsWith("/") && !next.startsWith("//") ? next : "/";
+}
+
+export function AuthProvider({ children }: { children: React.ReactNode }) {
+  const [ready, setReady] = useState(!supabaseConfigured);
+  const [session, setSession] = useState<Session | null>(null);
+  const [profile, setProfile] = useState<Profile | null>(null);
+
+  const loadProfile = useCallback(async (s: Session | null) => {
+    setProfile(s ? await db().myProfile(s.user.id).catch(() => null) : null);
+  }, []);
+
+  useEffect(() => {
+    if (!supabaseConfigured) return;
+    const auth = supabase().auth;
+    auth.getSession().then(async ({ data }) => {
+      setSession(data.session);
+      await loadProfile(data.session);
+      setReady(true);
+    });
+    const { data } = auth.onAuthStateChange((event, s) => {
+      setSession(s);
+      if (event === "SIGNED_IN" || event === "SIGNED_OUT" || event === "USER_UPDATED") {
+        // Not awaited inside the callback, as Supabase advises.
+        setTimeout(() => loadProfile(s).then(() => setReady(true)), 0);
+      }
+    });
+    return () => data.subscription.unsubscribe();
+  }, [loadProfile]);
+
+  const value = useMemo<Auth>(
+    () => ({
+      ready,
+      session,
+      userId: session?.user.id ?? null,
+      profile,
+      refreshProfile: () => loadProfile(session),
+      async signInWithGoogle(next = "/") {
+        rememberNext(next);
+        const { error } = await supabase().auth.signInWithOAuth({
+          provider: "google",
+          options: { redirectTo: `${location.origin}/auth/callback` },
+        });
+        if (error) throw new Error(error.message);
+      },
+      async sendEmailCode(email, next = "/") {
+        rememberNext(next);
+        const { error } = await supabase().auth.signInWithOtp({ email, options: { shouldCreateUser: true } });
+        if (error) throw new Error(error.message);
+      },
+      async verifyEmailCode(email, code) {
+        const { error } = await supabase().auth.verifyOtp({ email, token: code, type: "email" });
+        if (error) throw new Error(error.message);
+      },
+      async signOut() {
+        await supabase().auth.signOut();
+      },
+    }),
+    [ready, session, profile, loadProfile],
+  );
+
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+}
+
+export function useAuth(): Auth {
+  const auth = useContext(AuthContext);
+  if (!auth) throw new Error("useAuth outside AuthProvider");
+  return auth;
+}
