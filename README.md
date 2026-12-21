@@ -1,6 +1,6 @@
 # GameNight
 
-Game night tracker for groups of friends: whose turn it is, the scores and the table. See [PLAN.md](PLAN.md) for the product and [docs/DEVELOPMENT_PLAN.md](docs/DEVELOPMENT_PLAN.md) for how it is built.
+Game night tracker for groups of friends: whose turn it is, the scores and the table. See [PLAN.md](PLAN.md) for the product and [docs/DEVELOPMENT_PLAN.md](docs/DEVELOPMENT_PLAN.md) for how it is built. [docs/walkthrough/index.html](docs/walkthrough/index.html) shows every feature screen by screen (download the folder and open the page in a browser).
 
 | Folder | What it is |
 |---|---|
