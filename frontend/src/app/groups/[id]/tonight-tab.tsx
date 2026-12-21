@@ -1,0 +1,320 @@
+"use client";
+
+import { useState } from "react";
+import { Confirm, Empty, ErrorNote, Icon, Segmented, useAction } from "@/components/ui";
+import { ordinal, plural, shortDate } from "@/lib/format";
+import type { Mode, Size } from "@/lib/game/types";
+import { db } from "@/lib/supabase";
+import { StreakChip, useGroupContext } from "./context";
+import { MatchSheet, type MatchDraft } from "./match-form";
+import { useFlip } from "./use-flip";
+
+const MODES: { value: Mode; label: string; hint: string }[] = [
+  { value: "winner", label: "Winner stays on", hint: "Loser to the back" },
+  { value: "fair", label: "Fair rotation", hint: "Least played first" },
+  { value: "round_robin", label: "Round robin", hint: "Everyone plays everyone (1v1)" },
+];
+
+export function TonightTab() {
+  const { view } = useGroupContext();
+  return view.session ? <LiveSession /> : <NoSession />;
+}
+
+function LiveSession() {
+  const { view, name, admin, data } = useGroupContext();
+  const session = view.session!;
+  const [draft, setDraft] = useState<MatchDraft | null>(null);
+  const [ending, setEnding] = useState(false);
+  const { busy, error, run } = useAction();
+  const s = view.suggestion;
+  const me = view.me;
+  const inSuggestion = !!s && [...s.sideA, ...s.sideB].includes(me);
+  const myPlace = view.waiting.findIndex((w) => w.playerId === me);
+  const flip = useFlip(view.waiting.map((w) => w.playerId).join());
+  const sessionMatches = data.matches.filter((m) => m.sessionId === session.id);
+  const team = (ids: string[]) => ids.map(name).join(" + ");
+  const streak = s && session.mode === "winner" ? view.streaks[s.sideA[0]]?.[session.size === 1 ? "1v1" : "2v2"]?.win ?? 0 : 0;
+
+  return (
+    <>
+      {s ? (
+        <section key={[...s.sideA, ...s.sideB].join()} className="card animate-slide-in flex flex-col gap-3 p-5">
+          <div className="flex items-center justify-between">
+            <span className="label">Up next · {session.size === 1 ? "1v1" : "2v2"}</span>
+            <span className="tag tag-live">Live now</span>
+          </div>
+          <h2 className="display text-[40px]">
+            {team(s.sideA)} <span className="italic text-muted">v</span> <span className="glow text-accent">{team(s.sideB)}</span>
+          </h2>
+          <p className="text-sm text-muted">
+            {view.defaultHalfLength} minute halves
+            {s.teamRatings && ` · team ratings ${s.teamRatings[0]} v ${s.teamRatings[1]}, gap ${Math.abs(s.teamRatings[0] - s.teamRatings[1])}`}
+            {streak >= 1 && ` · ${name(s.sideA[0])} is on ${plural(streak, "win")} in a row`}
+          </p>
+          <p className="text-sm">
+            <span className="font-semibold text-accent">Why: </span>
+            {s.reason}
+          </p>
+          {(admin || inSuggestion) && (
+            <button className="btn-primary" onClick={() => setDraft({ sideA: s.sideA, sideB: s.sideB, size: session.size })}>
+              Enter result
+              <Icon name="arrow" />
+            </button>
+          )}
+          {admin && (
+            <div className="flex gap-2">
+              <button className="btn flex-1" disabled={busy} onClick={() => run(() => db().skip(view.id, [...s.sideA, ...s.sideB]))}>
+                <Icon name="skip" size={18} />
+                Skip
+              </button>
+              <button className="btn flex-1" onClick={() => setDraft({ sideA: [], sideB: [], size: session.size })}>
+                <Icon name="swap" size={18} />
+                Change players
+              </button>
+            </div>
+          )}
+        </section>
+      ) : view.roundRobinDone ? (
+        <section className="card flex flex-col gap-3 p-5">
+          <h2 className="display text-3xl">Round robin done</h2>
+          <p className="text-muted">Everyone here has played everyone. Time to end the session?</p>
+          {admin && (
+            <button className="btn-primary" onClick={() => setEnding(true)}>
+              End session
+            </button>
+          )}
+        </section>
+      ) : (
+        <Empty title="Not enough players yet">
+          Tick at least {session.size * 2} players who are here to get a suggestion.
+        </Empty>
+      )}
+      {error && <ErrorNote message={error} />}
+
+      {myPlace >= 0 && !inSuggestion && <p className="text-center font-semibold">You are {ordinal(myPlace + 1)} in the queue</p>}
+
+      {view.waiting.length > 0 && (
+        <section className="flex flex-col gap-2">
+          <h3 className="label">Waiting</h3>
+          <ol ref={flip} className="flex flex-col gap-1">
+            {view.waiting.map((w, i) => (
+              <li key={w.playerId} data-flip={w.playerId} className="flex min-h-11 items-center gap-3 rounded-2xl bg-surface px-4">
+                <span className="w-5 text-muted tabular-nums">{i + 1}</span>
+                <span className="flex flex-1 items-center gap-2 font-semibold">
+                  {name(w.playerId)}
+                  {w.playerId === me && <span className="text-muted">(you)</span>}
+                  <StreakChip playerId={w.playerId} size={session.size} />
+                </span>
+                <span className="text-sm text-muted">played {w.played}</span>
+              </li>
+            ))}
+          </ol>
+        </section>
+      )}
+
+      {admin ? <SessionControls /> : <MyPresence />}
+
+      {sessionMatches.length > 0 && (
+        <section className="flex flex-col gap-2">
+          <h3 className="label">Tonight so far</h3>
+          <ResultList ids={sessionMatches.map((m) => m.id).reverse()} />
+        </section>
+      )}
+
+      {admin && (
+        <button className="btn-danger" onClick={() => setEnding(true)}>
+          End session
+        </button>
+      )}
+
+      <MatchSheet draft={draft} onClose={() => setDraft(null)} />
+      <Confirm
+        open={ending}
+        title="End tonight's session?"
+        body={`${plural(sessionMatches.length, "match", "matches")} played. Results stay in the table and history.`}
+        action="End session"
+        onClose={() => setEnding(false)}
+        onConfirm={() => db().endSession(view.id)}
+      />
+    </>
+  );
+}
+
+/** Admins: who is here, the turn rule and 1v1 or 2v2, changed live. */
+function SessionControls() {
+  const { view } = useGroupContext();
+  const session = view.session!;
+  const { busy, error, run } = useAction();
+  const update = (mode: Mode, size: Size, present: string[]) => run(() => db().setSession(view.id, mode, size, present));
+  const toggle = (id: string) =>
+    update(session.mode, session.size, session.present.includes(id) ? session.present.filter((p) => p !== id) : [...session.present, id]);
+
+  return (
+    <details className="card group">
+      <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between font-semibold">
+        <span>
+          Who is here · {session.present.length} · {MODES.find((m) => m.value === session.mode)!.label}
+        </span>
+        <Icon name="settings" size={18} className="text-muted" />
+      </summary>
+      <div className="mt-3 flex flex-col gap-4">
+        <PresentList present={session.present} onToggle={toggle} disabled={busy} />
+        <ModePicker mode={session.mode} size={session.size} onChange={(m, s) => update(m, s, session.present)} disabled={busy} />
+        {error && <ErrorNote message={error} />}
+      </div>
+    </details>
+  );
+}
+
+function MyPresence() {
+  const { view } = useGroupContext();
+  const here = view.session!.present.includes(view.me);
+  const { busy, error, run } = useAction();
+  return (
+    <div className="flex flex-col gap-2">
+      <button className={here ? "btn" : "btn-primary"} disabled={busy} onClick={() => run(() => db().setPresence(view.id, !here))}>
+        {here ? "I'm not here any more" : "I'm here"}
+      </button>
+      {error && <ErrorNote message={error} />}
+    </div>
+  );
+}
+
+function PresentList({ present, onToggle, disabled }: { present: string[]; onToggle: (id: string) => void; disabled?: boolean }) {
+  const { view } = useGroupContext();
+  return (
+    <fieldset className="flex flex-col gap-1">
+      <legend className="label mb-2">Who is here?</legend>
+      {view.players.map((p) => (
+        <label key={p.id} className="flex min-h-11 items-center gap-3 rounded-2xl bg-raised px-4">
+          <input type="checkbox" className="size-5 accent-[#b6f23a]" checked={present.includes(p.id)} onChange={() => onToggle(p.id)} disabled={disabled} />
+          <span className="flex-1 font-semibold">{p.name}</span>
+          {p.guest && <span className="text-xs text-muted">guest</span>}
+        </label>
+      ))}
+    </fieldset>
+  );
+}
+
+function ModePicker({ mode, size, onChange, disabled }: { mode: Mode; size: Size; onChange: (m: Mode, s: Size) => void; disabled?: boolean }) {
+  return (
+    <>
+      <fieldset className="flex flex-col gap-1" disabled={disabled}>
+        <legend className="label mb-2">How do turns work?</legend>
+        {MODES.map((m) => (
+          <label key={m.value} className="flex min-h-11 items-center gap-3 rounded-2xl bg-raised px-4 py-2">
+            <input type="radio" name="mode" className="size-5 accent-[#b6f23a]" checked={mode === m.value} onChange={() => onChange(m.value, m.value === "round_robin" ? 1 : size)} />
+            <span className="flex flex-col">
+              <span className="font-semibold">{m.label}</span>
+              <span className="text-xs text-muted">{m.hint}</span>
+            </span>
+          </label>
+        ))}
+      </fieldset>
+      <div className="flex flex-col gap-2">
+        <span className="label">Match type</span>
+        <Segmented<Size>
+          label="Match type"
+          value={size}
+          onChange={(s) => onChange(mode, s)}
+          options={[
+            { value: 1, label: "1v1" },
+            { value: 2, label: "2v2", disabled: mode === "round_robin" },
+          ]}
+        />
+      </div>
+    </>
+  );
+}
+
+function NoSession() {
+  const { view, admin, data } = useGroupContext();
+  const [present, setPresent] = useState<string[]>([]);
+  const [mode, setMode] = useState<Mode>("winner");
+  const [size, setSize] = useState<Size>(1);
+  const { busy, error, run } = useAction();
+  const last = view.lastSession;
+  const toggle = (id: string) => setPresent((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]));
+
+  return (
+    <>
+      {admin ? (
+        <section className="card flex flex-col gap-4 p-5">
+          <h2 className="display text-3xl">Start tonight</h2>
+          <PresentList present={present} onToggle={toggle} />
+          <ModePicker mode={mode} size={size} onChange={(m, s) => (setMode(m), setSize(s))} />
+          {error && <ErrorNote message={error} />}
+          <button className="btn-primary" disabled={busy || present.length < size * 2} onClick={() => run(() => db().setSession(view.id, mode, size, present))}>
+            Start
+            <Icon name="arrow" />
+          </button>
+          {present.length < size * 2 && <p className="text-center text-xs text-muted">Tick at least {size * 2} players.</p>}
+        </section>
+      ) : (
+        <Empty title="No session running">When an admin starts tonight&apos;s session, who plays next shows here.</Empty>
+      )}
+
+      {last && (
+        <section className="flex flex-col gap-2">
+          <h3 className="label">
+            Last session · {shortDate(last.session.startedAt)} · {plural(last.matches.length, "match", "matches")}
+          </h3>
+          {last.matches.length ? <ResultList ids={[...last.matches].reverse()} /> : <p className="text-sm text-muted">No matches were played.</p>}
+          <LastSessionNotes sessionId={last.session.id} matchCount={data.matches.filter((m) => m.sessionId === last.session.id).length} />
+        </section>
+      )}
+    </>
+  );
+}
+
+function LastSessionNotes({ sessionId, matchCount }: { sessionId: string; matchCount: number }) {
+  const { data, name } = useGroupContext();
+  if (!matchCount) return null;
+  const night = data.matches.filter((m) => m.sessionId === sessionId);
+  const wins = new Map<string, number>();
+  for (const m of night) {
+    const winners = m.goalsA > m.goalsB ? m.sideA : m.goalsB > m.goalsA ? m.sideB : [];
+    for (const id of winners) wins.set(id, (wins.get(id) ?? 0) + 1);
+  }
+  const top = [...wins.entries()].sort((a, b) => b[1] - a[1])[0];
+  const biggest = [...night].sort((a, b) => Math.abs(b.goalsA - b.goalsB) - Math.abs(a.goalsA - a.goalsB))[0];
+  return (
+    <div className="card flex flex-col gap-1 text-sm">
+      {top && (
+        <p>
+          <span className="text-muted">Most wins: </span>
+          {name(top[0])}, {top[1]}
+        </p>
+      )}
+      {biggest && biggest.goalsA !== biggest.goalsB && (
+        <p>
+          <span className="text-muted">Biggest win: </span>
+          {biggest.sideA.map(name).join(" & ")} {biggest.goalsA}-{biggest.goalsB} {biggest.sideB.map(name).join(" & ")}
+        </p>
+      )}
+    </div>
+  );
+}
+
+/** Compact list of results by match id. */
+export function ResultList({ ids }: { ids: string[] }) {
+  const { view, name } = useGroupContext();
+  const byId = new Map(view.matches.map((m) => [m.id, m]));
+  return (
+    <ul className="flex flex-col gap-1">
+      {ids.map((id) => {
+        const m = byId.get(id);
+        if (!m) return null;
+        return (
+          <li key={id} className="flex min-h-11 items-center gap-2 rounded-2xl bg-surface px-4 text-sm">
+            <span className="flex-1 truncate">{m.sideA.map(name).join(" & ")}</span>
+            <span className="font-black tabular-nums">
+              {m.goalsA}-{m.goalsB}
+            </span>
+            <span className="flex-1 truncate text-right">{m.sideB.map(name).join(" & ")}</span>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}

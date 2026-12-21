@@ -1,10 +1,13 @@
 @import "tailwindcss";
 
-/* Night match: deep pitch green, floodlight lime, trophy gold. */
+/* Near-black ground with lime for the one primary action and live state, gold for first
+   place and titles. Every text/background pair here is 4.5:1 or better. */
 @theme {
-  --color-background: #06130d;
-  --color-surface: #0d2117;
-  --color-foreground: #eef7f0;
+  --color-background: #121212;
+  --color-surface: #1c1c1c;
+  --color-raised: #262626;
+  --color-foreground: #f5f5f5;
+  --color-muted: rgb(245 245 245 / 0.72);
   --color-accent: #b6f23a;
   --color-gold: #f7c948;
   --color-danger: #ff7a6b;
@@ -20,25 +23,116 @@
 }
 
 body {
-  background:
-    radial-gradient(ellipse 90% 45% at 50% -5%, rgb(182 242 58 / 0.18), transparent),
-    repeating-linear-gradient(180deg, transparent 0 80px, rgb(255 255 255 / 0.015) 80px 160px),
-    var(--color-background);
+  background: var(--color-background);
   color: var(--color-foreground);
   font-family: var(--font-geist-sans), system-ui, sans-serif;
+  -webkit-tap-highlight-color: transparent;
 }
 
 @layer components {
+  /* Display type: heavy, uppercase, tight. For the hero, "Up next" names and champions. */
+  .display {
+    @apply font-black uppercase leading-[0.95] tracking-[-0.03em];
+  }
+  .glow {
+    text-shadow: 0 0 24px rgb(182 242 58 / 0.55);
+  }
   .card {
-    @apply rounded-2xl border border-foreground/10 bg-surface/80 p-4 shadow-lg shadow-black/20;
+    @apply rounded-[28px] bg-surface p-4;
   }
   .field {
-    @apply w-full rounded-xl border border-foreground/15 bg-background px-3 py-2.5 outline-none focus:border-accent;
+    @apply min-h-11 w-full rounded-2xl border border-foreground/15 bg-background px-4 py-2.5 text-base outline-none focus:border-accent;
   }
-  .button {
-    @apply rounded-xl bg-accent px-4 py-2.5 font-bold text-background transition active:scale-95 disabled:opacity-40;
+  /* One per screen. */
+  .btn-primary {
+    @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-full px-6 font-bold text-background transition active:scale-[0.97] disabled:opacity-40;
+    background: linear-gradient(180deg, #e9fbc6 0%, #b6f23a 100%);
   }
-  .heading {
-    @apply text-xs font-bold uppercase tracking-widest text-accent;
+  .btn {
+    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-foreground/20 px-5 font-semibold transition active:scale-[0.97] disabled:opacity-40;
+  }
+  .btn-quiet {
+    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-3 font-semibold text-muted transition active:scale-[0.97] disabled:opacity-40;
+  }
+  .btn-danger {
+    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-danger/60 px-5 font-semibold text-danger transition active:scale-[0.97] disabled:opacity-40;
+  }
+  /* Tiny uppercase tag in an outlined pill: LIVE NOW, streaks, badges. */
+  .tag {
+    @apply inline-flex items-center gap-1 rounded-full border border-foreground/25 px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider whitespace-nowrap;
+  }
+  .tag-live {
+    @apply border-accent/70 text-accent;
+  }
+  .tag-gold {
+    @apply border-gold/70 text-gold;
+  }
+  .label {
+    @apply text-xs font-bold uppercase tracking-widest text-muted;
+  }
+  .segmented {
+    @apply flex gap-1 rounded-full bg-surface p-1;
+  }
+  .segmented > button,
+  .segmented > a {
+    @apply flex min-h-10 flex-1 items-center justify-center rounded-full px-3 text-sm font-semibold text-muted transition;
+  }
+  .segmented > [aria-pressed="true"],
+  .segmented > [aria-current="page"] {
+    @apply bg-foreground text-background;
+  }
+}
+
+@keyframes slide-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes drift {
+  0% {
+    transform: translate3d(-10%, -6%, 0) rotate(0deg);
+  }
+  50% {
+    transform: translate3d(8%, 6%, 0) rotate(180deg);
+  }
+  100% {
+    transform: translate3d(-10%, -6%, 0) rotate(360deg);
+  }
+}
+.animate-slide-in {
+  animation: slide-in 320ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.animate-fade-in {
+  animation: fade-in 200ms ease-out both;
+}
+.hero-bg {
+  position: absolute;
+  inset: -40%;
+  background:
+    radial-gradient(closest-side at 30% 40%, rgb(182 242 58 / 0.28), transparent 70%),
+    radial-gradient(closest-side at 70% 60%, rgb(247 201 72 / 0.18), transparent 70%);
+  filter: blur(40px);
+  animation: drift 18s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
   }
 }

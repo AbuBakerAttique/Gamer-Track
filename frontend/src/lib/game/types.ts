@@ -1,0 +1,219 @@
+// Types for GameNight's data (as read from Supabase) and for what the screens show.
+
+export type Mode = "fair" | "winner" | "round_robin";
+export type Size = 1 | 2;
+export type Role = "admin" | "member";
+export type Side = "a" | "b";
+
+export type Profile = { id: string; username: string; displayName: string; createdAt: string };
+
+export type GroupRow = {
+  id: string;
+  name: string;
+  createdBy: string | null;
+  defaultHalfLength: number;
+  winLimit: number;
+  inviteCode: string;
+  joinApproval: boolean;
+  banterBadges: boolean;
+  createdAt: string;
+};
+
+export type Player = {
+  id: string;
+  groupId: string;
+  name: string;
+  /** null means a guest: a name typed in by an admin, with no account. */
+  userId: string | null;
+  role: Role;
+  removedAt: string | null;
+  createdAt: string;
+};
+
+export type Session = {
+  id: string;
+  groupId: string;
+  mode: Mode;
+  size: Size;
+  /** Present players, in the order they were ticked. */
+  present: string[];
+  /** Left out of the next suggestion once. Cleared when a match is saved. */
+  skipped: string[];
+  /** Player id -> number of session matches already played when they were ticked present. */
+  arrivals: Record<string, number>;
+  startedAt: string;
+  endedAt: string | null;
+};
+
+export type Match = {
+  id: string;
+  groupId: string;
+  sessionId: string | null;
+  sideA: string[];
+  sideB: string[];
+  goalsA: number;
+  goalsB: number;
+  halfLength: number;
+  clubA: string;
+  clubB: string;
+  /** Noted when a draw went to penalties. Does not change ratings. */
+  penaltyWinner: Side | null;
+  playedAt: string;
+  createdBy: string | null;
+  updatedAt: string;
+};
+
+export type JoinRequest = {
+  id: string;
+  groupId: string;
+  userId: string;
+  claimPlayerId: string | null;
+  createdAt: string;
+};
+
+/** Everything about one group, as read from Supabase. Ratings are worked out from it. */
+export type GroupData = {
+  group: GroupRow;
+  /** Including removed players, who keep their matches. */
+  players: Player[];
+  sessions: Session[];
+  matches: Match[];
+  /** Admins only; empty for members. */
+  joinRequests: JoinRequest[];
+};
+
+/** A table row. Ratings start at 1000 each season. */
+export type Row = {
+  playerId: string;
+  rating: number;
+  goalPoints: number;
+  played: number;
+  won: number;
+  drawn: number;
+  lost: number;
+  goalsFor: number;
+  goalsAgainst: number;
+  adjustedFor: number;
+  adjustedAgainst: number;
+  adjustedDiff: number;
+  /** Rating change in tonight's session, 0 when there is none. */
+  tonight: number;
+};
+
+/** Players with fewer than 3 matches are listed under the ranked ones. */
+export type Table = { ranked: Row[]; unranked: Row[] };
+export type Tables = Record<"1v1" | "2v2", Table>;
+
+export type StreakSet = {
+  win: number;
+  unbeaten: number;
+  weekly: number;
+  bestWin: number;
+  bestUnbeaten: number;
+  bestWeekly: number;
+};
+export type Streaks = Record<"1v1" | "2v2", StreakSet>;
+
+export type TitleName =
+  | "Champion"
+  | "On Fire"
+  | "Golden Boot"
+  | "Brick Wall"
+  | "Giant Killer"
+  | "Grinder"
+  | "Best Duo"
+  | "Wooden Spoon";
+
+export type Title = { name: TitleName; size: Size; holders: string[] };
+export type EarnedBadge = { name: string; detail?: string };
+
+export type Suggestion = {
+  sideA: string[];
+  sideB: string[];
+  reason: string;
+  /** 2v2 only: the two teams' average ratings. */
+  teamRatings?: [number, number];
+};
+
+export type QueueEntry = { playerId: string; played: number };
+
+export type MatchView = Match & {
+  /** Rating change for side A in the match's season table. Side B changed by the opposite. */
+  change: number;
+};
+
+export type PlayerView = {
+  id: string;
+  name: string;
+  username: string | null;
+  role: Role;
+  guest: boolean;
+  matches: number;
+  removed: boolean;
+};
+
+export type GroupSummary = {
+  id: string;
+  name: string;
+  players: number;
+  live: boolean;
+  role: Role;
+  /** 1-based rank in this season's 1v1 rating table, null when not ranked yet. */
+  rank: number | null;
+  rankedCount: number;
+  rating: number | null;
+};
+
+export type SeasonSummary = { season: string; champions: Partial<Record<"1v1" | "2v2", string>> };
+
+export type GroupView = {
+  id: string;
+  name: string;
+  role: Role;
+  /** The caller's player id in this group. */
+  me: string;
+  defaultHalfLength: number;
+  winLimit: number;
+  joinApproval: boolean;
+  banterBadges: boolean;
+  /** Only sent to admins. */
+  inviteCode: string | null;
+  players: PlayerView[];
+  /** Only sent to admins. */
+  removedPlayers: PlayerView[];
+  matches: MatchView[];
+  session: Session | null;
+  lastSession: { session: Session; matches: string[] } | null;
+  suggestion: Suggestion | null;
+  /** Round robin only: every pair has played. */
+  roundRobinDone: boolean;
+  waiting: QueueEntry[];
+  season: string;
+  seasons: SeasonSummary[];
+  tables: { season: Tables; allTime: Tables };
+  streaks: Record<string, Streaks>;
+  /** Weeks in a row in which the group played at least one match. */
+  groupWeeklyStreak: number;
+  /** Longest win streak this season, per table. */
+  longestWinStreak: Record<"1v1" | "2v2", { playerIds: string[]; length: number } | null>;
+  titles: Title[];
+  /** Only sent to admins. */
+  joinRequests: (JoinRequest & { username: string; claimName: string | null })[];
+};
+
+export type PlayerPage = {
+  player: PlayerView;
+  ratings: Record<"1v1" | "2v2", { season: number | null; allTime: number | null }>;
+  record: Record<"1v1" | "2v2", { played: number; won: number; drawn: number; lost: number }>;
+  streaks: Streaks;
+  titles: Title[];
+  badges: EarnedBadge[];
+  headToHead: { played: number; won: number; drawn: number; lost: number; goalsFor: number; goalsAgainst: number } | null;
+  recent: MatchView[];
+};
+
+export type InvitePreview = { name: string; members: number; live: boolean };
+
+export type JoinResult = { status: "joined" | "member" | "pending"; groupId: string };
+
+export type Claimable = { id: string; name: string; matches: number };

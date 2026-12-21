@@ -1,0 +1,215 @@
+// Reads and writes GameNight data in Supabase. Reads go straight to the tables, limited by
+// row-level security; every change is a database function that checks the rules
+// (supabase/migrations/20261221170000_rules.sql).
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type {
+  Claimable,
+  GroupData,
+  GroupRow,
+  InvitePreview,
+  JoinRequest,
+  JoinResult,
+  Match,
+  Mode,
+  Player,
+  Profile,
+  Session,
+  Side,
+} from "./game/types";
+
+type Row = Record<string, unknown>;
+const iso = (v: unknown) => new Date(v as string).toISOString();
+const isoOrNull = (v: unknown) => (v ? iso(v) : null);
+
+const groupFrom = (r: Row, inviteCode: string | null): GroupRow => ({
+  id: r.id as string,
+  name: r.name as string,
+  createdBy: r.created_by as string | null,
+  defaultHalfLength: r.default_half_length as number,
+  winLimit: r.win_limit as number,
+  inviteCode: inviteCode ?? "",
+  joinApproval: r.join_approval as boolean,
+  banterBadges: r.banter_badges as boolean,
+  createdAt: iso(r.created_at),
+});
+const playerFrom = (r: Row): Player => ({
+  id: r.id as string,
+  groupId: r.group_id as string,
+  name: r.name as string,
+  userId: r.user_id as string | null,
+  role: r.role as Player["role"],
+  removedAt: isoOrNull(r.removed_at),
+  createdAt: iso(r.created_at),
+});
+const sessionFrom = (r: Row): Session => ({
+  id: r.id as string,
+  groupId: r.group_id as string,
+  mode: r.mode as Mode,
+  size: r.size === 2 ? 2 : 1,
+  present: r.present as string[],
+  skipped: r.skipped as string[],
+  arrivals: (r.arrivals as Record<string, number>) ?? {},
+  startedAt: iso(r.started_at),
+  endedAt: isoOrNull(r.ended_at),
+});
+const matchFrom = (r: Row): Match => ({
+  id: r.id as string,
+  groupId: r.group_id as string,
+  sessionId: r.session_id as string | null,
+  sideA: r.side_a as string[],
+  sideB: r.side_b as string[],
+  goalsA: r.goals_a as number,
+  goalsB: r.goals_b as number,
+  halfLength: r.half_length as number,
+  clubA: r.club_a as string,
+  clubB: r.club_b as string,
+  penaltyWinner: r.penalty_winner as Side | null,
+  playedAt: iso(r.played_at),
+  createdBy: r.created_by as string | null,
+  updatedAt: iso(r.updated_at),
+});
+const requestFrom = (r: Row): JoinRequest => ({
+  id: r.id as string,
+  groupId: r.group_id as string,
+  userId: r.user_id as string,
+  claimPlayerId: r.claim_player_id as string | null,
+  createdAt: iso(r.created_at),
+});
+const profileFrom = (r: Row): Profile => ({
+  id: r.id as string,
+  username: r.username as string,
+  displayName: (r.display_name as string) ?? "",
+  createdAt: iso(r.created_at),
+});
+
+/** An error from Supabase, with the database's own message and a status like the HTTP ones. */
+export class DataError extends Error {
+  constructor(
+    message: string,
+    readonly status: 400 | 401 | 403 | 404 | 409 | 500,
+  ) {
+    super(message);
+  }
+}
+
+const STATUS: Record<string, DataError["status"]> = { P0002: 404, "42501": 403, "23505": 409, "22023": 400, PGRST301: 401 };
+
+function check<T>(result: { data: T; error: { code?: string; message: string } | null }): T {
+  if (result.error) {
+    const status = STATUS[result.error.code ?? ""] ?? 500;
+    const message = status === 500 ? "Something went wrong. Check your connection and try again." : result.error.message;
+    if (message === "Sign in to continue") throw new DataError(message, 401);
+    throw new DataError(message, status);
+  }
+  return result.data;
+}
+
+const GROUP_COLUMNS = "id, name, created_by, default_half_length, win_limit, join_approval, banter_badges, created_at";
+
+export function gameData(db: SupabaseClient) {
+  const rpc = async <T = null>(fn: string, args: Record<string, unknown> = {}) => check(await db.rpc(fn, args)) as T;
+
+  async function myProfile(userId: string): Promise<Profile | null> {
+    const row = check(await db.from("profiles").select("*").eq("id", userId).maybeSingle());
+    return row ? profileFrom(row) : null;
+  }
+
+  async function profiles(ids: string[]): Promise<Map<string, Profile>> {
+    if (!ids.length) return new Map();
+    const rows = check(await db.from("profiles").select("*").in("id", ids)) as Row[];
+    return new Map(rows.map((r) => [r.id as string, profileFrom(r)]));
+  }
+
+  /** The groups the user can read, which row-level security limits to their own. */
+  async function myGroupIds(userId: string): Promise<string[]> {
+    const rows = check(await db.from("players").select("group_id").eq("user_id", userId).is("removed_at", null)) as Row[];
+    return rows.map((r) => r.group_id as string);
+  }
+
+  /** Everything about one group, or null when it does not exist or is not the user's. */
+  async function group(id: string, userId: string): Promise<GroupData | null> {
+    const [g, players, sessions, matches, requests] = await Promise.all([
+      db.from("groups").select(GROUP_COLUMNS).eq("id", id).maybeSingle(),
+      db.from("players").select("*").eq("group_id", id).order("created_at"),
+      db.from("sessions").select("*").eq("group_id", id).order("started_at"),
+      db.from("matches").select("*").eq("group_id", id).order("played_at"),
+      db.from("join_requests").select("*").eq("group_id", id).order("created_at"),
+    ]);
+    const row = check(g) as Row | null;
+    if (!row) return null;
+    const playerRows = (check(players) as Row[]).map(playerFrom);
+    // Only admins can read the invite code.
+    const admin = playerRows.some((p) => p.userId === userId && p.role === "admin" && !p.removedAt);
+    const code = admin ? await rpc<string>("invite_code", { g: id }) : null;
+    return {
+      group: groupFrom(row, code),
+      players: playerRows,
+      sessions: (check(sessions) as Row[]).map(sessionFrom),
+      matches: (check(matches) as Row[]).map(matchFrom),
+      joinRequests: (check(requests) as Row[]).map(requestFrom),
+    };
+  }
+
+  return {
+    myProfile,
+    profiles,
+    myGroupIds,
+    group,
+    setUsername: (username: string) => rpc("set_username", { username }),
+    deleteAccount: () => rpc("delete_account"),
+
+    createGroup: (name: string, guests: string[]) => rpc<string>("create_group", { name, guests }),
+    updateGroup: (g: GroupRow) =>
+      rpc("update_group", {
+        g: g.id,
+        name: g.name,
+        default_half_length: g.defaultHalfLength,
+        win_limit: g.winLimit,
+        join_approval: g.joinApproval,
+        banter_badges: g.banterBadges,
+      }),
+    deleteGroup: (g: string) => rpc("delete_group", { g }),
+    leaveGroup: (g: string) => rpc("leave_group", { g }),
+    resetInvite: (g: string) => rpc<string>("reset_invite", { g }),
+
+    addPlayer: (g: string, name: string) => rpc<string>("add_player", { g, name }),
+    renamePlayer: (id: string, name: string) => rpc("rename_player", { player_id: id, name }),
+    makeAdmin: (id: string) => rpc("make_admin", { player_id: id }),
+    removePlayer: (id: string) => rpc("remove_player", { player_id: id }),
+    restorePlayer: (id: string) => rpc("restore_player", { player_id: id }),
+    unlinkPlayer: (id: string) => rpc("unlink_player", { player_id: id }),
+
+    saveMatch: (
+      g: string,
+      matchId: string | null,
+      m: Pick<Match, "sideA" | "sideB" | "goalsA" | "goalsB" | "halfLength" | "clubA" | "clubB" | "penaltyWinner">,
+    ) =>
+      rpc<string>("save_match", {
+        g,
+        match_id: matchId,
+        side_a: m.sideA,
+        side_b: m.sideB,
+        goals_a: m.goalsA,
+        goals_b: m.goalsB,
+        half_length: m.halfLength,
+        club_a: m.clubA,
+        club_b: m.clubB,
+        penalty_winner: m.penaltyWinner,
+      }),
+    deleteMatch: (id: string) => rpc("delete_match", { match_id: id }),
+
+    setSession: (g: string, mode: Mode, size: 1 | 2, present: string[]) => rpc("set_session", { g, mode, size, present }),
+    setPresence: (g: string, here: boolean) => rpc("set_presence", { g, here }),
+    skip: (g: string, players: string[]) => rpc("skip_players", { g, players }),
+    endSession: (g: string) => rpc("end_session", { g }),
+
+    invitePreview: (code: string) => rpc<InvitePreview>("invite_preview", { code }),
+    claimable: (code: string) =>
+      rpc<{ groupId: string | null; removed: boolean; pending: boolean; joinApproval: boolean; guests: Claimable[] }>("invite_claimable", { code }),
+    join: (code: string, claimPlayerId: string | null) => rpc<JoinResult>("join_group", { code, claim_player_id: claimPlayerId }),
+    approve: (id: string) => rpc("approve_request", { request_id: id }),
+    reject: (id: string) => rpc("reject_request", { request_id: id }),
+  };
+}
+
+export type GameData = ReturnType<typeof gameData>;

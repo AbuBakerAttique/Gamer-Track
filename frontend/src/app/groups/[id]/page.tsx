@@ -1,10 +1,11 @@
 import { Suspense } from "react";
-import GroupView from "./group-view";
+import { Spinner } from "@/components/ui";
+import GroupScreen from "./group-screen";
 
-export default function GroupPage() {
+export default function Page() {
   return (
-    <Suspense fallback={<p className="p-5">Loading…</p>}>
-      <GroupView />
+    <Suspense fallback={<Spinner />}>
+      <GroupScreen />
     </Suspense>
   );
 }
