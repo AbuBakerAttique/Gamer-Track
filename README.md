@@ -32,7 +32,9 @@ npm run dev             # http://localhost:3000
 
 For local `.env.local`, use the API URL and publishable key that `supabase start` prints, and set `NEXT_PUBLIC_EMAIL_SIGN_IN=1`. Google sign-in needs a Google OAuth client, so locally you sign in with an email code instead: the code arrives in Mailpit at http://127.0.0.1:54424.
 
-After changing a migration, run `supabase db reset` to rebuild the local database.
+The local keys are the same for everyone and nothing has to be shared between teammates; `supabase status` prints them again at any time. The local database starts empty: sign in, choose a username and create a group. If the sign-in email has a link instead of a code, open the link in the same browser.
+
+After pulling a new migration, or changing one, run `supabase db reset` to rebuild the local database. This deletes the local data.
 
 ## Checks
 
