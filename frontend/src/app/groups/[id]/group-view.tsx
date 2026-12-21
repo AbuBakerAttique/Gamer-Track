@@ -37,14 +37,14 @@ export default function GroupView() {
   return (
     <main className="mx-auto flex w-full max-w-md flex-col gap-5 px-5 py-8">
       <Link href="/" className="text-sm opacity-60">← My groups</Link>
-      {error && <p role="alert" className="text-red-600">{error}</p>}
+      {error && <p role="alert" className="text-danger">{error}</p>}
       {!group && !error && <p>Loading…</p>}
       {group && (
         <>
-          <h1 className="text-2xl font-bold">{group.name}</h1>
-          <nav className="grid grid-cols-4 gap-1">
+          <h1 className="text-3xl font-black italic">{group.name}</h1>
+          <nav className="card grid grid-cols-4 gap-1 !p-1">
             {TABS.map((t) => (
-              <button key={t} onClick={() => setTab(t)} className={t === tab ? "button !px-1" : "rounded-lg py-2 opacity-60"}>
+              <button key={t} onClick={() => setTab(t)} className={t === tab ? "button !px-1" : "rounded-xl py-2.5 opacity-60"}>
                 {t}
               </button>
             ))}

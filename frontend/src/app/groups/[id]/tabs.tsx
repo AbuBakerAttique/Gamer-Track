@@ -33,11 +33,11 @@ export function Tonight({ group, send, busy }: Props) {
       ))}
 
       <section className="flex flex-col gap-2">
-        <h2 className="font-semibold">Who is here?</h2>
+        <h2 className="heading">Who is here?</h2>
         {group.players.length === 0 && <p className="opacity-60">Add players in the Players tab first.</p>}
         {group.players.map((p) => (
-          <label key={p.id} className="card flex items-center gap-3 !py-2">
-            <input type="checkbox" checked={present.includes(p.id)} onChange={() => toggle(p.id)} />
+          <label key={p.id} className="card flex cursor-pointer items-center gap-3 !py-3 has-checked:border-accent has-checked:bg-accent/10">
+            <input type="checkbox" className="size-5 accent-accent" checked={present.includes(p.id)} onChange={() => toggle(p.id)} />
             {p.name}
           </label>
         ))}
@@ -82,14 +82,15 @@ function NextMatch({ group, send, busy }: Props) {
 
   return (
     <form
-      className="card flex flex-col gap-3"
+      className="card flex flex-col gap-3 !border-accent/40"
       onSubmit={(e) => {
         e.preventDefault();
         send("/matches", "POST", { sideA, sideB, goalsA, goalsB, clubA, clubB, halfLength });
       }}
     >
-      <h2 className="text-lg font-semibold">{names(group, suggestion.sideA)} v {names(group, suggestion.sideB)}</h2>
-      <p className="text-sm opacity-60">{suggestion.reason}</p>
+      <p className="heading text-center">Up next</p>
+      <h2 className="text-center text-2xl font-black italic">{names(group, suggestion.sideA)} v {names(group, suggestion.sideB)}</h2>
+      <p className="text-center text-sm opacity-60">{suggestion.reason}</p>
       <div className="grid grid-cols-2 gap-3">
         {[
           { side: sideA, set: setSideA, goals: goalsA, setGoals: setGoalsA, club: clubA, setClub: setClubA, label: "Side A" },
@@ -99,7 +100,11 @@ function NextMatch({ group, send, busy }: Props) {
             <legend className="text-sm opacity-60">{s.label}</legend>
             {picker(s.side, s.set)}
             <input className="field" placeholder="Club" value={s.club} onChange={(e) => s.setClub(e.target.value)} />
-            <input className="field text-2xl" type="number" min={0} max={99} aria-label={`${s.label} goals`} value={s.goals} onChange={(e) => s.setGoals(Number(e.target.value))} />
+            <div className="flex items-center justify-between rounded-xl bg-background p-1">
+              <button type="button" aria-label={`${s.label}: remove a goal`} className="size-11 text-2xl disabled:opacity-30" disabled={s.goals === 0} onClick={() => s.setGoals(s.goals - 1)}>−</button>
+              <output aria-label={`${s.label} goals`} className="font-mono text-4xl font-bold text-accent">{s.goals}</output>
+              <button type="button" aria-label={`${s.label}: add a goal`} className="size-11 text-2xl disabled:opacity-30" disabled={s.goals === 99} onClick={() => s.setGoals(s.goals + 1)}>+</button>
+            </div>
           </fieldset>
         ))}
       </div>
@@ -140,7 +145,7 @@ export function Table({ group }: { group: Group }) {
       {rows.length === 0 ? (
         <p className="opacity-60">No {size} matches yet.</p>
       ) : (
-        <div className="overflow-x-auto">
+        <div className="card overflow-x-auto !p-3">
           <table className="w-full text-right text-sm">
             <thead className="opacity-60">
               <tr>
@@ -151,9 +156,9 @@ export function Table({ group }: { group: Group }) {
             </thead>
             <tbody>
               {[...ranked, ...unranked].map((r) => (
-                <tr key={r.playerId} className="border-t border-foreground/10">
-                  <td className="py-2 text-left">{ranked.includes(r) ? `${ranked.indexOf(r) + 1}.` : "–"} {names(group, [r.playerId])}</td>
-                  <td className="font-semibold">{view === "rating" ? Math.round(r.rating) : Number(r.goalPoints.toFixed(1))}</td>
+                <tr key={r.playerId} className={`border-t border-foreground/10 ${ranked[0] === r ? "text-gold" : ""}`}>
+                  <td className="py-2 text-left">{ranked[0] === r ? "🏆" : ranked.includes(r) ? `${ranked.indexOf(r) + 1}.` : "–"} {names(group, [r.playerId])}</td>
+                  <td className="font-bold text-accent">{view === "rating" ? Math.round(r.rating) : Number(r.goalPoints.toFixed(1))}</td>
                   <td>{r.played}</td><td>{r.won}</td><td>{r.drawn}</td><td>{r.lost}</td>
                   <td>{r.goalsFor}</td><td>{r.goalsAgainst}</td><td>{diff(r.adjustedDiff)}</td>
                 </tr>
@@ -172,7 +177,7 @@ export function Matches({ group, send, busy }: Props) {
     <ul className="flex flex-col gap-2">
       {[...group.matches].reverse().map((m) => (
         <li key={m.id} className="card flex flex-col gap-1">
-          <p className="font-semibold">{names(group, m.sideA)} {m.goalsA} - {m.goalsB} {names(group, m.sideB)}</p>
+          <p className="text-center text-lg font-bold">{names(group, m.sideA)} {m.goalsA} - {m.goalsB} {names(group, m.sideB)}</p>
           <p className="flex justify-between text-sm opacity-60">
             <span>
               {[m.clubA, m.clubB].some(Boolean) && `${m.clubA || "?"} v ${m.clubB || "?"} · `}
