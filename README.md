@@ -1,4 +1,4 @@
-# BaariBoard
+# GameNight
 
 Game night tracker for groups of friends. See [PLAN.md](PLAN.md).
 

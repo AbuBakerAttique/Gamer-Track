@@ -1,6 +1,6 @@
-# BaariBoard: Game Plan
+# GameNight: Game Plan
 
-A web app that runs a game night for a group of friends: it says whose turn it is, records the matches, and keeps the rankings. "BaariBoard" is a working name (domain and trademark not checked).
+A web app that runs a game night for a group of friends: it says whose turn it is, records the matches, and keeps the rankings. The name is GameNight (domain and trademark not checked).
 
 The first version has one goal: **one person with one phone can run a whole game night, and nobody else has to sign up.**
 
@@ -339,7 +339,6 @@ Players find opponents outside their own group, anywhere in the world, and play 
 - Can minors use it? This matters most once strangers can contact each other.
 - How do we stop two friends faking challenge matches to climb the global table?
 - In-app chat or PSN messages only?
-- The name. Candidates so far: Got Next, Run It Back, Baari, Winner Stays, Couch Clash. None checked for availability.
 
 ## Working together
 
