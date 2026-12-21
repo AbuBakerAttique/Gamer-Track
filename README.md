@@ -7,6 +7,10 @@ Game night tracker for groups of friends: whose turn it is, the scores and the t
 | `frontend/` | Next.js app. Talks to Supabase directly with the Supabase SDK. |
 | `frontend/src/lib/game/` | Ratings, Goal Points, the turn queue, streaks and badges, worked out from match history |
 | `supabase/migrations/` | Tables, row-level security, and one database function per change the app can make |
+| `frontend/src/lib/game/cards.ts` | Result cards, session recaps, season cards and the public page, worked out from match history |
+| `frontend/src/lib/card-image.tsx` | Draws a shared card as a PNG on the server (`/s/<code>/image`), with the Geist fonts in `frontend/assets/fonts` |
+
+Public pages, open without signing in: `/s/<code>` is one shared card, `/p/<group id>` is a group's public page (only while every member with an account has agreed).
 
 ## Run locally
 
@@ -43,6 +47,7 @@ npm run build
 |---|---|
 | `NEXT_PUBLIC_SUPABASE_URL` | Supabase project URL |
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Supabase publishable key |
+| `NEXT_PUBLIC_SITE_URL` | The site's address, such as `https://gamenight.example`. Used for links on shared cards and link previews. On Vercel the production domain is used when unset. |
 | `NEXT_PUBLIC_EMAIL_SIGN_IN` | `1` for local testing only. Leave unset in production. |
 
 ## Deploy

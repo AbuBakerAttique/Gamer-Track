@@ -1,7 +1,9 @@
 "use client";
 
 import { useState } from "react";
+import { ShareCardButton } from "@/components/share-card";
 import { Empty, Icon, signed } from "@/components/ui";
+import { resultCard } from "@/lib/game/cards";
 import { shortDate } from "@/lib/format";
 import type { MatchView } from "@/lib/game/types";
 import { useGroupContext } from "./context";
@@ -46,7 +48,7 @@ export function MatchesTab() {
 }
 
 function MatchRow({ match: m, onEdit }: { match: MatchView; onEdit?: () => void }) {
-  const { name } = useGroupContext();
+  const { view, data, name } = useGroupContext();
   const side = (ids: string[]) => ids.map(name).join(" & ");
   const change = Math.round(m.change);
   const body = (
@@ -66,18 +68,35 @@ function MatchRow({ match: m, onEdit }: { match: MatchView; onEdit?: () => void 
         </span>
         <span className="flex-1 truncate text-right">{m.clubB}</span>
       </div>
-      <div className="flex justify-between text-xs tabular-nums">
-        <span className={change >= 0 ? "text-accent" : "text-danger"}>{signed(change)}</span>
-        {onEdit && <Icon name="edit" size={14} className="text-muted" />}
-        <span className={-change >= 0 ? "text-accent" : "text-danger"}>{signed(-change)}</span>
-      </div>
     </>
   );
-  return onEdit ? (
-    <button className="card flex w-full flex-col gap-1 p-3 text-left transition active:scale-[0.99]" onClick={onEdit}>
-      {body}
-    </button>
-  ) : (
-    <div className="card flex flex-col gap-1 p-3">{body}</div>
+  return (
+    <div className="card flex flex-col gap-1 p-3">
+      {onEdit ? (
+        <button className="flex w-full flex-col gap-1 text-left transition active:scale-[0.99]" onClick={onEdit} aria-label={`Edit ${side(m.sideA)} ${m.goalsA}-${m.goalsB} ${side(m.sideB)}`}>
+          {body}
+        </button>
+      ) : (
+        body
+      )}
+      <div className="flex items-center justify-between text-xs tabular-nums">
+        <span className={change >= 0 ? "text-accent" : "text-danger"}>{signed(change)}</span>
+        <span className="flex items-center gap-1">
+          {onEdit && <Icon name="edit" size={14} className="text-muted" />}
+          <ShareCardButton
+            groupId={view.id}
+            title="Result card"
+            label="Share"
+            className="btn-quiet min-h-9 px-2 text-xs"
+            iconSize={14}
+            make={() => {
+              const card = resultCard(data, m.id);
+              return card && { kind: "result", ref: m.id, card };
+            }}
+          />
+        </span>
+        <span className={-change >= 0 ? "text-accent" : "text-danger"}>{signed(-change)}</span>
+      </div>
+    </div>
   );
 }

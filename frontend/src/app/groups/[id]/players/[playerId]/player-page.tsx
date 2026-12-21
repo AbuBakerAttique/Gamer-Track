@@ -2,9 +2,11 @@
 
 import { useParams } from "next/navigation";
 import { useMemo } from "react";
+import { ShareCardButton } from "@/components/share-card";
 import { SignedIn } from "@/components/signed-in";
 import { Empty, Screen, TopBar, signed } from "@/components/ui";
-import { shortDate } from "@/lib/format";
+import { monthName, shortDate } from "@/lib/format";
+import { seasonCard, seasonsPlayed } from "@/lib/game/cards";
 import { playerPage } from "@/lib/game/views";
 import { GroupLoader } from "../../group-screen";
 import { useGroupContext } from "../../context";
@@ -117,6 +119,8 @@ function Profile() {
         </section>
       )}
 
+      <SeasonCards playerId={player.id} />
+
       <section className="flex flex-col gap-2">
         <h2 className="label">Recent matches</h2>
         {page.recent.length === 0 && <p className="text-sm text-muted">No matches yet.</p>}
@@ -137,6 +141,36 @@ function Profile() {
         </ul>
       </section>
     </Screen>
+  );
+}
+
+/** A card for each finished month the player played in (PLAN.md flow 8). */
+function SeasonCards({ playerId }: { playerId: string }) {
+  const { view, data } = useGroupContext();
+  const seasons = useMemo(() => seasonsPlayed(data, playerId, new Date().toISOString()), [data, playerId]);
+  if (!seasons.length) return null;
+  return (
+    <section className="flex flex-col gap-2">
+      <h2 className="label">Season cards</h2>
+      <ul className="flex flex-col gap-1">
+        {seasons.map((season) => (
+          <li key={season} className="flex min-h-11 items-center gap-2 rounded-2xl bg-surface pl-4 pr-1 text-sm">
+            <span className="flex-1 font-semibold">{monthName(season)}</span>
+            <ShareCardButton
+              groupId={view.id}
+              title={`${monthName(season)} season card`}
+              label="Card"
+              className="btn-quiet min-h-9 px-3 text-sm"
+              iconSize={16}
+              make={() => {
+                const card = seasonCard(data, season, playerId);
+                return card && { kind: "season", ref: `${season}:${playerId}`, card };
+              }}
+            />
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 

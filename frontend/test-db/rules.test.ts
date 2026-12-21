@@ -375,3 +375,158 @@ describe("live updates", () => {
     await hamza.db.removeAllChannels();
   });
 });
+
+describe("public page", () => {
+  const visitor = () => gameData(createClient(url, publishable, { auth: { persistSession: false } }));
+  const result = { halfLength: 4, clubA: "Arsenal", clubB: "Chelsea", penaltyWinner: null };
+
+  test("public only while every member with an account agrees; visitors see usernames and numbered guests", async () => {
+    const { ali, v, id, pid } = await hostel();
+    await ali.data.saveMatch(id, null, { ...result, sideA: [v.me], sideB: [pid("Hamza")], goalsA: 2, goalsB: 1 });
+    await ali.data.saveMatch(id, null, { ...result, sideA: [pid("Bilal")], sideB: [pid("Usman")], goalsA: 0, goalsB: 0 });
+    const hamza = await hamzaJoins(v.inviteCode!, pid("Hamza"));
+
+    await refused(visitor().publicGroup(id), 404);
+    await refused(hamza.data.setPublicPage(id, true), 403);
+    await refused(hamza.data.agreePublicPage(id, true), 400, /No admin has asked/);
+
+    await ali.data.setPublicPage(id, true);
+    await refused(visitor().publicGroup(id), 404, /not public/);
+    assert.ok(!(await visitor().publicGroups()).some((g) => g.id === id), "listed before everyone agreed");
+    let hv = await view(hamza, id);
+    assert.deepEqual(hv.publicPage.waiting.map((w) => w.playerId), [pid("Hamza")]);
+    assert.equal(hv.publicPage.live, false);
+
+    await hamza.data.agreePublicPage(id, true);
+    const pub = await visitor().publicGroup(id);
+    assert.deepEqual(
+      pub.players.map((p) => [p.username, p.guest, p.removed]),
+      [
+        [ali.username, null, false],
+        [hamza.username, null, false],
+        [null, 1, false],
+        [null, 2, false],
+        [null, 3, false],
+        [null, 4, false],
+      ],
+    );
+    const text = JSON.stringify(pub);
+    for (const secret of ["Bilal", "Usman", "Saad", "Zain", "Hamza", "Arsenal", "Chelsea", "@example"]) {
+      assert.ok(!text.includes(secret), `public page leaks ${secret}`);
+    }
+    assert.deepEqual(Object.keys(pub.matches[0]).sort(), ["goalsA", "goalsB", "halfLength", "id", "penaltyWinner", "playedAt", "sideA", "sideB"]);
+    assert.equal(pub.matches.length, 2);
+    const listed = (await visitor().publicGroups()).find((g) => g.id === id);
+    assert.deepEqual(listed, { id, name: "Hostel 4B", members: 6, matches: 2 });
+    hv = await view(hamza, id);
+    assert.equal(hv.publicPage.live, true);
+
+    // A newcomer has not agreed, so the page hides until they do.
+    const usman = await user("usman");
+    await usman.data.join(v.inviteCode!, pid("Usman"));
+    await refused(visitor().publicGroup(id), 404);
+    await usman.data.agreePublicPage(id, true);
+    await visitor().publicGroup(id);
+
+    // Anyone can withdraw, which hides it again.
+    await hamza.data.agreePublicPage(id, false);
+    await refused(visitor().publicGroup(id), 404);
+    await hamza.data.agreePublicPage(id, true);
+    await visitor().publicGroup(id);
+
+    // Switching it off clears every agreement.
+    await ali.data.setPublicPage(id, false);
+    await refused(visitor().publicGroup(id), 404);
+    await ali.data.setPublicPage(id, true);
+    hv = await view(hamza, id);
+    assert.deepEqual(hv.publicPage.waiting.map((w) => w.playerId).sort(), [pid("Hamza"), pid("Usman")].sort());
+  });
+
+  test("an agreement stays with the account: a claimed-again player must agree afresh", async () => {
+    const { ali, v, id, pid } = await hostel();
+    const hamza = await hamzaJoins(v.inviteCode!, pid("Hamza"));
+    await ali.data.setPublicPage(id, true);
+    await hamza.data.agreePublicPage(id, true);
+    await visitor().publicGroup(id);
+    await ali.data.unlinkPlayer(pid("Hamza"));
+    const other = await user("other");
+    await other.data.join(v.inviteCode!, pid("Hamza"));
+    await refused(visitor().publicGroup(id), 404);
+    assert.equal((await view(other, id)).publicPage.agreed, false);
+  });
+
+  test("a removed member's name is hidden, and removal does not block the page", async () => {
+    const { ali, v, id, pid } = await hostel();
+    await hamzaJoins(v.inviteCode!, pid("Hamza"));
+    await ali.data.setPublicPage(id, true);
+    await ali.data.removePlayer(pid("Hamza"));
+    const pub = await visitor().publicGroup(id);
+    assert.deepEqual(pub.players.find((p) => p.id === pid("Hamza")), { id: pid("Hamza"), username: null, guest: null, removed: true });
+  });
+});
+
+describe("cards", () => {
+  const visitor = () => gameData(createClient(url, publishable, { auth: { persistSession: false } }));
+  const result = { halfLength: 4, clubA: "", clubB: "", penaltyWinner: null };
+  const lastMonth = () => {
+    const d = new Date();
+    return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() - 1, 15)).toISOString().slice(0, 7);
+  };
+
+  test("a member shares a result; anyone with the link sees that card and nothing else", async () => {
+    const { ali, v, id, pid } = await hostel();
+    const matchId = await ali.data.saveMatch(id, null, { ...result, sideA: [v.me], sideB: [pid("Hamza")], goalsA: 3, goalsB: 1 });
+    const hamza = await hamzaJoins(v.inviteCode!, pid("Hamza"));
+    const card = { kind: "result" as const, note: "first" };
+    const code = await hamza.data.share(id, { kind: "result", ref: matchId, card: card as never });
+    assert.match(code, /^[a-z0-9]{12}$/);
+
+    const seen = await visitor().sharedCard(code);
+    assert.deepEqual(seen.card, card);
+    assert.equal(seen.kind, "result");
+    assert.equal(seen.groupName, "Hostel 4B");
+    assert.equal(seen.groupId, id);
+    assert.equal(seen.publicPage, false);
+    const { data } = await createClient(url, publishable, { auth: { persistSession: false } }).from("shares").select("*");
+    assert.equal((data ?? []).length, 0, "shares table readable signed out");
+
+    // Sharing again keeps the link and updates the card.
+    assert.equal(await ali.data.share(id, { kind: "result", ref: matchId, card: { kind: "result", note: "edited" } as never }), code);
+    assert.equal(((await visitor().sharedCard(code)).card as unknown as { note: string }).note, "edited");
+
+    // A deleted match takes its card with it.
+    await ali.data.deleteMatch(matchId);
+    await refused(visitor().sharedCard(code), 404, /no longer exists/);
+  });
+
+  test("only members share, only their own group's matches, sessions and finished seasons", async () => {
+    const { ali, v, id, pid } = await hostel();
+    const other = await hostel();
+    const matchId = await ali.data.saveMatch(id, null, { ...result, sideA: [v.me], sideB: [pid("Hamza")], goalsA: 1, goalsB: 0 });
+    const card = { kind: "result" } as never;
+    const stranger = await user("stranger");
+    await refused(stranger.data.share(id, { kind: "result", ref: matchId, card }), 404);
+    await refused(visitor().share(id, { kind: "result", ref: matchId, card }), 403);
+    await refused(other.ali.data.share(other.id, { kind: "result", ref: matchId, card }), 404, /Match not found/);
+    await refused(ali.data.share(id, { kind: "result", ref: "not-a-uuid", card }), 404);
+    await refused(ali.data.share(id, { kind: "bogus" as never, ref: matchId, card }), 400);
+    await refused(ali.data.share(id, { kind: "result", ref: matchId, card: { kind: "result", pad: "x".repeat(9000) } as never }), 400, /too big/);
+
+    const thisMonth = new Date().toISOString().slice(0, 7);
+    await refused(ali.data.share(id, { kind: "season", ref: `${thisMonth}:${v.me}`, card: { kind: "season" } as never }), 400, /month is over/);
+    assert.match(await ali.data.share(id, { kind: "season", ref: `${lastMonth()}:${v.me}`, card: { kind: "season" } as never }), /^[a-z0-9]{12}$/);
+
+    await ali.data.setSession(id, "winner", 1, [v.me, pid("Hamza")]);
+    const sessionId = (await view(ali, id)).session!.id;
+    assert.match(await ali.data.share(id, { kind: "recap", ref: sessionId, card: { kind: "recap" } as never }), /^[a-z0-9]{12}$/);
+    await refused(other.ali.data.share(other.id, { kind: "recap", ref: sessionId, card: { kind: "recap" } as never }), 404);
+  });
+
+  test("a card from a public group links to its public page", async () => {
+    const { ali, v, id, pid } = await hostel();
+    const matchId = await ali.data.saveMatch(id, null, { ...result, sideA: [v.me], sideB: [pid("Hamza")], goalsA: 1, goalsB: 0 });
+    await ali.data.setPublicPage(id, true);
+    const code = await ali.data.share(id, { kind: "result", ref: matchId, card: { kind: "result" } as never });
+    assert.equal((await visitor().sharedCard(code)).publicPage, true);
+  });
+});

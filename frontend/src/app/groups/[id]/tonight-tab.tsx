@@ -1,8 +1,11 @@
 "use client";
 
 import { useState } from "react";
+import { ShareCardButton } from "@/components/share-card";
 import { Confirm, Empty, ErrorNote, Icon, Segmented, useAction } from "@/components/ui";
-import { ordinal, plural, shortDate } from "@/lib/format";
+import { monthName, ordinal, plural, shortDate } from "@/lib/format";
+import { recapCard, resultCard, seasonCard, seasonsPlayed } from "@/lib/game/cards";
+import { seasonOf } from "@/lib/game/rankings";
 import type { Mode, Size } from "@/lib/game/types";
 import { db } from "@/lib/supabase";
 import { StreakChip, useGroupContext } from "./context";
@@ -17,7 +20,38 @@ const MODES: { value: Mode; label: string; hint: string }[] = [
 
 export function TonightTab() {
   const { view } = useGroupContext();
-  return view.session ? <LiveSession /> : <NoSession />;
+  return (
+    <>
+      <SeasonCardReady />
+      {view.session ? <LiveSession /> : <NoSession />}
+    </>
+  );
+}
+
+/** At the start of a month: "your season card is ready" for last month, if you played. */
+function SeasonCardReady() {
+  const { view, data } = useGroupContext();
+  const now = new Date();
+  const last = seasonOf(new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 1, 15)).toISOString());
+  if (seasonsPlayed(data, view.me, now.toISOString())[0] !== last) return null;
+  const champion = Object.values(view.seasons.find((s) => s.season === last)?.champions ?? {}).includes(view.me);
+  return (
+    <section className="card flex flex-col gap-3 p-5">
+      <span className={champion ? "tag tag-gold self-start" : "tag self-start"}>{champion ? "Champion" : "Season over"}</span>
+      <h2 className="display text-3xl">Your {monthName(last)} card is ready</h2>
+      <p className="text-sm text-muted">Rating, record, best win and biggest rival. Ratings are back to 1000 for the new month.</p>
+      <ShareCardButton
+        groupId={view.id}
+        title={`${monthName(last)} season card`}
+        label="See my season card"
+        className="btn-primary"
+        make={() => {
+          const card = seasonCard(data, last, view.me);
+          return card && { kind: "season", ref: `${last}:${view.me}`, card };
+        }}
+      />
+    </section>
+  );
 }
 
 function LiveSession() {
@@ -116,7 +150,21 @@ function LiveSession() {
 
       {sessionMatches.length > 0 && (
         <section className="flex flex-col gap-2">
-          <h3 className="label">Tonight so far</h3>
+          <div className="flex items-center justify-between">
+            <h3 className="label">Tonight so far</h3>
+            <ShareCardButton
+              groupId={view.id}
+              title="Result card"
+              label="Share last result"
+              className="btn-quiet -mr-3 min-h-9 px-3 text-sm"
+              iconSize={16}
+              make={() => {
+                const latest = sessionMatches[sessionMatches.length - 1];
+                const card = latest && resultCard(data, latest.id);
+                return card && { kind: "result", ref: latest.id, card };
+              }}
+            />
+          </div>
           <ResultList ids={sessionMatches.map((m) => m.id).reverse()} />
         </section>
       )}
@@ -261,6 +309,18 @@ function NoSession() {
           </h3>
           {last.matches.length ? <ResultList ids={[...last.matches].reverse()} /> : <p className="text-sm text-muted">No matches were played.</p>}
           <LastSessionNotes sessionId={last.session.id} matchCount={data.matches.filter((m) => m.sessionId === last.session.id).length} />
+          {last.matches.length > 0 && (
+            <ShareCardButton
+              groupId={view.id}
+              title="Session recap"
+              label="Share the recap"
+              className="btn-primary"
+              make={() => {
+                const card = recapCard(data, last.session.id);
+                return card && { kind: "recap", ref: last.session.id, card };
+              }}
+            />
+          )}
         </section>
       )}
     </>
