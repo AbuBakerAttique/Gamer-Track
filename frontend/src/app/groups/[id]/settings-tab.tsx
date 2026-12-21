@@ -201,6 +201,7 @@ function PlayerActions({ player, onDone }: { player: PlayerView; onDone: () => v
         </button>
       )}
       {player.guest && <p className="text-sm text-muted">A guest has no account, so cannot be an admin. They can claim this name with the invite link.</p>}
+      {player.guest && <MergeGuest player={player} onDone={done} />}
       {!player.guest && !me && (
         <button className="btn" onClick={() => setConfirm("unlink")}>
           Undo claim (make a guest again)
@@ -232,6 +233,44 @@ function PlayerActions({ player, onDone }: { player: PlayerView; onDone: () => v
         onConfirm={async () => {
           await db().unlinkPlayer(player.id);
           await done();
+        }}
+      />
+    </div>
+  );
+}
+
+/** Merges a guest into another player, for example a name typed twice (PLAN.md: admins merge players). */
+function MergeGuest({ player, onDone }: { player: PlayerView; onDone: () => Promise<void> }) {
+  const { view } = useGroupContext();
+  const [into, setInto] = useState("");
+  const [confirm, setConfirm] = useState(false);
+  const target = view.players.find((p) => p.id === into);
+  return (
+    <div className="flex flex-col gap-2 rounded-[20px] bg-raised p-3">
+      <span className="label">Merge {player.name} into</span>
+      <select className="field" value={into} onChange={(e) => setInto(e.target.value)} aria-label={`Merge ${player.name} into`}>
+        <option value="">Pick a player</option>
+        {view.players
+          .filter((p) => p.id !== player.id)
+          .map((p) => (
+            <option key={p.id} value={p.id}>
+              {p.name}
+              {p.guest ? "" : ` (@${p.username})`}
+            </option>
+          ))}
+      </select>
+      <button className="btn" disabled={!target} onClick={() => setConfirm(true)}>
+        Merge
+      </button>
+      <Confirm
+        open={confirm && !!target}
+        title={`Merge ${player.name} into ${target?.name ?? ""}?`}
+        body={`${player.name}'s ${player.matches === 1 ? "match moves" : `${player.matches} matches move`} to ${target?.name ?? ""}, and ${player.name} is removed. Ratings are worked out again. This cannot be undone.`}
+        action="Merge"
+        onClose={() => setConfirm(false)}
+        onConfirm={async () => {
+          await db().mergePlayers(player.id, into);
+          await onDone();
         }}
       />
     </div>

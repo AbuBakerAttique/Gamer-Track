@@ -2,6 +2,7 @@
 // Everything is worked out from match history, like the tables. A card is saved when a
 // member shares it, so the link and its image show exactly what the member saw.
 import { earnedBadges } from "./badges";
+import { countable } from "./confirm";
 import { adjusted, byTime, replay, seasonOf, sizeOf, toTable } from "./rankings";
 import { resultFor, streakSet } from "./streaks";
 import type { EarnedBadge, GroupData, Match, Player, Side, Size, Title } from "./types";
@@ -72,13 +73,29 @@ export type SeasonBlock = {
 
 export type SeasonCard = { kind: "season"; season: string; name: string; tables: SeasonBlock[] };
 
-export type Card = ResultCard | RecapCard | SeasonCard;
+/** Global player card (story-sized), PLAN.md "Share cards". */
+export type PlayerCard = {
+  kind: "player";
+  username: string;
+  country: string;
+  rating: number;
+  provisional: boolean;
+  played: number;
+  won: number;
+  drawn: number;
+  lost: number;
+};
 
-/** What the app sends to create_share. */
-export type ShareInput = { kind: Card["kind"]; ref: string; card: Card };
+/** Global rank card (story-sized): where the player stands, worldwide or in their country. */
+export type RankCard = { kind: "rank"; username: string; rank: number; of: number; scope: string; rating: number };
+
+export type Card = ResultCard | RecapCard | SeasonCard | PlayerCard | RankCard;
+
+/** What the app sends to create_share (group cards). */
+export type ShareInput = { kind: "result" | "recap" | "season"; ref: string; card: Card };
 
 /** What share_card returns to anyone with the link. */
-export type SharedCard = { kind: Card["kind"]; groupId: string; groupName: string; publicPage: boolean; card: Card; updatedAt: string };
+export type SharedCard = { kind: Card["kind"]; groupId: string | null; groupName: string; publicPage: boolean; card: Card; updatedAt: string };
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -150,7 +167,9 @@ function titleChanges(data: GroupData, prior: Match[], after: Match[], now: stri
 // Result card
 // ---------------------------------------------------------------------------
 
-export function resultCard(data: GroupData, matchId: string): ResultCard | null {
+export function resultCard(all: GroupData, matchId: string): ResultCard | null {
+  const data = countable(all);
+  // A disputed result has no card until it is settled.
   const m = data.matches.find((x) => x.id === matchId);
   if (!m) return null;
   const name = names(data);
@@ -193,7 +212,8 @@ export function resultCard(data: GroupData, matchId: string): ResultCard | null 
 // Session recap
 // ---------------------------------------------------------------------------
 
-export function recapCard(data: GroupData, sessionId: string): RecapCard | null {
+export function recapCard(all: GroupData, sessionId: string): RecapCard | null {
+  const data = countable(all);
   const session = data.sessions.find((s) => s.id === sessionId);
   if (!session) return null;
   const name = names(data);
@@ -251,7 +271,8 @@ export function recapCard(data: GroupData, sessionId: string): RecapCard | null 
 // Season card (end of the month)
 // ---------------------------------------------------------------------------
 
-export function seasonCard(data: GroupData, season: string, playerId: string): SeasonCard | null {
+export function seasonCard(all: GroupData, season: string, playerId: string): SeasonCard | null {
+  const data = countable(all);
   const player = data.players.find((p) => p.id === playerId);
   if (!player) return null;
   const name = names(data);
@@ -367,6 +388,7 @@ export function publicGroupData(pub: PublicGroupData): GroupData {
     removedAt: p.removed ? "1970-01-01T00:00:00.000Z" : null,
     createdAt: "1970-01-01T00:00:00.000Z",
     publicAgreed: true,
+    readyUntil: null,
   }));
   return {
     group: {
@@ -405,6 +427,8 @@ export function cardSummary(shared: Pick<SharedCard, "card" | "groupName">): str
     const b = c.sideB.map((p) => p.name).join(" & ");
     return `${a} ${c.goalsA}-${c.goalsB} ${b} · ${shared.groupName}`;
   }
+  if (c.kind === "player") return `@${c.username} on ${shared.groupName}: rating ${c.rating}`;
+  if (c.kind === "rank") return `@${c.username} is ${c.rank} of ${c.of} (${c.scope})`;
   if (c.kind === "recap") return `${shared.groupName} game night, ${shortDate(c.startedAt)}: ${c.matches} ${c.matches === 1 ? "match" : "matches"}`;
   return `${c.name}'s ${monthName(c.season)} season in ${shared.groupName}`;
 }

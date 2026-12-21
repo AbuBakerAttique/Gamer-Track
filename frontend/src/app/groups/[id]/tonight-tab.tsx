@@ -10,6 +10,7 @@ import type { Mode, Size } from "@/lib/game/types";
 import { db } from "@/lib/supabase";
 import { StreakChip, useGroupContext } from "./context";
 import { MatchSheet, type MatchDraft } from "./match-form";
+import { ReadyToPlay } from "./ready-panel";
 import { useFlip } from "./use-flip";
 
 const MODES: { value: Mode; label: string; hint: string }[] = [
@@ -24,6 +25,7 @@ export function TonightTab() {
     <>
       <SeasonCardReady />
       {view.session ? <LiveSession /> : <NoSession />}
+      {!view.session && <ReadyToPlay />}
     </>
   );
 }

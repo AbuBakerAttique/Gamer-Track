@@ -10,6 +10,12 @@ Game night tracker for groups of friends: whose turn it is, the scores and the t
 | `frontend/src/lib/game/cards.ts` | Result cards, session recaps, season cards and the public page, worked out from match history |
 | `frontend/src/lib/card-image.tsx` | Draws a shared card as a PNG on the server (`/s/<code>/image`), with the Geist fonts in `frontend/assets/fonts` |
 
+| `frontend/src/lib/game/confirm.ts`, `ready.ts`, `global.ts`, `scan.ts` | Confirmation and disputes, "Ready to play", the global rating, and reading a full-time photo |
+
+Signed-in pages for global play: `/global` (profile, challenges, global table) and `/u/<username>` (profile, challenge, block, report). Reports are stored in the `reports` table, readable only by the database owner in the Supabase dashboard.
+
+Photo entry reads the photo on the phone with Tesseract.js; the photo is not uploaded. Its engine and English data are downloaded from jsDelivr on first use.
+
 Public pages, open without signing in: `/s/<code>` is one shared card, `/p/<group id>` is a group's public page (only while every member with an account has agreed).
 
 ## Run locally

@@ -107,6 +107,11 @@ function Tabs() {
         {tabs.map((t) => (
           <Link key={t.id} href={`/groups/${id}?tab=${t.id}`} replace scroll={false} aria-current={t.id === tab ? "page" : undefined} className="!px-2">
             {t.label}
+            {t.id === "matches" && view.toConfirm.length + (admin ? view.disputed.length : 0) > 0 && (
+              <span className="ml-1 inline-grid min-w-5 place-items-center rounded-full bg-accent px-1 text-xs font-bold text-background" aria-label="waiting for you">
+                {view.toConfirm.length + (admin ? view.disputed.length : 0)}
+              </span>
+            )}
           </Link>
         ))}
       </nav>

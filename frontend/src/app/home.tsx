@@ -152,6 +152,10 @@ function MyGroups({ userId, publicGroups }: { userId: string; publicGroups?: Rea
           Create a group
         </Link>
         <ScanQr />
+        <Link href="/global" className="btn">
+          <Icon name="users" size={18} />
+          Global: challenge any player
+        </Link>
       </div>
       {publicGroups}
     </Screen>

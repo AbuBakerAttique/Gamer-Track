@@ -32,6 +32,8 @@ export type Player = {
   createdAt: string;
   /** This player's account agreed to the public page. Cleared when the player changes hands. */
   publicAgreed: boolean;
+  /** "Ready to play" online until this time (3 hours), or null. */
+  readyUntil: string | null;
 };
 
 export type Session = {
@@ -65,6 +67,14 @@ export type Match = {
   playedAt: string;
   createdBy: string | null;
   updatedAt: string;
+  /** Set when an opponent confirmed or an admin settled. Matches also count as confirmed 24 hours after they were played. */
+  confirmedAt?: string | null;
+  /** Set while a player disputes the result. A disputed match is left out of ratings until an admin settles it. */
+  disputedAt?: string | null;
+  disputedBy?: string | null;
+  disputeGoalsA?: number | null;
+  disputeGoalsB?: number | null;
+  disputeNote?: string;
 };
 
 export type JoinRequest = {
@@ -202,6 +212,14 @@ export type GroupView = {
   longestWinStreak: Record<"1v1" | "2v2", { playerIds: string[]; length: number } | null>;
   titles: Title[];
   publicPage: PublicPageState;
+  /** Unconfirmed matches the caller can confirm or dispute, newest first. */
+  toConfirm: string[];
+  /** Disputed matches, newest first. Admins settle them. */
+  disputed: string[];
+  /** Players ready to play online now, soonest to expire last. */
+  ready: { playerId: string; until: string }[];
+  /** For the caller when they are ready: the suggested opponent and why. */
+  readySuggestion: { playerId: string; reason: string } | null;
   /** Only sent to admins. */
   joinRequests: (JoinRequest & { username: string; claimName: string | null })[];
 };

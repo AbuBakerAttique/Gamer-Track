@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { ScanResultButton } from "@/components/scan-result";
 import { Confirm, ErrorNote, Icon, Segmented, Sheet, useAction } from "@/components/ui";
 import type { Match, Side, Size } from "@/lib/game/types";
 import { db } from "@/lib/supabase";
@@ -52,6 +53,7 @@ function MatchForm({ draft, onDone }: { draft: MatchDraft; onDone: () => void })
   const [clubB, setClubB] = useState(edit?.clubB ?? "");
   const [half, setHalf] = useState(edit?.halfLength ?? view.defaultHalfLength);
   const [penalty, setPenalty] = useState<Side | null>(edit?.penaltyWinner ?? null);
+  const [scanned, setScanned] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const { busy, error, run } = useAction();
   const size = draft.size;
@@ -125,6 +127,22 @@ function MatchForm({ draft, onDone }: { draft: MatchDraft; onDone: () => void })
         )
       )}
 
+      {!edit && (
+        <ScanResultButton
+          onResult={(r) => {
+            setGoalsA(r.goalsA);
+            setGoalsB(r.goalsB);
+            if (r.clubA) setClubA(r.clubA);
+            if (r.clubB) setClubB(r.clubB);
+            setScanned(true);
+          }}
+        />
+      )}
+      {scanned && (
+        <p role="status" className="rounded-2xl border border-accent/40 p-3 text-sm">
+          Read from the photo. Check the score and clubs, and that home and away are the right way round, before saving.
+        </p>
+      )}
       {(["a", "b"] as const).map((side) => (
         <div key={side} className="flex flex-col gap-2 rounded-[20px] bg-raised p-3">
           <div className="flex items-center justify-between gap-2">

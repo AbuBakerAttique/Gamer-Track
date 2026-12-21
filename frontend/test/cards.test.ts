@@ -14,6 +14,7 @@ const player = (id: string, name = id.toUpperCase()): Player => ({
   removedAt: null,
   createdAt: "2026-01-01T00:00:00Z",
   publicAgreed: false,
+  readyUntil: null,
 });
 
 const night = (id: string, extra: Partial<Session> = {}): Session => ({

@@ -6,6 +6,7 @@ import { Empty, Icon, signed } from "@/components/ui";
 import { resultCard } from "@/lib/game/cards";
 import { shortDate } from "@/lib/format";
 import type { MatchView } from "@/lib/game/types";
+import { DisputeButton, NeedsSettling, StatusTag, ToConfirm } from "./confirm-panel";
 import { useGroupContext } from "./context";
 import { MatchSheet, type MatchDraft } from "./match-form";
 
@@ -29,6 +30,8 @@ export function MatchesTab() {
 
   return (
     <>
+      <ToConfirm />
+      <NeedsSettling />
       {admin && <p className="-mb-2 text-sm text-muted">Tap a match to fix or delete it. Ratings are worked out again.</p>}
       {groups.map((g) => (
         <section key={g.key} className="flex flex-col gap-2">
@@ -96,6 +99,10 @@ function MatchRow({ match: m, onEdit }: { match: MatchView; onEdit?: () => void 
           />
         </span>
         <span className={-change >= 0 ? "text-accent" : "text-danger"}>{signed(-change)}</span>
+      </div>
+      <div className="flex items-center justify-between empty:hidden">
+        <StatusTag match={m} />
+        <DisputeButton match={m} />
       </div>
     </div>
   );

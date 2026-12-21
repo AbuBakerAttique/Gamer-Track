@@ -16,7 +16,8 @@ import type {
   Session,
   Side,
 } from "./game/types";
-import type { PublicGroupData, PublicGroupSummary, SharedCard, ShareInput } from "./game/cards";
+import type { Card, PublicGroupData, PublicGroupSummary, SharedCard, ShareInput } from "./game/cards";
+import type { Challenge, GlobalData, MyGlobal } from "./game/global";
 
 type Row = Record<string, unknown>;
 const iso = (v: unknown) => new Date(v as string).toISOString();
@@ -43,6 +44,7 @@ const playerFrom = (r: Row): Player => ({
   removedAt: isoOrNull(r.removed_at),
   createdAt: iso(r.created_at),
   publicAgreed: (r.public_agreed as boolean) ?? false,
+  readyUntil: isoOrNull(r.ready_until),
 });
 const sessionFrom = (r: Row): Session => ({
   id: r.id as string,
@@ -70,6 +72,12 @@ const matchFrom = (r: Row): Match => ({
   playedAt: iso(r.played_at),
   createdBy: r.created_by as string | null,
   updatedAt: iso(r.updated_at),
+  confirmedAt: isoOrNull(r.confirmed_at),
+  disputedAt: isoOrNull(r.disputed_at),
+  disputedBy: (r.disputed_by as string | null) ?? null,
+  disputeGoalsA: (r.dispute_goals_a as number | null) ?? null,
+  disputeGoalsB: (r.dispute_goals_b as number | null) ?? null,
+  disputeNote: (r.dispute_note as string) ?? "",
 });
 const requestFrom = (r: Row): JoinRequest => ({
   id: r.id as string,
@@ -217,6 +225,35 @@ export function gameData(db: SupabaseClient) {
     agreePublicPage: (g: string, agree: boolean) => rpc("agree_public_page", { g, agree }),
     /** Saves a card and returns its short code, for the link /s/<code>. */
     share: (g: string, card: ShareInput) => rpc<string>("create_share", { g, kind: card.kind, ref: card.ref, card: card.card }),
+
+    // Step 10: confirmation, disputes, merging.
+    confirmMatch: (id: string) => rpc("confirm_match", { match_id: id }),
+    disputeMatch: (id: string, goalsA: number, goalsB: number, note: string) =>
+      rpc("dispute_match", { match_id: id, goals_a: goalsA, goals_b: goalsB, note }),
+    settleDispute: (id: string, choice: "keep" | "disputed" | "other", goalsA?: number, goalsB?: number) =>
+      rpc("settle_dispute", { match_id: id, choice, goals_a: goalsA ?? null, goals_b: goalsB ?? null }),
+    mergePlayers: (fromId: string, intoId: string) => rpc("merge_players", { from_id: fromId, into_id: intoId }),
+
+    // Step 11: ready to play.
+    setReady: (g: string, ready: boolean) => rpc("set_ready", { g, ready }),
+
+    // Step 12: global.
+    myGlobal: () => rpc<MyGlobal>("my_global"),
+    confirmAdult: () => rpc("confirm_adult"),
+    setGlobalProfile: (publicProfile: boolean, country: string, psnId: string) =>
+      rpc("set_global_profile", { public_profile: publicProfile, country, psn_id: psnId }),
+    globalData: () => rpc<GlobalData>("global_data"),
+    myChallenges: () => rpc<Challenge[]>("my_challenges"),
+    sendChallenge: (username: string, halfLength: number) => rpc<string>("send_challenge", { username, half_length: halfLength }),
+    respondChallenge: (id: string, accept: boolean) => rpc("respond_challenge", { challenge_id: id, accept }),
+    cancelChallenge: (id: string) => rpc("cancel_challenge", { challenge_id: id }),
+    enterChallengeResult: (id: string, myGoals: number, theirGoals: number) =>
+      rpc("enter_challenge_result", { challenge_id: id, my_goals: myGoals, their_goals: theirGoals }),
+    confirmChallengeResult: (id: string, agree: boolean) => rpc("confirm_challenge_result", { challenge_id: id, agree }),
+    block: (username: string, block = true) => rpc("block_user", { username, block }),
+    myBlocks: () => rpc<string[]>("my_blocks"),
+    report: (username: string, reason: string, challengeId: string | null = null) => rpc("report_user", { username, reason, challenge_id: challengeId }),
+    shareGlobal: (kind: "player" | "rank", card: Card) => rpc<string>("create_global_share", { kind, card }),
 
     // Public: these work signed out.
     publicGroups: () => rpc<PublicGroupSummary[]>("public_groups"),

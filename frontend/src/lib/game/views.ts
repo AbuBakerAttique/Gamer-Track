@@ -1,7 +1,9 @@
 import { earnedBadges, titlesFor, type Champion } from "./badges";
 import { suggest, DEFAULT_WIN_LIMIT } from "./queue";
 import { replay, seasonOf, sizeOf, toTable, type Replay } from "./rankings";
+import { canConfirm, countable } from "./confirm";
 import { levelOf, playerOf } from "./permissions";
+import { readyOpponent, readyPlayers } from "./ready";
 import { groupWeekly, longestWinStreak, resultFor, streaksFor } from "./streaks";
 import type {
   GroupData,
@@ -24,17 +26,22 @@ const label = (size: Size) => (size === 1 ? "1v1" : "2v2");
 
 export const liveSession = (data: GroupData) => data.sessions.find((s) => !s.endedAt) ?? null;
 
-/** Everything worked out from the match history of one group. */
+/**
+ * Everything worked out from the match history of one group. Disputed matches are left out
+ * until an admin settles them (PLAN.md "Matches"); `data` here is the group without them.
+ */
 export class Stats {
   readonly season: string;
   readonly active: Player[];
   readonly listed: Set<string>;
+  readonly data: GroupData;
   private replays = new Map<string, Replay>();
 
   constructor(
-    readonly data: GroupData,
+    data: GroupData,
     readonly now: string,
   ) {
+    this.data = countable(data);
     this.season = seasonOf(now);
     this.active = data.players.filter((p) => !p.removedAt);
     this.listed = new Set(this.active.map((p) => p.id));
@@ -147,7 +154,12 @@ export function groupView(data: GroupData, userId: string, profiles: Map<string,
 
   const ended = data.sessions.filter((s) => s.endedAt).sort((x, y) => y.endedAt!.localeCompare(x.endedAt!));
   const last = ended[0];
-  const streaks = Object.fromEntries(stats.active.map((p) => [p.id, streaksFor(data.matches, p.id, now)]));
+  const streaks = Object.fromEntries(stats.active.map((p) => [p.id, streaksFor(stats.data.matches, p.id, now)]));
+  const nowMs = Date.parse(now);
+  const toConfirm = [...data.matches].reverse().filter((m) => canConfirm(data, m, userId, now)).map((m) => m.id);
+  const disputed = [...data.matches].reverse().filter((m) => m.disputedAt).map((m) => m.id);
+  const ratings1v1 = stats.replay(stats.season, 1).rows;
+  const readySuggestion = readyOpponent(data, me.id, now, (id) => ratings1v1.get(id)?.rating ?? 1000, name);
 
   return {
     id: group.id,
@@ -176,6 +188,10 @@ export function groupView(data: GroupData, userId: string, profiles: Map<string,
     },
     titles: stats.titles(),
     publicPage: publicPageState(data, me.id, profiles),
+    toConfirm,
+    disputed,
+    ready: readyPlayers(data, new Date(nowMs).toISOString()),
+    readySuggestion,
     joinRequests: admin
       ? data.joinRequests.map((r) => ({
           ...r,
@@ -228,7 +244,8 @@ export function playerPage(data: GroupData, playerId: string, viewerId: string, 
     const row = stats.replay(null, size).rows.get(playerId);
     return { played: row?.played ?? 0, won: row?.won ?? 0, drawn: row?.drawn ?? 0, lost: row?.lost ?? 0 };
   };
-  const mine = data.matches.filter((m) => resultFor(m, playerId) !== null);
+  const mine = stats.data.matches.filter((m) => resultFor(m, playerId) !== null);
+  const recentAll = data.matches.filter((m) => resultFor(m, playerId) !== null);
 
   let headToHead: PlayerPage["headToHead"] = null;
   if (viewer && viewer.id !== playerId) {
@@ -255,11 +272,11 @@ export function playerPage(data: GroupData, playerId: string, viewerId: string, 
       "2v2": { season: rating(stats.season, 2), allTime: rating(null, 2) },
     },
     record: { "1v1": record(1), "2v2": record(2) },
-    streaks: streaksFor(data.matches, playerId, now),
+    streaks: streaksFor(stats.data.matches, playerId, now),
     titles: stats.titles().filter((t) => t.holders.includes(playerId)),
-    badges: earnedBadges(playerId, data.matches, data.sessions, stats.champions(), now),
+    badges: earnedBadges(playerId, stats.data.matches, data.sessions, stats.champions(), now),
     headToHead,
-    recent: [...mine].reverse().slice(0, 10).map((m) => stats.matchView(m)),
+    recent: [...recentAll].reverse().slice(0, 10).map((m) => stats.matchView(m)),
   };
 }
 

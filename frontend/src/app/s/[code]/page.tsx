@@ -8,6 +8,8 @@ import { cardSummary } from "@/lib/game/cards";
 import { sharedCard } from "@/lib/public-data";
 
 const IMAGE = { width: 1200, height: 630 };
+const STORY = { width: 1080, height: 1920 };
+const sizeOf = (kind: string) => (kind === "player" || kind === "rank" ? STORY : IMAGE);
 
 /** Rendered on the server, so a shared card shows as a picture in WhatsApp. */
 export async function generateMetadata({ params }: PageProps<"/s/[code]">): Promise<Metadata> {
@@ -16,7 +18,7 @@ export async function generateMetadata({ params }: PageProps<"/s/[code]">): Prom
   if (!shared) return { title: "Card not found", robots: { index: false } };
   const title = cardSummary(shared);
   const description = `${shared.groupName} on ${APP_NAME}: who plays next, the scores and the table.`;
-  const image = { url: `/s/${code}/image`, ...IMAGE, alt: title };
+  const image = { url: `/s/${code}/image`, ...sizeOf(shared.kind), alt: title };
   return {
     title: { absolute: title },
     description,
@@ -50,7 +52,9 @@ async function Shared({ params }: { params: PageProps<"/s/[code]">["params"] }) 
     );
   }
   const summary = cardSummary(shared);
-  const lines = shared.card.kind === "season" ? [] : shared.card.callouts;
+  const card = shared.card;
+  const lines = card.kind === "result" || card.kind === "recap" ? card.callouts : [];
+  const story = card.kind === "player" || card.kind === "rank";
   return (
     <Screen>
       <header className="flex items-center gap-2 pt-2 text-sm font-bold">
@@ -58,7 +62,7 @@ async function Shared({ params }: { params: PageProps<"/s/[code]">["params"] }) 
         {APP_NAME}
       </header>
       <h1 className="display text-3xl">{summary}</h1>
-      <Image src={`/s/${code}/image`} alt={summary} {...IMAGE} unoptimized priority className="h-auto w-full rounded-[20px]" />
+      <Image src={`/s/${code}/image`} alt={summary} {...sizeOf(shared.kind)} unoptimized priority className={`h-auto rounded-[20px] ${story ? "mx-auto w-3/4" : "w-full"}`} />
       {lines.length > 0 && (
         <ul className="flex flex-col gap-1 text-sm">
           {lines.map((line, i) => (
@@ -70,10 +74,21 @@ async function Shared({ params }: { params: PageProps<"/s/[code]">["params"] }) 
         </ul>
       )}
       <div className="flex flex-col gap-3">
-        <Link href={`/groups/${shared.groupId}`} className="btn-primary">
-          Open {shared.groupName}
-          <Icon name="arrow" />
-        </Link>
+        {shared.groupId ? (
+          <Link href={`/groups/${shared.groupId}`} className="btn-primary">
+            Open {shared.groupName}
+            <Icon name="arrow" />
+          </Link>
+        ) : (
+          card.kind !== "result" &&
+          card.kind !== "recap" &&
+          card.kind !== "season" && (
+            <Link href={`/u/${card.username}`} className="btn-primary">
+              See @{card.username}
+              <Icon name="arrow" />
+            </Link>
+          )
+        )}
         {shared.publicPage && (
           <Link href={`/p/${shared.groupId}`} className="btn">
             See the table
@@ -85,7 +100,7 @@ async function Shared({ params }: { params: PageProps<"/s/[code]">["params"] }) 
         </a>
       </div>
       <p className="text-center text-xs text-muted">
-        Opening the group needs an account in it. <Link href="/" className="underline">Run your own game night</Link>
+        {shared.groupId ? "Opening the group needs an account in it." : "Global profiles are for signed-in players."} <Link href="/" className="underline">Run your own game night</Link>
       </p>
     </Screen>
   );
