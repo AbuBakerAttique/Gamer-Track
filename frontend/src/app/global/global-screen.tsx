@@ -1,0 +1,331 @@
+"use client";
+
+import Link from "next/link";
+import { useMemo, useState } from "react";
+import { ShareCardButton } from "@/components/share-card";
+import { SignedIn } from "@/components/signed-in";
+import { Empty, ErrorNote, Icon, Screen, Spinner, TopBar, useAction } from "@/components/ui";
+import { useAuth } from "@/lib/auth";
+import { countries, countryName } from "@/lib/countries";
+import { globalTable, PROVISIONAL_UNTIL, type Challenge, type GlobalRow, type MyGlobal } from "@/lib/game/global";
+import { db } from "@/lib/supabase";
+import { useGlobal } from "@/lib/use-global";
+
+/** Global play (PLAN.md phase 2): your profile, challenges, and the global table. 18 and over. */
+export default function GlobalScreen() {
+  return <SignedIn>{() => <Global />}</SignedIn>;
+}
+
+function Global() {
+  const g = useGlobal(true);
+  const { profile } = useAuth();
+  const rows = useMemo(() => (g.data ? globalTable(g.data) : []), [g.data]);
+  if (!g.me || !g.data) {
+    return (
+      <Screen>
+        <TopBar back="/?all=1" title="Global" />
+        {g.error ? <ErrorNote message={g.error} onRetry={g.reload} /> : <Spinner />}
+      </Screen>
+    );
+  }
+  const mine = rows.find((r) => r.username === profile?.username);
+  return (
+    <Screen>
+      <TopBar back="/?all=1" title="Global" />
+      <h1 className="display text-5xl">
+        Play the <span className="glow text-accent">world</span>
+      </h1>
+      <p className="-mt-3 text-sm text-muted">
+        Challenge any public player and play on PS5. Only challenge results both players confirm count, and group matches never do.
+      </p>
+      {g.error && <ErrorNote message={g.error} onRetry={g.reload} />}
+      {!g.me.adult ? <AgeCheck onDone={g.reload} /> : <MyProfile me={g.me} onDone={g.reload} />}
+      {g.me.publicProfile && mine && <MyCards row={mine} rows={rows} />}
+      <Challenges list={g.challenges} onDone={g.reload} />
+      <GlobalTable rows={rows.filter((r) => !g.blocks.includes(r.username))} me={profile?.username ?? ""} />
+    </Screen>
+  );
+}
+
+function AgeCheck({ onDone }: { onDone: () => Promise<void> }) {
+  const [checked, setChecked] = useState(false);
+  const { busy, error, run } = useAction();
+  return (
+    <section className="card flex flex-col gap-3 p-5">
+      <h2 className="text-lg font-bold">Global play is for 18 and over</h2>
+      <p className="text-sm text-muted">You can be challenged by players you do not know, and you share your PSN ID with the players you play. Groups are not affected.</p>
+      <label className="flex min-h-11 items-center gap-3">
+        <input type="checkbox" className="size-5 accent-[#b6f23a]" checked={checked} onChange={(e) => setChecked(e.target.checked)} />
+        <span className="font-semibold">I am 18 or over</span>
+      </label>
+      {error && <ErrorNote message={error} />}
+      <button className="btn-primary" disabled={!checked || busy} onClick={() => run(async () => (await db().confirmAdult(), await onDone()))}>
+        Continue
+      </button>
+    </section>
+  );
+}
+
+function MyProfile({ me, onDone }: { me: MyGlobal; onDone: () => Promise<void> }) {
+  const [on, setOn] = useState(me.publicProfile);
+  const [country, setCountry] = useState(me.country);
+  const [psn, setPsn] = useState(me.psnId);
+  const [saved, setSaved] = useState(false);
+  const { busy, error, run } = useAction();
+  const list = useMemo(() => countries(), []);
+  const changed = on !== me.publicProfile || country !== me.country || psn !== me.psnId;
+  return (
+    <form
+      className="card flex flex-col gap-3 p-5"
+      onSubmit={(e) => {
+        e.preventDefault();
+        run(async () => {
+          await db().setGlobalProfile(on, country, psn);
+          await onDone();
+          setSaved(true);
+        });
+      }}
+      onChange={() => setSaved(false)}
+    >
+      <h2 className="text-lg font-bold">Your global profile</h2>
+      <label className="flex min-h-11 items-center gap-3">
+        <span className="flex flex-1 flex-col">
+          <span className="font-semibold">Public profile</span>
+          <span className="text-xs text-muted">Shows your username, country, global rating and record, and lets others challenge you</span>
+        </span>
+        <input type="checkbox" role="switch" className="size-5 accent-[#b6f23a]" checked={on} onChange={(e) => setOn(e.target.checked)} />
+      </label>
+      <label className="flex flex-col gap-2">
+        <span className="label">Country</span>
+        <select className="field" value={country} onChange={(e) => setCountry(e.target.value)}>
+          <option value="">Not shown</option>
+          {list.map((c) => (
+            <option key={c.code} value={c.code}>
+              {c.name}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label className="flex flex-col gap-2">
+        <span className="label">PSN ID</span>
+        <input className="field" value={psn} onChange={(e) => setPsn(e.target.value.trim())} maxLength={16} placeholder="Your PlayStation name" autoComplete="off" />
+        <span className="text-xs text-muted">Only shown to a player once you both agree to a challenge.</span>
+      </label>
+      {error && <ErrorNote message={error} />}
+      <button className="btn" disabled={busy || !changed}>
+        {saved && !changed ? "Saved" : "Save"}
+      </button>
+    </form>
+  );
+}
+
+function MyCards({ row, rows }: { row: GlobalRow; rows: GlobalRow[] }) {
+  const rank = rows.findIndex((r) => r.username === row.username) + 1;
+  const local = row.country ? rows.filter((r) => r.country === row.country) : [];
+  const localRank = local.findIndex((r) => r.username === row.username) + 1;
+  return (
+    <section className="flex flex-col gap-2">
+      <h2 className="label">Share for stories and status</h2>
+      <div className="grid grid-cols-2 gap-3">
+        <ShareCardButton
+          title="Player card"
+          label="Player card"
+          portrait
+          create={() =>
+            db().shareGlobal("player", {
+              kind: "player",
+              username: row.username,
+              country: countryName(row.country),
+              rating: row.rating,
+              provisional: row.provisional,
+              played: row.played,
+              won: row.won,
+              drawn: row.drawn,
+              lost: row.lost,
+            })
+          }
+        />
+        <ShareCardButton
+          title="Rank card"
+          label="Rank card"
+          portrait
+          create={() =>
+            db().shareGlobal(
+              "rank",
+              local.length > 1
+                ? { kind: "rank", username: row.username, rank: localRank, of: local.length, scope: countryName(row.country), rating: row.rating }
+                : { kind: "rank", username: row.username, rank, of: rows.length, scope: "Worldwide", rating: row.rating },
+            )
+          }
+        />
+      </div>
+    </section>
+  );
+}
+
+function Challenges({ list, onDone }: { list: Challenge[]; onDone: () => Promise<void> }) {
+  const open = list.filter((c) => c.status === "pending" || c.status === "accepted");
+  const recent = list.filter((c) => c.status === "done").slice(0, 5);
+  return (
+    <section className="flex flex-col gap-2">
+      <h2 className="label">Challenges</h2>
+      {open.length === 0 && <p className="text-sm text-muted">No open challenges. Pick a player in the table to challenge them.</p>}
+      {open.map((c) => (
+        <ChallengeCard key={c.id} c={c} onDone={onDone} />
+      ))}
+      {recent.length > 0 && (
+        <ul className="flex flex-col gap-1">
+          {recent.map((c) => (
+            <li key={c.id} className="flex min-h-11 items-center gap-2 rounded-2xl bg-surface px-4 text-sm">
+              <span className="flex-1">
+                You <b className="tabular-nums">{c.myGoals}-{c.theirGoals}</b> @{c.other}
+              </span>
+              <span className="text-xs text-muted">confirmed</span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+function ChallengeCard({ c, onDone }: { c: Challenge; onDone: () => Promise<void> }) {
+  const { busy, error, run } = useAction();
+  const [mine, setMine] = useState(0);
+  const [theirs, setTheirs] = useState(0);
+  const act = (fn: () => Promise<unknown>) => run(async () => (await fn(), await onDone()));
+  const waitingForMe = c.status === "accepted" && c.myGoals !== null && !c.enteredByMe;
+  return (
+    <div className="card flex flex-col gap-3 p-4">
+      <div className="flex items-center justify-between gap-2">
+        <Link href={`/u/${c.other}`} className="font-bold">
+          {c.mine ? "You challenged" : "From"} @{c.other}
+        </Link>
+        <span className={c.status === "accepted" ? "tag tag-live" : "tag"}>{c.status === "accepted" ? "On" : "Waiting"}</span>
+      </div>
+      {c.status === "pending" &&
+        (c.mine ? (
+          <button className="btn" disabled={busy} onClick={() => act(() => db().cancelChallenge(c.id))}>
+            Call it off
+          </button>
+        ) : (
+          <div className="flex gap-2">
+            <button className="btn flex-1" disabled={busy} onClick={() => act(() => db().respondChallenge(c.id, false))}>
+              No thanks
+            </button>
+            <button className="btn-primary flex-1" disabled={busy} onClick={() => act(() => db().respondChallenge(c.id, true))}>
+              Accept
+            </button>
+          </div>
+        ))}
+      {c.status === "accepted" && (
+        <>
+          <p className="text-sm">
+            Add <b className="select-all">{c.psnId}</b> on PlayStation, play one match with {c.halfLength} minute halves, then enter the score.
+          </p>
+          {c.myGoals === null ? (
+            <div className="flex flex-col gap-2">
+              <div className="flex items-center justify-between gap-2 text-sm">
+                <span>You</span>
+                <Goals value={mine} onChange={setMine} label="Your goals" />
+              </div>
+              <div className="flex items-center justify-between gap-2 text-sm">
+                <span>@{c.other}</span>
+                <Goals value={theirs} onChange={setTheirs} label={`Goals for @${c.other}`} />
+              </div>
+              <button className="btn-primary" disabled={busy} onClick={() => act(() => db().enterChallengeResult(c.id, mine, theirs))}>
+                Save result
+              </button>
+            </div>
+          ) : waitingForMe ? (
+            <div className="flex flex-col gap-2">
+              <p className="text-sm">
+                @{c.other} says you {c.myGoals! > c.theirGoals! ? "won" : c.myGoals! < c.theirGoals! ? "lost" : "drew"}{" "}
+                <b className="tabular-nums">
+                  {c.myGoals}-{c.theirGoals}
+                </b>
+                .
+              </p>
+              <div className="flex gap-2">
+                <button className="btn flex-1" disabled={busy} onClick={() => act(() => db().confirmChallengeResult(c.id, false))}>
+                  That&apos;s wrong
+                </button>
+                <button className="btn-primary flex-1" disabled={busy} onClick={() => act(() => db().confirmChallengeResult(c.id, true))}>
+                  Confirm
+                </button>
+              </div>
+            </div>
+          ) : (
+            <p className="text-sm text-muted">
+              You entered {c.myGoals}-{c.theirGoals}. Waiting for @{c.other} to confirm.
+            </p>
+          )}
+          {c.myGoals === null && (
+            <button className="btn-quiet self-start -ml-3 text-sm" disabled={busy} onClick={() => act(() => db().cancelChallenge(c.id))}>
+              Call it off
+            </button>
+          )}
+        </>
+      )}
+      {error && <ErrorNote message={error} />}
+    </div>
+  );
+}
+
+function Goals({ value, onChange, label }: { value: number; onChange: (n: number) => void; label: string }) {
+  return (
+    <div className="flex items-center gap-1" role="group" aria-label={label}>
+      <button type="button" className="btn size-11 p-0 text-xl" onClick={() => onChange(Math.max(0, value - 1))} aria-label={`${label}: one less`}>
+        −
+      </button>
+      <span className="w-10 text-center text-2xl font-black tabular-nums">{value}</span>
+      <button type="button" className="btn size-11 p-0 text-xl" onClick={() => onChange(Math.min(99, value + 1))} aria-label={`${label}: one more`}>
+        +
+      </button>
+    </div>
+  );
+}
+
+function GlobalTable({ rows, me }: { rows: GlobalRow[]; me: string }) {
+  const [country, setCountry] = useState("");
+  const present = useMemo(() => [...new Set(rows.map((r) => r.country).filter(Boolean))].map((code) => ({ code, name: countryName(code) })).sort((x, y) => x.name.localeCompare(y.name)), [rows]);
+  const shown = country ? rows.filter((r) => r.country === country) : rows;
+  return (
+    <section className="flex flex-col gap-2">
+      <div className="flex items-center justify-between gap-2">
+        <h2 className="label">Global table</h2>
+        <select className="field min-h-9 w-auto py-1 text-sm" value={country} onChange={(e) => setCountry(e.target.value)} aria-label="Country">
+          <option value="">Everywhere</option>
+          {present.map((c) => (
+            <option key={c.code} value={c.code}>
+              {c.name}
+            </option>
+          ))}
+        </select>
+      </div>
+      {shown.length === 0 ? (
+        <Empty title="No public players yet" />
+      ) : (
+        <ol className="flex flex-col gap-1">
+          {shown.map((r, i) => (
+            <li key={r.id}>
+              <Link href={`/u/${r.username}`} className={`flex min-h-11 items-center gap-3 rounded-2xl px-4 text-sm ${r.username === me ? "bg-foreground/10" : "bg-surface"}`}>
+                <span className={`w-6 font-black tabular-nums ${i === 0 && !r.provisional ? "text-gold" : "text-muted"}`}>{r.provisional ? "–" : i + 1}</span>
+                <span className="flex-1 truncate font-semibold">@{r.username}</span>
+                <span className="text-xs text-muted">{r.country}</span>
+                <span className="tabular-nums text-muted">
+                  {r.won}-{r.drawn}-{r.lost}
+                </span>
+                <span className="w-12 text-right font-bold tabular-nums">{r.rating}</span>
+                <Icon name="arrow" size={14} className="text-muted" />
+              </Link>
+            </li>
+          ))}
+        </ol>
+      )}
+      <p className="text-xs text-muted">
+        Ratings start at 1000. Marked – while provisional (fewer than {PROVISIONAL_UNTIL} counted matches). Only the first 3 results between the same two players each month count.
+      </p>
+    </section>
+  );
+}

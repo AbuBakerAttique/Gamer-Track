@@ -16,14 +16,20 @@ const canShare = () => typeof navigator !== "undefined" && typeof navigator.shar
 export function ShareCardButton({
   groupId,
   make,
+  create,
+  portrait = false,
   label = "Share",
   title,
   className = "btn",
   iconSize = 18,
 }: {
-  groupId: string;
-  /** Works out the card when tapped, so it reflects the latest results. */
-  make: () => ShareInput | null;
+  groupId?: string;
+  /** Works out a group card when tapped, so it reflects the latest results. */
+  make?: () => ShareInput | null;
+  /** Saves any other card (the global player and rank cards) and returns its code. */
+  create?: () => Promise<string>;
+  /** Story-sized (1080x1920) instead of a 1200x630 link card. */
+  portrait?: boolean;
   label?: React.ReactNode;
   /** Sheet title and the text sent with the share. */
   title: string;
@@ -42,9 +48,13 @@ export function ShareCardButton({
         disabled={busy}
         onClick={() =>
           run(async () => {
-            const input = make();
-            if (!input) throw new Error("There is nothing to share yet");
-            const code = await db().share(groupId, input);
+            let code: string;
+            if (create) code = await create();
+            else {
+              const input = make?.();
+              if (!input || !groupId) throw new Error("There is nothing to share yet");
+              code = await db().share(groupId, input);
+            }
             setShared({ code, version: Date.now() });
             setOpen(true);
           })
@@ -55,13 +65,13 @@ export function ShareCardButton({
       </button>
       {error && <ErrorNote message={error} />}
       <Sheet open={open} onClose={() => setOpen(false)} title={title}>
-        {shared && <ShareActions code={shared.code} version={shared.version} title={title} />}
+        {shared && <ShareActions code={shared.code} version={shared.version} title={title} portrait={portrait} />}
       </Sheet>
     </>
   );
 }
 
-function ShareActions({ code, version, title }: { code: string; version: number; title: string }) {
+function ShareActions({ code, version, title, portrait }: { code: string; version: number; title: string; portrait: boolean }) {
   const share = useSyncExternalStore(noSubscribe, canShare, () => false);
   const [file, setFile] = useState<File | null>(null);
   const [note, setNote] = useState("");
@@ -85,10 +95,10 @@ function ShareActions({ code, version, title }: { code: string; version: number;
 
   return (
     <div className="flex flex-col gap-3">
-      <div className="relative aspect-[1200/630] w-full overflow-hidden rounded-[20px] bg-raised">
+      <div className={`relative w-full overflow-hidden rounded-[20px] bg-raised ${portrait ? "mx-auto aspect-[1080/1920] max-w-[60%]" : "aspect-[1200/630]"}`}>
         {/* A generated PNG from our own route; next/image would only re-encode it. */}
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={image} alt={title} width={1200} height={630} className="h-auto w-full" onLoad={() => setLoaded(true)} />
+        <img src={image} alt={title} width={portrait ? 1080 : 1200} height={portrait ? 1920 : 630} className="h-auto w-full" onLoad={() => setLoaded(true)} />
         {!loaded && <span className="absolute inset-0 grid place-items-center text-sm text-muted">Drawing the card…</span>}
       </div>
       {share && (

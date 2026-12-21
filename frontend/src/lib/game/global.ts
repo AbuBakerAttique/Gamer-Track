@@ -1,0 +1,89 @@
+// Global play (PLAN.md "Global (phase 2)"). The global rating is separate from group
+// ratings and counts only challenge results both players confirmed. Only the first 3
+// confirmed results between the same two players in a calendar month count (owner's
+// answer, 21 December 2026). A rating is provisional for its first 10 counted matches.
+import { adjusted } from "./rankings";
+
+export type GlobalPlayer = { id: string; username: string; country: string };
+export type GlobalMatch = { id: string; a: string; b: string; goalsA: number; goalsB: number; halfLength: number; confirmedAt: string };
+export type GlobalData = { players: GlobalPlayer[]; matches: GlobalMatch[] };
+
+export type MyGlobal = { publicProfile: boolean; country: string; psnId: string; adult: boolean };
+
+export type Challenge = {
+  id: string;
+  /** The caller sent it. */
+  mine: boolean;
+  other: string;
+  status: "pending" | "accepted" | "declined" | "cancelled" | "done";
+  halfLength: number;
+  createdAt: string;
+  /** The other player's PSN ID, once accepted. */
+  psnId: string | null;
+  myGoals: number | null;
+  theirGoals: number | null;
+  enteredByMe: boolean;
+  confirmedAt: string | null;
+};
+
+export const PAIR_LIMIT = 3;
+export const PROVISIONAL_UNTIL = 10;
+const START = 1000;
+const K = 32;
+
+export type GlobalRow = {
+  id: string;
+  username: string;
+  country: string;
+  rating: number;
+  played: number;
+  won: number;
+  drawn: number;
+  lost: number;
+  provisional: boolean;
+};
+
+/** Results that count: per pair and calendar month (UTC), the first 3 confirmed. */
+export function countedMatches(matches: GlobalMatch[]): GlobalMatch[] {
+  const seen = new Map<string, number>();
+  return [...matches]
+    .sort((x, y) => x.confirmedAt.localeCompare(y.confirmedAt) || x.id.localeCompare(y.id))
+    .filter((m) => {
+      const key = `${[m.a, m.b].sort().join("+")}|${m.confirmedAt.slice(0, 7)}`;
+      const n = (seen.get(key) ?? 0) + 1;
+      seen.set(key, n);
+      return n <= PAIR_LIMIT;
+    });
+}
+
+/** Ratings for everyone with a counted result; the table lists public players only. */
+export function globalTable(data: GlobalData): GlobalRow[] {
+  const rows = new Map<string, Omit<GlobalRow, "username" | "country" | "provisional">>();
+  const row = (id: string) => {
+    if (!rows.has(id)) rows.set(id, { id, rating: START, played: 0, won: 0, drawn: 0, lost: 0 });
+    return rows.get(id)!;
+  };
+  for (const m of countedMatches(data.matches)) {
+    const a = row(m.a);
+    const b = row(m.b);
+    const score = m.goalsA > m.goalsB ? 1 : m.goalsA < m.goalsB ? 0 : 0.5;
+    const margin = Math.abs(adjusted(m.goalsA, m.halfLength) - adjusted(m.goalsB, m.halfLength));
+    const factor = margin >= 3 ? 1.5 : margin >= 2 ? 1.25 : 1;
+    const expected = 1 / (1 + 10 ** ((b.rating - a.rating) / 400));
+    const change = K * factor * (score - expected);
+    a.rating += change;
+    b.rating -= change;
+    for (const [r, s] of [[a, score], [b, 1 - score]] as const) {
+      r.played += 1;
+      if (s === 1) r.won += 1;
+      else if (s === 0) r.lost += 1;
+      else r.drawn += 1;
+    }
+  }
+  return data.players
+    .map((p) => {
+      const r = rows.get(p.id) ?? { id: p.id, rating: START, played: 0, won: 0, drawn: 0, lost: 0 };
+      return { ...r, rating: Math.round(r.rating), username: p.username, country: p.country, provisional: r.played < PROVISIONAL_UNTIL };
+    })
+    .sort((x, y) => Number(x.provisional) - Number(y.provisional) || y.rating - x.rating || y.played - x.played || x.username.localeCompare(y.username));
+}

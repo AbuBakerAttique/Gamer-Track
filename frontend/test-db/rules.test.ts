@@ -530,3 +530,188 @@ describe("cards", () => {
     assert.equal((await visitor().sharedCard(code)).publicPage, true);
   });
 });
+
+describe("confirmation and disputes", () => {
+  const r = { halfLength: 4, clubA: "", clubB: "", penaltyWinner: null };
+
+  test("an opponent confirms; the entrant, teammates and strangers cannot", async () => {
+    const { ali, v, id, pid } = await hostel();
+    const hamza = await hamzaJoins(v.inviteCode!, pid("Hamza"));
+    const bilal = await user("bilal");
+    await bilal.data.join(v.inviteCode!, pid("Bilal"));
+    const m = await ali.data.saveMatch(id, null, { ...r, sideA: [v.me], sideB: [pid("Hamza")], goalsA: 2, goalsB: 1 });
+    assert.deepEqual((await view(hamza, id)).toConfirm, [m]);
+    assert.deepEqual((await view(ali, id)).toConfirm, []);
+    await refused(ali.data.confirmMatch(m), 403, /opponent/);
+    await refused(bilal.data.confirmMatch(m), 403, /player in this match/);
+    await hamza.data.confirmMatch(m);
+    const row = (await hamza.data.group(id, hamza.id))!.matches[0];
+    assert.ok(row.confirmedAt);
+    assert.deepEqual((await view(hamza, id)).toConfirm, []);
+  });
+
+  test("a dispute takes the match out of the ratings; an admin settles it three ways", async () => {
+    const { ali, v, id, pid } = await hostel();
+    const hamza = await hamzaJoins(v.inviteCode!, pid("Hamza"));
+    const rating = async (u: User) => (await view(u, id)).tables.season["1v1"].unranked.find((x) => x.playerId === v.me)?.rating ?? 1000;
+    const m = await ali.data.saveMatch(id, null, { ...r, sideA: [v.me], sideB: [pid("Hamza")], goalsA: 4, goalsB: 1 });
+    assert.ok((await rating(ali)) > 1000);
+
+    await refused(hamza.data.disputeMatch(m, 100, 1, ""), 400);
+    await hamza.data.disputeMatch(m, 2, 1, "It was 2-1");
+    await refused(hamza.data.disputeMatch(m, 2, 1, ""), 400, /already/);
+    await refused(hamza.data.confirmMatch(m), 400, /disputed/);
+    assert.equal(await rating(ali), 1000, "disputed match left out");
+    assert.deepEqual((await view(ali, id)).disputed, [m]);
+    await refused(hamza.data.settleDispute(m, "disputed"), 403);
+
+    await ali.data.settleDispute(m, "disputed");
+    let row = (await ali.data.group(id, ali.id))!.matches[0];
+    assert.deepEqual([row.goalsA, row.goalsB, !!row.confirmedAt, row.disputedAt], [2, 1, true, null]);
+    assert.ok((await rating(ali)) > 1000);
+
+    await hamza.data.disputeMatch(m, 0, 0, "");
+    await ali.data.settleDispute(m, "keep");
+    row = (await ali.data.group(id, ali.id))!.matches[0];
+    assert.deepEqual([row.goalsA, row.goalsB], [2, 1]);
+
+    await hamza.data.disputeMatch(m, 0, 0, "");
+    await ali.data.settleDispute(m, "other", 3, 3);
+    row = (await ali.data.group(id, ali.id))!.matches[0];
+    assert.deepEqual([row.goalsA, row.goalsB], [3, 3]);
+
+    // An admin edit of the score settles a dispute too (PLAN.md flow 4).
+    await hamza.data.disputeMatch(m, 0, 1, "");
+    await ali.data.saveMatch(id, m, { ...r, sideA: [v.me], sideB: [pid("Hamza")], goalsA: 0, goalsB: 1 });
+    row = (await ali.data.group(id, ali.id))!.matches[0];
+    assert.deepEqual([row.goalsA, row.goalsB, row.disputedAt, !!row.confirmedAt], [0, 1, null, true]);
+  });
+});
+
+describe("merging players", () => {
+  const r = { halfLength: 4, clubA: "", clubB: "", penaltyWinner: null };
+
+  test("a guest merges into another player; accounts never; refused when they shared a match", async () => {
+    const { ali, v, id, pid } = await hostel();
+    const hamza = await hamzaJoins(v.inviteCode!, pid("Hamza"));
+    await ali.data.addPlayer(id, "Bilal 2");
+    const twin = (await view(ali, id)).players.find((p) => p.name === "Bilal 2")!.id;
+    await ali.data.saveMatch(id, null, { ...r, sideA: [twin], sideB: [pid("Usman")], goalsA: 1, goalsB: 0 });
+    await ali.data.saveMatch(id, null, { ...r, sideA: [pid("Bilal")], sideB: [pid("Saad")], goalsA: 2, goalsB: 0 });
+
+    await refused(hamza.data.mergePlayers(twin, pid("Bilal")), 403);
+    await refused(ali.data.mergePlayers(pid("Hamza"), pid("Bilal")), 400, /Only a guest/);
+    await refused(ali.data.mergePlayers(twin, twin), 400);
+    await refused(ali.data.mergePlayers(pid("Usman"), twin), 400, /same match 1 time/);
+
+    await ali.data.mergePlayers(twin, pid("Bilal"));
+    const av = await view(ali, id);
+    assert.ok(!av.players.some((p) => p.id === twin));
+    assert.equal(av.players.find((p) => p.id === pid("Bilal"))!.matches, 2);
+    // A guest merged into an account holder brings their history to the account.
+    await ali.data.mergePlayers(pid("Zain"), pid("Hamza"));
+    assert.ok(!(await view(hamza, id)).players.some((p) => p.name === "Zain"));
+  });
+});
+
+describe("ready to play", () => {
+  test("ready for 3 hours or until switched off; others see it and get a suggestion", async () => {
+    const { ali, v, id, pid } = await hostel();
+    const hamza = await hamzaJoins(v.inviteCode!, pid("Hamza"));
+    const visitor = gameData(createClient(url, publishable, { auth: { persistSession: false } }));
+    await refused(visitor.setReady(id, true), 403);
+    await ali.data.setReady(id, true);
+    let hv = await view(hamza, id);
+    assert.deepEqual(hv.ready.map((x) => x.playerId), [v.me]);
+    const hours = (Date.parse(hv.ready[0].until) - Date.now()) / 3_600_000;
+    assert.ok(hours > 2.9 && hours <= 3, `${hours} hours`);
+    assert.equal(hv.readySuggestion, null, "not ready yourself");
+    await hamza.data.setReady(id, true);
+    hv = await view(hamza, id);
+    assert.equal(hv.readySuggestion!.playerId, v.me);
+    await ali.data.setReady(id, false);
+    assert.deepEqual((await view(hamza, id)).ready.map((x) => x.playerId), [pid("Hamza")]);
+  });
+});
+
+describe("global", () => {
+  async function globalUser(name: string, psn: string, country = "PK") {
+    const u = await user(name);
+    await u.data.confirmAdult();
+    await u.data.setGlobalProfile(true, country, psn);
+    return u;
+  }
+
+  test("18 and over and a PSN ID before going public; private details never readable", async () => {
+    const kid = await user("kid");
+    await refused(kid.data.setGlobalProfile(true, "PK", "KidGamer"), 403, /18/);
+    await kid.data.setGlobalProfile(false, "pk", "");
+    assert.deepEqual(await kid.data.myGlobal(), { publicProfile: false, country: "PK", psnId: "", adult: false });
+    await kid.data.confirmAdult();
+    await refused(kid.data.setGlobalProfile(true, "PK", ""), 400, /PSN/);
+    await refused(kid.data.setGlobalProfile(true, "PK", "1bad id"), 400, /PSN/);
+    await kid.data.setGlobalProfile(true, "PK", "KidGamer");
+    for (const table of ["private_profiles", "challenges", "blocks", "reports"]) {
+      const { data } = await kid.db.from(table).select("*");
+      assert.equal((data ?? []).length, 0, `${table} readable`);
+    }
+    const g = await kid.data.globalData();
+    assert.deepEqual(g.players.find((p) => p.username === kid.username), { id: kid.id, username: kid.username, country: "PK" });
+    assert.ok(!JSON.stringify(g).includes("KidGamer"), "PSN ID leaks in global data");
+  });
+
+  test("challenge: accept shows PSN IDs, one enters the result, the other confirms, then it counts", async () => {
+    const a = await globalUser("ga", "PsnAlpha");
+    const b = await globalUser("gb", "PsnBravo", "GB");
+    const hidden = await user("gh");
+    await refused(a.data.sendChallenge(hidden.username, 4), 400, /cannot challenge/);
+    const c = await a.data.sendChallenge(b.username, 4);
+    await refused(a.data.sendChallenge(b.username, 4), 409);
+    assert.equal((await b.data.myChallenges()).find((x) => x.id === c)!.psnId, null, "PSN ID before accepting");
+    await refused(a.data.respondChallenge(c, true), 403);
+    await b.data.respondChallenge(c, true);
+    assert.equal((await b.data.myChallenges()).find((x) => x.id === c)!.psnId, "PsnAlpha");
+    assert.equal((await a.data.myChallenges()).find((x) => x.id === c)!.psnId, "PsnBravo");
+
+    await b.data.enterChallengeResult(c, 1, 3);
+    await refused(b.data.confirmChallengeResult(c, true), 403);
+    const seen = (await a.data.myChallenges()).find((x) => x.id === c)!;
+    assert.deepEqual([seen.myGoals, seen.theirGoals, seen.enteredByMe], [3, 1, false]);
+    assert.ok(!(await a.data.globalData()).matches.some((m) => m.id === c), "counted before confirming");
+    await a.data.confirmChallengeResult(c, false);
+    await a.data.enterChallengeResult(c, 3, 1);
+    await b.data.confirmChallengeResult(c, true);
+    const m = (await a.data.globalData()).matches.find((x) => x.id === c)!;
+    assert.deepEqual([m.a, m.b, m.goalsA, m.goalsB], [a.id, b.id, 3, 1]);
+  });
+
+  test("block stops challenges both ways and calls off open ones; reports are stored, not readable", async () => {
+    const a = await globalUser("ba", "PsnBlockA");
+    const b = await globalUser("bb", "PsnBlockB");
+    const c = await a.data.sendChallenge(b.username, 4);
+    await b.data.block(a.username);
+    assert.equal((await a.data.myChallenges()).find((x) => x.id === c)!.status, "cancelled");
+    await refused(a.data.sendChallenge(b.username, 4), 400);
+    await refused(b.data.sendChallenge(a.username, 4), 400);
+    assert.deepEqual(await b.data.myBlocks(), [a.username]);
+    await b.data.block(a.username, false);
+    await a.data.sendChallenge(b.username, 4);
+
+    await refused(a.data.report(b.username, "  "), 400);
+    await a.data.report(b.username, "Rude in PSN messages");
+    const { data } = await admin.from("reports").select("reason").eq("reporter", a.id);
+    assert.deepEqual(data, [{ reason: "Rude in PSN messages" }]);
+  });
+
+  test("global cards: only with a public profile, and hidden again when the profile is", async () => {
+    const a = await globalUser("ca", "PsnCardA");
+    const visitor = gameData(createClient(url, publishable, { auth: { persistSession: false } }));
+    const code = await a.data.shareGlobal("player", { kind: "player", username: a.username } as never);
+    const seen = await visitor.sharedCard(code);
+    assert.equal(seen.groupId, null);
+    assert.equal(seen.kind, "player");
+    await a.data.setGlobalProfile(false, "PK", "PsnCardA");
+    await refused(visitor.sharedCard(code), 404);
+    await refused(a.data.shareGlobal("player", { kind: "player" } as never), 400, /public profile/);
+  });
+});

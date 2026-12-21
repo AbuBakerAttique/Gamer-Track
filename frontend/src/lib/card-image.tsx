@@ -5,10 +5,13 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { ImageResponse } from "next/og";
 import { APP_NAME } from "./brand";
-import type { Card, RecapCard, ResultCard, SeasonCard, SharedCard } from "./game/cards";
+import type { Card, PlayerCard, RankCard, RecapCard, ResultCard, SeasonCard, SharedCard } from "./game/cards";
 import { monthName, ordinal, shortDate } from "./format";
 
 export const CARD_SIZE = { width: 1200, height: 630 };
+/** Instagram stories and WhatsApp status. */
+export const STORY_SIZE = { width: 1080, height: 1920 };
+export const isStory = (card: Card) => card.kind === "player" || card.kind === "rank";
 
 const INK = "#121212";
 const SURFACE = "#1c1c1c";
@@ -32,8 +35,10 @@ const signed = (n: number) => (n > 0 ? `+${n}` : n < 0 ? `-${Math.abs(n)}` : "0"
 const changeColour = (n: number) => (n > 0 ? LIME : n < 0 ? CORAL : MUTED);
 
 export async function cardImage(shared: SharedCard, link: string): Promise<ImageResponse> {
-  return new ImageResponse(<Frame groupName={shared.groupName} link={link} card={shared.card} />, {
-    ...CARD_SIZE,
+  const story = isStory(shared.card);
+  const element = story ? <Story link={link} card={shared.card as PlayerCard | RankCard} /> : <Frame groupName={shared.groupName} link={link} card={shared.card} />;
+  return new ImageResponse(element, {
+    ...(story ? STORY_SIZE : CARD_SIZE),
     fonts: await fonts,
     headers: { "Cache-Control": "public, max-age=300" },
   });
@@ -65,10 +70,45 @@ function Frame({ groupName, link, card }: { groupName: string; link: string; car
   );
 }
 
+/** A 1080x1920 card for stories and status: one big number, made to be read on a phone. */
+function Story({ link, card }: { link: string; card: PlayerCard | RankCard }) {
+  const big = card.kind === "rank" ? `#${card.rank}` : String(card.rating);
+  const lines =
+    card.kind === "rank"
+      ? [`of ${card.of} · ${card.scope}`, `Rating ${card.rating}`]
+      : [
+          card.provisional ? "Global rating · provisional" : "Global rating",
+          `Won ${card.won} · drew ${card.drawn} · lost ${card.lost}`,
+          ...(card.country ? [card.country] : []),
+        ];
+  return (
+    <div style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column", background: INK, color: TEXT, fontFamily: "Geist", padding: "120px 90px" }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 20, fontSize: 40, fontWeight: 700 }}>
+        <svg width="56" height="56" viewBox="0 0 40 40">
+          <circle cx="20" cy="20" r="20" fill={LIME} />
+          <path d="M20 11l9 6.5-3.5 10.5h-11L11 17.5z" fill={INK} />
+        </svg>
+        {APP_NAME} global
+      </div>
+      <div style={{ display: "flex", flex: 1, flexDirection: "column", justifyContent: "center", gap: 24 }}>
+        <span style={{ fontSize: 76, fontWeight: 900, letterSpacing: "-0.03em" }}>{`@${card.username}`}</span>
+        <span style={{ fontSize: 300, fontWeight: 900, fontStyle: "italic", letterSpacing: "-0.05em", color: card.kind === "rank" && card.rank === 1 ? GOLD : LIME }}>{big}</span>
+        {lines.map((line, i) => (
+          <span key={i} style={{ fontSize: 48, color: i === 0 ? TEXT : MUTED, fontWeight: i === 0 ? 700 : 400 }}>
+            {line}
+          </span>
+        ))}
+      </div>
+      <span style={{ fontSize: 36, color: MUTED }}>{link}</span>
+    </div>
+  );
+}
+
 function subtitle(card: Card) {
   if (card.kind === "result") return `${card.size} · ${shortDate(card.playedAt)} · ${card.halfLength} min halves`;
   if (card.kind === "recap") return `Game night · ${shortDate(card.startedAt)}`;
-  return `${monthName(card.season)} season`;
+  if (card.kind === "season") return `${monthName(card.season)} season`;
+  return "";
 }
 
 function Callouts({ lines, max }: { lines: string[]; max: number }) {
