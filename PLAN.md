@@ -126,6 +126,44 @@ Streaks are worked out from match history, so they cost little to build.
 - Streaks give no rating points. They are for bragging, and the rating already rewards winning.
 - An edited or deleted match recalculates streaks, like ratings.
 
+## Badges
+
+The system gives badges by itself, inside each group, after every match. Nobody awards them by hand, not even an admin.
+
+**Titles** have one holder at a time and change hands during the season:
+
+| Title | Who holds it |
+|---|---|
+| Champion | Top of the season table |
+| On Fire | Longest current win streak, 3 or more |
+| Golden Boot | Most adjusted goals per match this season |
+| Brick Wall | Fewest adjusted goals conceded per match this season |
+| Giant Killer | Beat the opponent with the biggest rating lead this season |
+| Grinder | Most matches this season |
+| Best Duo | The 2v2 pair with the best record this season |
+| Wooden Spoon | Bottom of the season table. Off unless the group turns on "banter badges". |
+
+Golden Boot, Brick Wall and Best Duo need at least 5 matches, so one lucky game cannot win them.
+
+**Earned badges** are kept for good and shown on the profile:
+
+- First Win
+- 10, 50 and 100 matches played
+- 5 and 10 wins in a row
+- Streak Ender: ended someone's streak of 5 or more
+- Perfect Night: won every match in a session, with at least 3 played
+- 10 clean sheets
+- Season Champion, with the month and year
+
+Rules:
+
+- 1v1 and 2v2 titles are separate, like the ratings.
+- Guests earn badges too and keep them when they claim their profile.
+- An edited or deleted match recalculates badges, like ratings and streaks.
+- The table shows up to two badges next to a name. The profile shows all of them.
+- A new badge, or a title changing hands, is called out on the result card and in the session recap.
+- Badges give no rating points.
+
 ## Sharing
 
 - **Result card:** an image of the final score and rating changes, made to paste into the group chat. It carries the group link.
@@ -231,7 +269,7 @@ Nobody except Ali created an account.
 5. Match entry, with edit and delete
 6. Rating table, match history, seasons and streaks
 7. Sessions, present list, turn queue and 2v2 pairing
-8. Result card, session recap and public page
+8. Result card, session recap, badges and public page
 9. Photo entry
 10. Confirmation, disputes, more than one admin, merging players
 11. "Ready to play" for online groups
@@ -259,7 +297,6 @@ Players find opponents outside their own group, anywhere in the world, and play 
 - **Random club draw** and records by club
 - **Stakes:** "loser buys chai", with a running tab per group
 - **Tournament night:** knockout or league for one evening
-- **Awards:** biggest upset, giant-killer
 - **AI extras:** rivalry write-ups, plain-language questions about the stats, typing a result as a sentence, flagging odd results for the leader
 - **WhatsApp bot** that takes results and answers "who's next?"
 - **Gaming lounges:** a public queue and house leaderboard for a venue
