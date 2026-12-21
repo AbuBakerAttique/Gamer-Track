@@ -265,7 +265,8 @@ Nobody except Ali created an account.
 | App | Next.js with TypeScript, mobile-first, installable as a PWA |
 | Styling | Tailwind CSS |
 | Hosting | Vercel Hobby (non-commercial use only) |
-| Backend | Supabase: Postgres database, Google sign-in, realtime updates, file storage for result photos |
+| API | Hono on Node.js, in `backend/`, separate from the app in `frontend/` |
+| Data and sign-in | Supabase: Postgres database, Google sign-in, realtime updates, file storage. Until it is set up, the API keeps data in a local file. |
 | Result cards | Images generated on the server |
 | Photo entry | An AI vision model through its API (paid per use) |
 
