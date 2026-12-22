@@ -51,17 +51,6 @@ function Landing({ publicGroups }: { publicGroups?: React.ReactNode }) {
           Whose <span className="italic">turn</span> is it?{" "}
           <span className="glow text-accent">Sorted.</span>
         </h1>
-        <ul className="flex flex-col gap-3 text-muted">
-          <li className="flex gap-3">
-            <span className="tag tag-live self-start">1</span>The app says who plays next, and why.
-          </li>
-          <li className="flex gap-3">
-            <span className="tag tag-live self-start">2</span>Scores in seconds. Ratings and a table that update by themselves.
-          </li>
-          <li className="flex gap-3">
-            <span className="tag tag-live self-start">3</span>Only the organiser signs up. Friends are names until they want more.
-          </li>
-        </ul>
         <SignInButtons />
         {publicGroups}
       </div>
