@@ -116,13 +116,13 @@ function Claim({ code }: { code: string }) {
       <fieldset className="flex flex-col gap-1">
         {guests.map((g) => (
           <label key={g.id} className="flex min-h-12 items-center gap-3 rounded-2xl bg-surface px-4">
-            <input type="radio" name="claim" className="size-5 accent-[#b6f23a]" checked={pick === g.id} onChange={() => setPick(g.id)} />
+            <input type="radio" name="claim" className="size-5 accent-accent" checked={pick === g.id} onChange={() => setPick(g.id)} />
             <span className="flex-1 font-semibold">{g.name}</span>
             <span className="text-sm text-muted">{plural(g.matches, "match", "matches")}</span>
           </label>
         ))}
         <label className="flex min-h-12 items-center gap-3 rounded-2xl bg-surface px-4">
-          <input type="radio" name="claim" className="size-5 accent-[#b6f23a]" checked={pick === "new"} onChange={() => setPick("new")} />
+          <input type="radio" name="claim" className="size-5 accent-accent" checked={pick === "new"} onChange={() => setPick("new")} />
           <span className="flex-1 font-semibold">None of these, I am new</span>
         </label>
       </fieldset>

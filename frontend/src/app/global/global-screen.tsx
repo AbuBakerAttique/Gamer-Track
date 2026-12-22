@@ -55,7 +55,7 @@ function AgeCheck({ onDone }: { onDone: () => Promise<void> }) {
       <h2 className="text-lg font-bold">Global play is for 18 and over</h2>
       <p className="text-sm text-muted">You can be challenged by players you do not know, and you share your PSN ID with the players you play. Groups are not affected.</p>
       <label className="flex min-h-11 items-center gap-3">
-        <input type="checkbox" className="size-5 accent-[#b6f23a]" checked={checked} onChange={(e) => setChecked(e.target.checked)} />
+        <input type="checkbox" className="size-5 accent-accent" checked={checked} onChange={(e) => setChecked(e.target.checked)} />
         <span className="font-semibold">I am 18 or over</span>
       </label>
       {error && <ErrorNote message={error} />}
@@ -93,7 +93,7 @@ function MyProfile({ me, onDone }: { me: MyGlobal; onDone: () => Promise<void> }
           <span className="font-semibold">Public profile</span>
           <span className="text-xs text-muted">Shows your username, country, global rating and record, and lets others challenge you</span>
         </span>
-        <input type="checkbox" role="switch" className="size-5 accent-[#b6f23a]" checked={on} onChange={(e) => setOn(e.target.checked)} />
+        <input type="checkbox" role="switch" className="size-5 accent-accent" checked={on} onChange={(e) => setOn(e.target.checked)} />
       </label>
       <label className="flex flex-col gap-2">
         <span className="label">Country</span>

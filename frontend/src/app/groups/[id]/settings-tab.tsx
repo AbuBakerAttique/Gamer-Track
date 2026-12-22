@@ -29,7 +29,7 @@ function Toggle({ label, hint, checked, onChange }: { label: string; hint?: stri
         <span className="font-semibold">{label}</span>
         {hint && <span className="text-xs text-muted">{hint}</span>}
       </span>
-      <input type="checkbox" role="switch" className="size-5 accent-[#b6f23a]" checked={checked} onChange={(e) => onChange(e.target.checked)} />
+      <input type="checkbox" role="switch" className="size-5 accent-accent" checked={checked} onChange={(e) => onChange(e.target.checked)} />
     </label>
   );
 }

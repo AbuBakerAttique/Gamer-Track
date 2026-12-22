@@ -9,8 +9,8 @@ export default function manifest(): MetadataRoute.Manifest {
     description: "Run your game night from one phone: whose turn it is, the scores and the table.",
     start_url: "/",
     display: "standalone",
-    background_color: "#121212",
-    theme_color: "#121212",
+    background_color: "#0b0d1a",
+    theme_color: "#0b0d1a",
     icons: [
       { src: "/icon.svg", sizes: "any", type: "image/svg+xml", purpose: "any" },
       { src: "/apple-icon", sizes: "180x180", type: "image/png" },

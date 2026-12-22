@@ -13,13 +13,13 @@ export const CARD_SIZE = { width: 1200, height: 630 };
 export const STORY_SIZE = { width: 1080, height: 1920 };
 export const isStory = (card: Card) => card.kind === "player" || card.kind === "rank";
 
-const INK = "#121212";
-const SURFACE = "#1c1c1c";
-const TEXT = "#f5f5f5";
-const MUTED = "rgba(245,245,245,0.72)";
-const LIME = "#b6f23a";
-const GOLD = "#f7c948";
-const CORAL = "#ff7a6b";
+const INK = "#0b0d1a";
+const SURFACE = "#151a2e";
+const TEXT = "#f3f4ff";
+const MUTED = "rgba(243,244,255,0.72)";
+const ACCENT = "#9d8cff";
+const GOLD = "#ffc94d";
+const CORAL = "#ff6b8a";
 
 const font = (file: string) => readFile(join(process.cwd(), "assets/fonts", file));
 const fonts = Promise.all([font("Geist-Regular.ttf"), font("Geist-Bold.ttf"), font("Geist-Black.ttf"), font("Geist-BlackItalic.ttf")]).then(
@@ -32,7 +32,7 @@ const fonts = Promise.all([font("Geist-Regular.ttf"), font("Geist-Bold.ttf"), fo
 );
 
 const signed = (n: number) => (n > 0 ? `+${n}` : n < 0 ? `-${Math.abs(n)}` : "0");
-const changeColour = (n: number) => (n > 0 ? LIME : n < 0 ? CORAL : MUTED);
+const changeColour = (n: number) => (n > 0 ? ACCENT : n < 0 ? CORAL : MUTED);
 
 export async function cardImage(shared: SharedCard, link: string): Promise<ImageResponse> {
   const story = isStory(shared.card);
@@ -50,7 +50,7 @@ function Frame({ groupName, link, card }: { groupName: string; link: string; car
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", fontSize: 26 }}>
         <div style={{ display: "flex", alignItems: "center", gap: 14, fontWeight: 700 }}>
           <svg width="34" height="34" viewBox="0 0 40 40">
-            <circle cx="20" cy="20" r="20" fill={LIME} />
+            <circle cx="20" cy="20" r="20" fill={ACCENT} />
             <path d="M20 11l9 6.5-3.5 10.5h-11L11 17.5z" fill={INK} />
           </svg>
           <span style={{ maxWidth: 640, overflow: "hidden", whiteSpace: "nowrap", textOverflow: "ellipsis" }}>{groupName}</span>
@@ -85,14 +85,14 @@ function Story({ link, card }: { link: string; card: PlayerCard | RankCard }) {
     <div style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column", background: INK, color: TEXT, fontFamily: "Geist", padding: "120px 90px" }}>
       <div style={{ display: "flex", alignItems: "center", gap: 20, fontSize: 40, fontWeight: 700 }}>
         <svg width="56" height="56" viewBox="0 0 40 40">
-          <circle cx="20" cy="20" r="20" fill={LIME} />
+          <circle cx="20" cy="20" r="20" fill={ACCENT} />
           <path d="M20 11l9 6.5-3.5 10.5h-11L11 17.5z" fill={INK} />
         </svg>
         {APP_NAME} global
       </div>
       <div style={{ display: "flex", flex: 1, flexDirection: "column", justifyContent: "center", gap: 24 }}>
         <span style={{ fontSize: 76, fontWeight: 900, letterSpacing: "-0.03em" }}>{`@${card.username}`}</span>
-        <span style={{ fontSize: 300, fontWeight: 900, fontStyle: "italic", letterSpacing: "-0.05em", color: card.kind === "rank" && card.rank === 1 ? GOLD : LIME }}>{big}</span>
+        <span style={{ fontSize: 300, fontWeight: 900, fontStyle: "italic", letterSpacing: "-0.05em", color: card.kind === "rank" && card.rank === 1 ? GOLD : ACCENT }}>{big}</span>
         {lines.map((line, i) => (
           <span key={i} style={{ fontSize: 48, color: i === 0 ? TEXT : MUTED, fontWeight: i === 0 ? 700 : 400 }}>
             {line}
@@ -117,7 +117,7 @@ function Callouts({ lines, max }: { lines: string[]; max: number }) {
     <div style={{ display: "flex", flexDirection: "column", gap: 8, marginTop: 22, fontSize: 24 }}>
       {lines.slice(0, max).map((line, i) => (
         <div key={i} style={{ display: "flex", alignItems: "center", gap: 12 }}>
-          <div style={{ width: 10, height: 10, borderRadius: 5, background: LIME }} />
+          <div style={{ width: 10, height: 10, borderRadius: 5, background: ACCENT }} />
           <span>{line}</span>
         </div>
       ))}
@@ -137,7 +137,7 @@ function Result({ card }: { card: ResultCard }) {
             <span style={{ color: MUTED }}>{p.rating}</span>
             <span style={{ fontWeight: 700, color: changeColour(change) }}>{signed(change)}</span>
             {p.streak && (
-              <span style={{ border: `2px solid ${LIME}`, color: LIME, borderRadius: 999, padding: "2px 12px", fontSize: 18, fontWeight: 700, textTransform: "uppercase" }}>
+              <span style={{ border: `2px solid ${ACCENT}`, color: ACCENT, borderRadius: 999, padding: "2px 12px", fontSize: 18, fontWeight: 700, textTransform: "uppercase" }}>
                 {p.streak}
               </span>
             )}
@@ -153,7 +153,7 @@ function Result({ card }: { card: ResultCard }) {
       <div style={{ display: "flex", alignItems: "center", gap: 32 }}>
         {side(card.sideA, card.change, card.clubA, card.goalsA >= card.goalsB, "flex-start")}
         <div style={{ display: "flex", flexDirection: "column", alignItems: "center" }}>
-          <span style={{ fontSize: 150, fontWeight: 900, letterSpacing: "-0.04em", color: LIME }}>{`${card.goalsA}-${card.goalsB}`}</span>
+          <span style={{ fontSize: 150, fontWeight: 900, letterSpacing: "-0.04em", color: ACCENT }}>{`${card.goalsA}-${card.goalsB}`}</span>
           {penalty && <span style={{ fontSize: 22, color: MUTED }}>{`${penalty} won on penalties`}</span>}
         </div>
         {side(card.sideB, -card.change, card.clubB, card.goalsB >= card.goalsA, "flex-end")}
@@ -217,7 +217,7 @@ function Season({ card }: { card: SeasonCard }) {
           <div key={t.size} style={{ display: "flex", flexDirection: "column", flex: 1, gap: 10, background: SURFACE, borderRadius: 28, padding: "22px 28px" }}>
             <span style={{ fontSize: 20, color: MUTED, textTransform: "uppercase" }}>{t.size}</span>
             <div style={{ display: "flex", alignItems: "baseline", gap: 16 }}>
-              <span style={{ fontSize: 64, fontWeight: 900, color: t.champion ? GOLD : LIME }}>{t.rating}</span>
+              <span style={{ fontSize: 64, fontWeight: 900, color: t.champion ? GOLD : ACCENT }}>{t.rating}</span>
               <span style={{ fontSize: 24, color: MUTED }}>{t.rank ? `${ordinal(t.rank)} of ${t.ranked}` : "not ranked"}</span>
             </div>
             <span style={{ fontSize: 26, fontWeight: 700 }}>{`Won ${t.won} · drew ${t.drawn} · lost ${t.lost}`}</span>

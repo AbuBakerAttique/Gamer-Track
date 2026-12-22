@@ -37,7 +37,7 @@ function Invite() {
 
   useEffect(() => {
     if (!link) return;
-    QRCode.toDataURL(link, { width: 720, margin: 2, errorCorrectionLevel: "M", color: { dark: "#121212", light: "#ffffff" } }).then(setQr, () =>
+    QRCode.toDataURL(link, { width: 720, margin: 2, errorCorrectionLevel: "M", color: { dark: "#0b0d1a", light: "#ffffff" } }).then(setQr, () =>
       setError("The QR code could not be made. The link still works."),
     );
   }, [link]);
@@ -106,7 +106,7 @@ function Invite() {
         <input
           type="checkbox"
           role="switch"
-          className="size-5 accent-[#b6f23a]"
+          className="size-5 accent-accent"
           checked={approval}
           onChange={async (e) => {
             const on = e.target.checked;
@@ -146,7 +146,7 @@ function Invite() {
 
       {full && (
         <button
-          className="animate-fade-in fixed inset-0 z-50 flex flex-col items-center justify-center gap-6 bg-white p-6 text-[#121212]"
+          className="animate-fade-in fixed inset-0 z-50 flex flex-col items-center justify-center gap-6 bg-white p-6 text-[#0b0d1a]"
           onClick={() => setFull(false)}
           aria-label="Close the full-screen QR code"
         >

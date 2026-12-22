@@ -237,7 +237,7 @@ function PresentList({ present, onToggle, disabled }: { present: string[]; onTog
       <legend className="label mb-2">Who is here?</legend>
       {view.players.map((p) => (
         <label key={p.id} className="flex min-h-11 items-center gap-3 rounded-2xl bg-raised px-4">
-          <input type="checkbox" className="size-5 accent-[#b6f23a]" checked={present.includes(p.id)} onChange={() => onToggle(p.id)} disabled={disabled} />
+          <input type="checkbox" className="size-5 accent-accent" checked={present.includes(p.id)} onChange={() => onToggle(p.id)} disabled={disabled} />
           <span className="flex-1 font-semibold">{p.name}</span>
           {p.guest && <span className="text-xs text-muted">guest</span>}
         </label>
@@ -253,7 +253,7 @@ function ModePicker({ mode, size, onChange, disabled }: { mode: Mode; size: Size
         <legend className="label mb-2">How do turns work?</legend>
         {MODES.map((m) => (
           <label key={m.value} className="flex min-h-11 items-center gap-3 rounded-2xl bg-raised px-4 py-2">
-            <input type="radio" name="mode" className="size-5 accent-[#b6f23a]" checked={mode === m.value} onChange={() => onChange(m.value, m.value === "round_robin" ? 1 : size)} />
+            <input type="radio" name="mode" className="size-5 accent-accent" checked={mode === m.value} onChange={() => onChange(m.value, m.value === "round_robin" ? 1 : size)} />
             <span className="flex flex-col">
               <span className="font-semibold">{m.label}</span>
               <span className="text-xs text-muted">{m.hint}</span>
