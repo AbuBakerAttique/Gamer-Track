@@ -7,9 +7,8 @@ import { publicGlobal } from "@/lib/public-data";
 /** Top public players worldwide, for visitors on the landing page. Only players who opted in. */
 export async function PublicGlobalTable() {
   await connection();
-  const rows = globalTable(await publicGlobal())
-    .filter((r) => r.played > 0)
-    .slice(0, 10);
+  // Everyone with a public profile, players with results first. New players show with no rating yet.
+  const rows = globalTable(await publicGlobal()).slice(0, 10);
   if (!rows.length) {
     // No public players yet: show the table's shape with empty places.
     return (
@@ -27,7 +26,7 @@ export async function PublicGlobalTable() {
           ))}
         </ol>
         <p className="text-xs text-muted">
-          No one here yet. Create an account, turn on your public profile on the Global page, and challenge a friend online. Confirmed results show up here, with your flag.
+          No one here yet. To show up, open the Global page and turn on your public profile. Your rating comes from online challenges you and your opponent both confirm (group games don&apos;t count here).
         </p>
       </section>
     );
@@ -50,12 +49,21 @@ export async function PublicGlobalTable() {
             <span className="tabular-nums text-muted">
               {r.won}-{r.drawn}-{r.lost}
             </span>
-            <span className="w-12 text-right font-bold tabular-nums">{r.rating}</span>
+            <span className={`w-12 text-right font-bold tabular-nums ${r.played ? "" : "text-xs font-semibold text-muted"}`}>{r.played ? r.rating : "New"}</span>
+          </li>
+        ))}
+        {Array.from({ length: Math.max(0, 5 - rows.length) }, (_, i) => (
+          <li key={`empty-${i}`} className="flex min-h-11 items-center gap-3 rounded-2xl px-3 text-sm text-muted">
+            <span className="w-6 font-black">–</span>
+            <span className="size-5 rounded-full bg-raised" aria-hidden />
+            <span className="flex-1 truncate font-semibold">Empty place</span>
+            <span className="tabular-nums">0-0-0</span>
+            <span className="w-12 text-right font-bold">–</span>
           </li>
         ))}
       </ol>
       <p className="text-xs text-muted">
-        Players who chose to show their results. Win-draw-loss and rating from confirmed online challenges. – means fewer than 10 matches so far.{" "}
+        Players who turned on their public profile. Win-draw-loss and rating come from confirmed online challenges, not group games. – means fewer than 10 matches so far.{" "}
         <Link href="/global" className="font-semibold text-accent underline">
           Join the global table
         </Link>
