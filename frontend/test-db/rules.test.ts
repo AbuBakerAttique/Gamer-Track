@@ -1,11 +1,13 @@
 // The rules in the database, tested as real signed-in users against local Supabase
 // (`supabase start`). Run: npm run test:db
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { after, describe, test } from "node:test";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { DataError, gameData, type GameData } from "../src/lib/data";
 import { groupView } from "../src/lib/game/views";
 import type { GroupView } from "../src/lib/game/types";
+import type { GlobalData } from "../src/lib/game/global";
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL!;
 const publishable = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!;
@@ -642,14 +644,16 @@ describe("global", () => {
     return u;
   }
 
-  test("18 and over and a PSN ID before going public; private details never readable", async () => {
+  test("18 and over before going public, PSN ID optional; private details never readable", async () => {
     const kid = await user("kid");
     await refused(kid.data.setGlobalProfile(true, "PK", "KidGamer"), 403, /18/);
     await kid.data.setGlobalProfile(false, "pk", "");
     assert.deepEqual(await kid.data.myGlobal(), { publicProfile: false, country: "PK", psnId: "", adult: false });
     await kid.data.confirmAdult();
-    await refused(kid.data.setGlobalProfile(true, "PK", ""), 400, /PSN/);
     await refused(kid.data.setGlobalProfile(true, "PK", "1bad id"), 400, /PSN/);
+    // A public profile without a PSN ID is allowed; challenges still need one.
+    await kid.data.setGlobalProfile(true, "PK", "");
+    await refused(kid.data.sendChallenge((await globalUser("kidfoe", "PsnKidFoe")).username, 4), 400, /PSN/);
     await kid.data.setGlobalProfile(true, "PK", "KidGamer");
     for (const table of ["private_profiles", "challenges", "blocks", "reports"]) {
       const { data } = await kid.db.from(table).select("*");
@@ -683,6 +687,57 @@ describe("global", () => {
     await b.data.confirmChallengeResult(c, true);
     const m = (await a.data.globalData()).matches.find((x) => x.id === c)!;
     assert.deepEqual([m.a, m.b, m.goalsA, m.goalsB], [a.id, b.id, 3, 1]);
+
+    // b hides their profile: the challenge still counts for a, but b shows under an alias
+    // that cannot be worked out from b's user id.
+    await b.data.setGlobalProfile(false, "GB", "PsnBravo");
+    const visitor = createClient(url, publishable, { auth: { persistSession: false } });
+    const signedIn = (await a.data.globalData()).matches.find((x) => x.id === c)!;
+    const again = (await hidden.data.globalData()).matches.find((x) => x.id === c)!;
+    assert.equal(signedIn.a, a.id);
+    assert.notEqual(signedIn.b, b.id);
+    assert.notEqual(signedIn.b, createHash("md5").update(`anon:${b.id}`).digest("hex"), "alias is guessable");
+    assert.equal(again.b, signedIn.b, "alias is not stable");
+    const { data: pub, error } = await visitor.rpc("public_global_data");
+    assert.ifError(error);
+    assert.ok(pub);
+    assert.ok((pub as GlobalData).matches.some((x) => x.a === a.id && x.b === signedIn.b), "challenge missing for visitors");
+    for (const data of [await a.data.globalData(), pub]) {
+      assert.ok(!JSON.stringify(data).includes(b.id), "hidden player's id leaks");
+    }
+  });
+
+  test("group games count only while both players have a public profile", async () => {
+    const { ali, id, v, pid } = await hostel();
+    const hamza = await hamzaJoins(v.inviteCode!, pid("Hamza"));
+    const matchId = await ali.data.saveMatch(id, null, { sideA: [v.me], sideB: [pid("Hamza")], goalsA: 2, goalsB: 1, halfLength: 4, clubA: "", clubB: "", penaltyWinner: null });
+    await hamza.data.confirmMatch(matchId);
+    const stranger = await user("gs");
+    const counted = async () => (await stranger.data.globalData()).matches.find((x) => x.id === `g:${matchId}`);
+    const leaks = async () => {
+      const text = JSON.stringify(await stranger.data.globalData());
+      return text.includes(ali.id) || text.includes(hamza.id) || text.includes(matchId);
+    };
+
+    // A private group's game between two players without public profiles stays out.
+    assert.equal(await counted(), undefined, "private group game in global data");
+    assert.ok(!(await leaks()), "private players leak into global data");
+
+    // One public player is not enough.
+    await ali.data.confirmAdult();
+    await ali.data.setGlobalProfile(true, "PK", "");
+    assert.equal(await counted(), undefined, "counted without the opponent's consent");
+    assert.ok(!JSON.stringify(await stranger.data.globalData()).includes(hamza.id), "opponent's id leaks");
+
+    // Both public: it counts.
+    await hamza.data.confirmAdult();
+    await hamza.data.setGlobalProfile(true, "PK", "");
+    const m = await counted();
+    assert.deepEqual([m?.a, m?.b, m?.goalsA, m?.goalsB], [ali.id, hamza.id, 2, 1]);
+
+    // Hiding the profile takes it out again.
+    await hamza.data.setGlobalProfile(false, "PK", "");
+    assert.equal(await counted(), undefined, "still counted after hiding");
   });
 
   test("block stops challenges both ways and calls off open ones; reports are stored, not readable", async () => {
