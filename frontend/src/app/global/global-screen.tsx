@@ -36,7 +36,7 @@ function Global() {
         Play the <span className="glow text-accent">world</span>
       </h1>
       <p className="-mt-3 text-sm text-muted">
-        Challenge any public player and play on PS5. Confirmed 1v1 results count: challenges, and group games against players with an account (not guests or 2v2). At most 3 games against the same player count each month.
+        Challenge any public player and play on PS5. Confirmed 1v1 results count: challenges, and group games against other players with a public profile (not guests or 2v2). At most 3 games against the same player count each month.
       </p>
       {g.error && <ErrorNote message={g.error} onRetry={g.reload} />}
       {!g.me.adult ? <AgeCheck onDone={g.reload} /> : <MyProfile me={g.me} onDone={g.reload} />}
@@ -112,7 +112,7 @@ function MyProfile({ me, onDone }: { me: MyGlobal; onDone: () => Promise<void> }
         </span>
         <input className="field" value={psn} onChange={(e) => setPsn(e.target.value.trim())} maxLength={16} placeholder="Your PlayStation name" autoComplete="off" />
         <span className="text-xs text-muted">
-          No PSN ID? You still show on the global list, and your group games count. You only need one to play online challenges. It is only shown to a
+          No PSN ID? You still show on the global list, and your group games against other public players count. You only need one to play online challenges. It is only shown to a
           player once you both agree to a challenge.
         </span>
       </label>

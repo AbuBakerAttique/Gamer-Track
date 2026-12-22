@@ -173,7 +173,7 @@ export default function Rules() {
         <Section id="global" title="🌍 Global table">
           <P>
             A separate rating for players who turn on their public profile. It counts <b className="text-foreground">1v1 games</b> only: online challenges, and group
-            games against other players with an account (not guests or 2v2), once confirmed. Points work the same way as above.
+            games where both players have a public profile (not guests or 2v2), once confirmed. A game in your group stays private unless you both opt in. Points work the same way as above.
           </P>
           <P>
             Only the first <b className="text-foreground">3 games against the same player each month</b> count, so nobody can farm one friend. A global rating is shown
