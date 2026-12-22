@@ -6,7 +6,7 @@ import { ShareCardButton } from "@/components/share-card";
 import { SignedIn } from "@/components/signed-in";
 import { Empty, ErrorNote, Icon, Screen, Spinner, TopBar, useAction } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
-import { countries, countryName } from "@/lib/countries";
+import { countries, countryFlag, countryName } from "@/lib/countries";
 import { globalTable, PROVISIONAL_UNTIL, type Challenge, type GlobalRow, type MyGlobal } from "@/lib/game/global";
 import { db } from "@/lib/supabase";
 import { useGlobal } from "@/lib/use-global";
@@ -312,7 +312,7 @@ function GlobalTable({ rows, me }: { rows: GlobalRow[]; me: string }) {
               <Link href={`/u/${r.username}`} className={`flex min-h-11 items-center gap-3 rounded-2xl px-4 text-sm ${r.username === me ? "bg-foreground/10" : "bg-surface"}`}>
                 <span className={`w-6 font-black tabular-nums ${i === 0 && !r.provisional ? "text-gold" : "text-muted"}`}>{r.provisional ? "–" : i + 1}</span>
                 <span className="flex-1 truncate font-semibold">@{r.username}</span>
-                <span className="text-xs text-muted">{r.country}</span>
+                <span className="w-6 text-xl leading-none" role="img" aria-label={countryName(r.country)} title={countryName(r.country)}>{countryFlag(r.country)}</span>
                 <span className="tabular-nums text-muted">
                   {r.won}-{r.drawn}-{r.lost}
                 </span>

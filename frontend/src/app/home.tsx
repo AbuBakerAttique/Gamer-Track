@@ -42,17 +42,22 @@ function Landing({ publicGroups }: { publicGroups?: React.ReactNode }) {
       <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden>
         <div className="hero-bg" />
       </div>
-      <div className="relative mx-auto flex w-full max-w-md flex-1 flex-col justify-center gap-8 px-5 py-10">
-        <div className="flex items-center gap-2 text-sm font-bold">
-          <Image src="/icon.svg" alt="" width={28} height={28} />
-          {APP_NAME}
+      {/* Phones: one column. Wide screens: sign-in on the left, global table and public groups on the right. */}
+      <div className="relative mx-auto grid w-full max-w-md flex-1 content-center gap-10 px-5 py-10 lg:max-w-5xl lg:grid-cols-2 lg:items-center lg:gap-16">
+        <div className="flex w-full max-w-md flex-col gap-8">
+          <div className="flex items-center gap-2 text-sm font-bold">
+            <Image src="/icon.svg" alt="" width={28} height={28} />
+            {APP_NAME}
+          </div>
+          <h1 className="display text-[56px]">
+            Whose <span className="italic">turn</span>
+            <br />
+            is it?{" "}
+            <span className="glow text-accent">Sorted.</span>
+          </h1>
+          <SignInButtons />
         </div>
-        <h1 className="display text-[56px]">
-          Whose <span className="italic">turn</span> is it?{" "}
-          <span className="glow text-accent">Sorted.</span>
-        </h1>
-        <SignInButtons />
-        {publicGroups}
+        <div className="flex w-full max-w-md flex-col gap-8 empty:hidden">{publicGroups}</div>
       </div>
     </main>
   );

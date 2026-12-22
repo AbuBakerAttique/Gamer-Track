@@ -4,6 +4,12 @@ const CODES =
 
 let names: Intl.DisplayNames | null = null;
 
+/** The flag emoji for a two-letter country code, or "" when the code is not valid. */
+export function countryFlag(code: string): string {
+  if (!/^[A-Za-z]{2}$/.test(code)) return "";
+  return String.fromCodePoint(...[...code.toUpperCase()].map((c) => 0x1f1e6 + c.charCodeAt(0) - 65));
+}
+
 export function countryName(code: string): string {
   if (!code) return "";
   try {

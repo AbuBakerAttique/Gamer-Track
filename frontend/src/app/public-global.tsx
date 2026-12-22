@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { connection } from "next/server";
-import { countryName } from "@/lib/countries";
+import { countryFlag, countryName } from "@/lib/countries";
 import { globalTable } from "@/lib/game/global";
 import { publicGlobal } from "@/lib/public-data";
 
@@ -18,8 +18,14 @@ export async function PublicGlobalTable() {
         {rows.map((r, i) => (
           <li key={r.id} className="flex min-h-11 items-center gap-3 rounded-2xl px-3 text-sm">
             <span className={`w-6 font-black tabular-nums ${i === 0 && !r.provisional ? "text-gold" : "text-muted"}`}>{r.provisional ? "–" : i + 1}</span>
+            {r.country ? (
+              <span className="text-xl leading-none" role="img" aria-label={countryName(r.country)} title={countryName(r.country)}>
+                {countryFlag(r.country)}
+              </span>
+            ) : (
+              <span className="w-5" aria-hidden />
+            )}
             <span className="flex-1 truncate font-semibold">@{r.username}</span>
-            {r.country && <span className="text-xs text-muted">{countryName(r.country)}</span>}
             <span className="tabular-nums text-muted">
               {r.won}-{r.drawn}-{r.lost}
             </span>
