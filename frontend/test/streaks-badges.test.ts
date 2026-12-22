@@ -104,10 +104,10 @@ describe("earned badges", () => {
     const ms = Array.from({ length: 10 }, () => one("a", "b", 1, 0));
     const badges = names(earnedBadges("a", ms, [], [], NOW));
     assert.deepEqual(badges, [
-      "First Win", "5 matches", "10 matches", "3 wins in a row", "5 wins in a row", "10 wins in a row", "5 unbeaten", "Big Night", "Marathon",
-      "Clean Sheet", "10 clean sheets",
+      "First Win", "5 matches", "10 matches", "3 wins in a row", "5 wins in a row", "10 wins in a row", "5 unbeaten", "10 unbeaten", "Rivals",
+      "Big Night", "Marathon", "Goal Machine", "Clean Sheet", "10 clean sheets", "Shutout Streak",
     ]);
-    assert.deepEqual(names(earnedBadges("b", ms, [], [], NOW)), ["5 matches", "10 matches", "Marathon"]);
+    assert.deepEqual(names(earnedBadges("b", ms, [], [], NOW)), ["5 matches", "10 matches", "Rivals", "Marathon"]);
   });
 
   test("big scores: hat-trick, goal fest, thrashing", () => {
@@ -116,6 +116,22 @@ describe("earned badges", () => {
     const close = names(earnedBadges("a", [one("a", "b", 3, 2)], [], [], NOW));
     assert.ok(close.includes("Hat-trick") && !close.includes("Thrashing") && !close.includes("Goal Fest"));
     assert.ok(!names(earnedBadges("b", [one("a", "b", 5, 1)], [], [], NOW)).includes("Thrashing"), "losing side gets no thrashing");
+  });
+
+  test("newer badges: bounce back, draws, penalties, opponents, clubs, weeks in a row", () => {
+    const got = (id: string, ms: Match[]) => names(earnedBadges(id, ms, [], [], NOW));
+    const lost3 = Array.from({ length: 3 }, () => one("a", "b", 0, 1, { sessionId: null }));
+    assert.ok(got("a", [...lost3, one("a", "b", 1, 0, { sessionId: null })]).includes("Bounce Back"));
+    assert.ok(!got("a", [...lost3.slice(1), one("a", "b", 1, 0, { sessionId: null })]).includes("Bounce Back"), "2 losses are not enough");
+    assert.ok(got("a", Array.from({ length: 5 }, () => one("a", "b", 2, 2, { sessionId: null }))).includes("Draw Specialist"));
+    const shootouts = Array.from({ length: 3 }, () => one("b", "a", 1, 1, { penaltyWinner: "a", sessionId: null }));
+    assert.ok(got("b", shootouts).includes("Penalty Hero") && !got("a", shootouts).includes("Penalty Hero"));
+    assert.ok(got("a", ["b", "c", "d", "e", "f"].map((x) => one("a", x, 0, 1, { sessionId: null }))).includes("Social Player"));
+    const club = Array.from({ length: 10 }, (_, i) => one("a", "b", 0, 1, { sessionId: null, clubA: i % 2 ? "Arsenal" : " arsenal " }));
+    assert.ok(got("a", club).includes("Loyal Fan") && !got("b", club).includes("Loyal Fan"));
+    const weeks = [0, 1, 2, 3].map((w) => one("a", "b", 0, 1, { sessionId: null, ...at(new Date(Date.parse(NOW) - w * 7 * 86_400_000).toISOString()) }));
+    assert.ok(got("a", weeks).includes("4 weeks in a row"));
+    assert.ok(!got("a", weeks.slice(1)).includes("4 weeks in a row"));
   });
 
   test("streak ender: ended someone's win streak of 5 or more", () => {

@@ -307,6 +307,14 @@ function GlobalTable({ rows, me }: { rows: GlobalRow[]; me: string }) {
         <Empty title="No public players yet" />
       ) : (
         <ol className="flex flex-col gap-1">
+          <li className="flex items-center gap-3 px-4 text-[11px] font-bold tracking-wide text-muted uppercase" aria-hidden>
+            <span className="w-6">#</span>
+            <span className="flex-1">Player</span>
+            <span className="w-6" />
+            <span title="Wins - draws - losses">W-D-L</span>
+            <span className="w-12 text-right">Rating</span>
+            <span className="w-3.5" />
+          </li>
           {shown.map((r, i) => (
             <li key={r.id}>
               <Link href={`/u/${r.username}`} className={`flex min-h-11 items-center gap-3 rounded-2xl px-4 text-sm ${r.username === me ? "bg-foreground/10" : "bg-surface"}`}>
@@ -324,7 +332,7 @@ function GlobalTable({ rows, me }: { rows: GlobalRow[]; me: string }) {
         </ol>
       )}
       <p className="text-xs text-muted">
-        Ratings start at 1000. Marked – while provisional (fewer than {PROVISIONAL_UNTIL} counted matches). Only the first 3 results between the same two players each month count.
+        W-D-L is wins, draws and losses. Ratings start at 1000. Marked – while provisional (fewer than {PROVISIONAL_UNTIL} counted matches). Only the first 3 results between the same two players each month count.
       </p>
     </section>
   );

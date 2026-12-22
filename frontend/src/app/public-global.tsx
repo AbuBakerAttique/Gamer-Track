@@ -15,6 +15,7 @@ export async function PublicGlobalTable() {
       <section className="flex flex-col gap-3">
         <h2 className="label">Global top players</h2>
         <ol className="card flex flex-col gap-1 !p-2" aria-label="No players yet">
+          <Columns />
           {[1, 2, 3, 4, 5].map((n) => (
             <li key={n} className="flex min-h-11 items-center gap-3 rounded-2xl px-3 text-sm text-muted">
               <span className={`w-6 font-black tabular-nums ${n === 1 ? "text-gold" : ""}`}>{n}</span>
@@ -35,6 +36,7 @@ export async function PublicGlobalTable() {
     <section className="flex flex-col gap-3">
       <h2 className="label">Global top players</h2>
       <ol className="card flex flex-col gap-1 !p-2">
+        <Columns />
         {rows.map((r, i) => (
           <li key={r.id} className="flex min-h-11 items-center gap-3 rounded-2xl px-3 text-sm">
             <span className={`w-6 font-black tabular-nums ${i === 0 && !r.provisional ? "text-gold" : "text-muted"}`}>{r.provisional ? "–" : i + 1}</span>
@@ -63,11 +65,24 @@ export async function PublicGlobalTable() {
         ))}
       </ol>
       <p className="text-xs text-muted">
-        Players who turned on their public profile. Win-draw-loss and rating come from confirmed 1v1 games, online challenges and group games against players with an account. – means fewer than 10 matches so far.{" "}
+        Players who turned on their public profile. W-D-L (wins, draws, losses) and rating come from confirmed 1v1 games, online challenges and group games against players with an account. A – in the # column means fewer than 10 matches so far; New means no games yet.{" "}
         <Link href="/global" className="font-semibold text-accent underline">
           Join the global table
         </Link>
       </p>
     </section>
+  );
+}
+
+/** Column names, so "0-0-0" reads as wins, draws and losses. A list item, so it can sit inside the list. */
+function Columns() {
+  return (
+    <li className="flex items-center gap-3 px-3 pt-1 text-[11px] font-bold tracking-wide text-muted uppercase" aria-hidden>
+      <span className="w-6">#</span>
+      <span className="w-5" />
+      <span className="flex-1">Player</span>
+      <span title="Wins - draws - losses">W-D-L</span>
+      <span className="w-12 text-right">Rating</span>
+    </li>
   );
 }
