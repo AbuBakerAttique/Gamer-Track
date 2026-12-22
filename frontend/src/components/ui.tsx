@@ -127,7 +127,7 @@ export function Segmented<T extends string | number>({
   );
 }
 
-/** A bottom sheet on a phone. Uses the native <dialog>, so Escape and focus work. */
+/** A bottom sheet on a phone, a centred box on wider screens. Uses the native <dialog>, so Escape and focus work. */
 export function Sheet({ open, onClose, title, children }: { open: boolean; onClose: () => void; title: string; children: React.ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
@@ -141,10 +141,10 @@ export function Sheet({ open, onClose, title, children }: { open: boolean; onClo
       ref={ref}
       onClose={onClose}
       onClick={(e) => e.target === ref.current && onClose()}
-      className="m-0 mt-auto mx-auto w-full max-w-md rounded-t-[28px] bg-surface p-0 text-foreground backdrop:bg-[#1c1612]/50 open:animate-slide-in"
+      className="m-0 mt-auto mx-auto w-full max-w-md rounded-t-[28px] md:my-auto md:w-[calc(100%-2rem)] md:rounded-[28px] bg-surface p-0 text-foreground backdrop:bg-[#1c1612]/50 open:animate-slide-in"
       aria-label={title}
     >
-      <div className="flex max-h-[88dvh] flex-col gap-4 overflow-y-auto p-5 pb-8">
+      <div className="flex max-h-[88dvh] flex-col gap-4 overflow-y-auto p-5 pb-8 md:pb-6">
         <div className="flex items-center justify-between">
           <h2 className="text-lg font-bold">{title}</h2>
           <button className="btn-quiet -mr-3" onClick={onClose} aria-label="Close">
