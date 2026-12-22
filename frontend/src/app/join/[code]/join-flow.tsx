@@ -59,7 +59,7 @@ export default function JoinFlow() {
       </div>
       {!userId ? (
         <>
-          <SignInButtons next={`/join/${code}`} label="Join with Google" />
+          <SignInButtons next={`/join/${code}`} />
           <p className="text-center text-sm text-muted">After signing in you come straight back to this group.</p>
         </>
       ) : profile ? (

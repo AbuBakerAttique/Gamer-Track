@@ -56,6 +56,7 @@ npm run build
 | `NEXT_PUBLIC_SUPABASE_URL` | Supabase project URL |
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Supabase publishable key |
 | `NEXT_PUBLIC_SITE_URL` | The site's address, such as `https://gamenight.example`. Used for links on shared cards and link previews. On Vercel the production domain is used when unset. |
+| `NEXT_PUBLIC_GOOGLE_SIGN_IN` | `1` to show "Continue with Google" (needs Google set up in Supabase). Unset: email and password only. |
 | `NEXT_PUBLIC_EMAIL_SIGN_IN` | `1` for local testing only. Leave unset in production. |
 
 ## Deploy

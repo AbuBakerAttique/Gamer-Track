@@ -14,6 +14,9 @@ type Auth = {
   profile: Profile | null;
   refreshProfile: () => Promise<void>;
   signInWithGoogle: (next?: string) => Promise<void>;
+  /** Resolves to false when the account was made but Supabase wants the email confirmed first. */
+  signUpWithPassword: (email: string, password: string, next?: string) => Promise<boolean>;
+  signInWithPassword: (email: string, password: string, next?: string) => Promise<void>;
   sendEmailCode: (email: string, next?: string) => Promise<void>;
   verifyEmailCode: (email: string, code: string) => Promise<void>;
   signOut: () => Promise<void>;
@@ -75,6 +78,17 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           options: { redirectTo: `${location.origin}/auth/callback` },
         });
         if (error) throw new Error(error.message);
+      },
+      async signUpWithPassword(email, password, next = "/") {
+        rememberNext(next);
+        const { data, error } = await supabase().auth.signUp({ email, password });
+        if (error) throw new Error(error.message);
+        return data.session !== null;
+      },
+      async signInWithPassword(email, password, next = "/") {
+        rememberNext(next);
+        const { error } = await supabase().auth.signInWithPassword({ email, password });
+        if (error) throw new Error(error.message === "Invalid login credentials" ? "Wrong email or password." : error.message);
       },
       async sendEmailCode(email, next = "/") {
         rememberNext(next);

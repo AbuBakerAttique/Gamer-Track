@@ -6,6 +6,9 @@ const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? "";
 
 export const supabaseConfigured = Boolean(url && key);
 
+/** Google sign-in. Off until a Google OAuth client is set up in Supabase. */
+export const googleSignIn = process.env.NEXT_PUBLIC_GOOGLE_SIGN_IN === "1";
+
 /** Local testing only: email one-time-code sign-in, for when Google is not set up. */
 export const emailSignIn = process.env.NEXT_PUBLIC_EMAIL_SIGN_IN === "1";
 
