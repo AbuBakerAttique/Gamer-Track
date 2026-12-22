@@ -151,6 +151,7 @@ function MyGroups({ userId, publicGroups }: { userId: string; publicGroups?: Rea
           Create a group
         </Link>
         <ScanQr />
+        <FriendsButton />
         <Link href="/global" className="btn">
           <Icon name="users" size={18} />
           Global: challenge any player
@@ -158,5 +159,26 @@ function MyGroups({ userId, publicGroups }: { userId: string; publicGroups?: Rea
       </div>
       {publicGroups}
     </Screen>
+  );
+}
+
+/** Opens the friends page, with the number of requests waiting for an answer. */
+function FriendsButton() {
+  const [waiting, setWaiting] = useState(0);
+  useEffect(() => {
+    db()
+      .myFriends()
+      .then((list) => setWaiting(list.filter((f) => f.status === "received").length), () => {});
+  }, []);
+  return (
+    <Link href="/friends" className="btn">
+      <Icon name="users" size={18} />
+      Friends
+      {waiting > 0 && (
+        <span className="inline-grid min-w-6 place-items-center rounded-full bg-accent px-1.5 text-xs font-bold text-white" aria-label={`${waiting} friend requests`}>
+          {waiting}
+        </span>
+      )}
+    </Link>
   );
 }

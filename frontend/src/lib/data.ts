@@ -19,6 +19,9 @@ import type {
 import type { Card, PublicGroupData, PublicGroupSummary, SharedCard, ShareInput } from "./game/cards";
 import type { Challenge, GlobalData, MyGlobal } from "./game/global";
 
+/** A friend, a request sent to you, or one you sent. */
+export type Friend = { id: string; username: string; status: "friend" | "received" | "sent"; since: string };
+
 type Row = Record<string, unknown>;
 const iso = (v: unknown) => new Date(v as string).toISOString();
 const isoOrNull = (v: unknown) => (v ? iso(v) : null);
@@ -254,6 +257,13 @@ export function gameData(db: SupabaseClient) {
     myBlocks: () => rpc<string[]>("my_blocks"),
     report: (username: string, reason: string, challengeId: string | null = null) => rpc("report_user", { username, reason, challenge_id: challengeId }),
     shareGlobal: (kind: "player" | "rank", card: Card) => rpc<string>("create_global_share", { kind, card }),
+
+    // Friends.
+    myFriends: () => rpc<Friend[]>("my_friends"),
+    searchUsernames: (prefix: string) => rpc<string[]>("search_usernames", { prefix }),
+    sendFriendRequest: (username: string) => rpc<"sent" | "accepted">("send_friend_request", { username }),
+    respondFriendRequest: (id: string, accept: boolean) => rpc("respond_friend_request", { request_id: id, accept }),
+    removeFriend: (username: string) => rpc("remove_friend", { username }),
 
     // Public: these work signed out.
     publicGroups: () => rpc<PublicGroupSummary[]>("public_groups"),
