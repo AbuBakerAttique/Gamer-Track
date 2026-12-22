@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "next typegen && tsc --noEmit",
     "test": "tsx --test test/*.test.ts",
     "test:db": "tsx --env-file=.env.local --env-file=.env.test.local --test --test-concurrency=1 test-db/*.test.ts"
   },

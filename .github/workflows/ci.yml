@@ -1,0 +1,62 @@
+# Checks every pull request and every push to main.
+# app: lint, typecheck, game-logic tests, build. database: the rules in the database,
+# tested as real signed-in users against a local Supabase (same as `npm run test:db`).
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  app:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+
+  database:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+      - name: Start Supabase and apply the migrations
+        run: supabase start -x studio,imgproxy,vector,logflare,supavisor,edge-runtime
+      - name: Point the tests at the local Supabase
+        run: |
+          eval "$(supabase status -o env)"
+          echo "::add-mask::$SECRET_KEY"
+          printf 'NEXT_PUBLIC_SUPABASE_URL=%s\nNEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=%s\n' "$API_URL" "$PUBLISHABLE_KEY" > frontend/.env.local
+          printf 'SUPABASE_SECRET_KEY=%s\n' "$SECRET_KEY" > frontend/.env.test.local
+      - run: npm ci
+        working-directory: frontend
+      - run: npm run test:db
+        working-directory: frontend
