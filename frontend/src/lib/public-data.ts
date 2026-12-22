@@ -3,6 +3,7 @@
 // (supabase/migrations/20261222090000_sharing.sql).
 import { cache } from "react";
 import type { PublicGroupData, PublicGroupSummary, SharedCard } from "./game/cards";
+import type { GlobalData } from "./game/global";
 import { publicClient, supabaseConfigured } from "./supabase";
 
 const SHARE_CODE = /^[a-z0-9]{6,40}$/;
@@ -21,3 +22,6 @@ export const sharedCard = cache((code: string) => (SHARE_CODE.test(code) ? call<
 export const publicGroup = cache((id: string) => (UUID.test(id) ? call<PublicGroupData>("public_group", { g: id }) : Promise.resolve(null)));
 
 export const publicGroups = cache(async () => (await call<PublicGroupSummary[]>("public_groups")) ?? []);
+
+/** The global table's data, limited to players with a public profile. */
+export const publicGlobal = cache(async () => (await call<GlobalData>("public_global_data")) ?? { players: [], matches: [] });
