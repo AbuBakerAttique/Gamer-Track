@@ -1,5 +1,6 @@
 // Global play (PLAN.md "Global (phase 2)"). The global rating is separate from group
-// ratings and counts only challenge results both players confirmed. Only the first 3
+// ratings and counts confirmed challenge results plus confirmed group 1v1 games between two
+// account holders (the database supplies both, see gn_global_results). Only the first 3
 // confirmed results between the same two players in a calendar month count (owner's
 // answer, 21 December 2026). A rating is provisional for its first 10 counted matches.
 import { adjusted } from "./rankings";

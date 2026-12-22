@@ -26,7 +26,7 @@ export async function PublicGlobalTable() {
           ))}
         </ol>
         <p className="text-xs text-muted">
-          No one here yet. To show up, open the Global page and turn on your public profile. Your rating comes from online challenges you and your opponent both confirm (group games don&apos;t count here).
+          No one here yet. To show up, open the Global page and turn on your public profile. Your rating comes from confirmed 1v1 games: online challenges and group games against other players with an account.
         </p>
       </section>
     );
@@ -63,7 +63,7 @@ export async function PublicGlobalTable() {
         ))}
       </ol>
       <p className="text-xs text-muted">
-        Players who turned on their public profile. Win-draw-loss and rating come from confirmed online challenges, not group games. – means fewer than 10 matches so far.{" "}
+        Players who turned on their public profile. Win-draw-loss and rating come from confirmed 1v1 games, online challenges and group games against players with an account. – means fewer than 10 matches so far.{" "}
         <Link href="/global" className="font-semibold text-accent underline">
           Join the global table
         </Link>

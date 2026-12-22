@@ -36,7 +36,7 @@ function Global() {
         Play the <span className="glow text-accent">world</span>
       </h1>
       <p className="-mt-3 text-sm text-muted">
-        Challenge any public player and play on PS5. Only challenge results both players confirm count, and group matches never do.
+        Challenge any public player and play on PS5. Confirmed 1v1 results count: challenges, and group games against players with an account (not guests or 2v2). At most 3 games against the same player count each month.
       </p>
       {g.error && <ErrorNote message={g.error} onRetry={g.reload} />}
       {!g.me.adult ? <AgeCheck onDone={g.reload} /> : <MyProfile me={g.me} onDone={g.reload} />}
