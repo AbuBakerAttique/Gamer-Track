@@ -50,10 +50,9 @@ function Landing({ publicGroups }: { publicGroups?: React.ReactNode }) {
             {APP_NAME}
           </div>
           <h1 className="display text-[56px]">
-            Whose <span className="italic">turn</span>
+            Bragging <span className="italic">rights,</span>
             <br />
-            is it?{" "}
-            <span className="glow text-accent">Sorted.</span>
+            <span className="glow text-accent">settled.</span>
           </h1>
           <SignInButtons />
         </div>
