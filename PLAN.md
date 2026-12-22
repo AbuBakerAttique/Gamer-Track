@@ -115,6 +115,7 @@ The table also shows played, won, drawn, lost, goals for, goals against and goal
 A second table next to the rating, for bragging. It does not affect ratings or the turn queue.
 
 - Points per match = win 3, draw 1, loss 0, plus 1 per adjusted goal
+- A draw that goes to penalties: the shootout winner gets 1 extra point (owner, 22 December 2026). Shootout goals are not counted, and ratings treat the match as a draw
 - Ordered by total points, then goal difference, then wins
 - Separate for 1v1 and 2v2, and reset each season
 

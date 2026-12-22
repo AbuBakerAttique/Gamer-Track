@@ -83,6 +83,7 @@ export default function Rules() {
               ["Win 3-1", 3, 3, 6],
               ["Win 1-0", 3, 1, 4],
               ["Draw 2-2", 1, 2, 3],
+              ["Draw 2-2, won on penalties", 2, 2, 4],
               ["Lose 2-4", 0, 2, 2],
               ["Lose 0-3", 0, 0, 0],
             ]}
@@ -138,7 +139,7 @@ export default function Rules() {
               ["6 minutes", "2"],
             ]}
           />
-          <P>A draw that goes to penalties stays a draw for points and rating. The shootout winner is noted, and counts towards the Penalty Hero badge.</P>
+          <P>Level at full time and it goes to penalties? It stays a draw, and the shootout winner gets 1 extra point: 2 instead of 1. Shootout goals do not count as goals, and ratings treat the match as a draw. Shootout wins also count towards the Penalty Hero badge.</P>
         </Section>
 
         <Section id="table" title="🏁 Getting a place in the table">

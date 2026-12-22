@@ -19,6 +19,19 @@ test("goals are adjusted for half length", () => {
   assert.equal(rows[0].goalPoints, 5);
 });
 
+test("penalty shootout: the winner gets 1 extra goal point; ratings stay a draw", () => {
+  const rows = rankings(players, [one("a", "b", 2, 2, { penaltyWinner: "b" })], 1);
+  const row = (id: string) => rows.find((r) => r.playerId === id)!;
+  assert.equal(row("a").goalPoints, 3, "draw 1 + 2 goals");
+  assert.equal(row("b").goalPoints, 4, "draw 1 + shootout 1 + 2 goals");
+  assert.equal(row("a").rating, 1000);
+  assert.equal(row("b").rating, 1000);
+  assert.equal(row("b").won, 0, "still a draw in the record");
+  // A penalty winner on a match that was not level is ignored.
+  const odd = rankings(players, [one("a", "b", 2, 1, { penaltyWinner: "b" })], 1);
+  assert.equal(odd.find((r) => r.playerId === "b")!.goalPoints, 1);
+});
+
 test("fair rotation picks those who have not played", () => {
   const s = session("fair", ["a", "b", "c", "d"]);
   assert.deepEqual(ids(next(s, [one("a", "b", 1, 0)]).suggestion), ["c", "d"]);

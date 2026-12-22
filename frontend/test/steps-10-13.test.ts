@@ -138,6 +138,15 @@ describe("global rating", () => {
     // xa: win 3 + 3 goals, then draw 1 + 2 goals in 6-minute halves (1.33) = 8.33 -> 8. yb: 1 goal, then 1 + 1.33 = 3.33 -> 3.
     assert.deepEqual(pts, { xa: 8, yb: 3 });
   });
+
+  test("points: a shootout win after a draw adds 1, like in groups", () => {
+    const players = [
+      { id: "x", username: "xa", country: "" },
+      { id: "y", username: "yb", country: "" },
+    ];
+    const rows = globalTable({ players, matches: [{ ...gm("m1", "x", "y", 1, 1, "2026-12-01T10:00:00.000Z"), penalty: "a" }] });
+    assert.deepEqual(Object.fromEntries(rows.map((r) => [r.username, r.points])), { xa: 3, yb: 2 });
+  });
 });
 
 describe("photo entry", () => {
