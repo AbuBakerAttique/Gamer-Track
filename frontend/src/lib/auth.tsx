@@ -81,7 +81,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       },
       async signUpWithPassword(email, password, next = "/") {
         rememberNext(next);
-        const { data, error } = await supabase().auth.signUp({ email, password });
+        // If Supabase asks for email confirmation, the link comes back to this site.
+        const { data, error } = await supabase().auth.signUp({
+          email,
+          password,
+          options: { emailRedirectTo: `${location.origin}/auth/callback` },
+        });
         if (error) throw new Error(error.message);
         return data.session !== null;
       },
