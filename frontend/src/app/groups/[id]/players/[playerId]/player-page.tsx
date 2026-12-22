@@ -134,7 +134,7 @@ function Profile() {
                 <span className="flex-1 truncate">
                   {m.sideA.map(name).join(" & ")} <b className="tabular-nums">{m.goalsA}-{m.goalsB}</b> {m.sideB.map(name).join(" & ")}
                 </span>
-                <span className={`tabular-nums ${change >= 0 ? "text-accent" : "text-danger"}`}>{signed(change)}</span>
+                <span className={`tabular-nums ${change >= 0 ? "text-gain" : "text-danger"}`}>{signed(change)}</span>
               </li>
             );
           })}

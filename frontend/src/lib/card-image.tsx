@@ -13,13 +13,14 @@ export const CARD_SIZE = { width: 1200, height: 630 };
 export const STORY_SIZE = { width: 1080, height: 1920 };
 export const isStory = (card: Card) => card.kind === "player" || card.kind === "rank";
 
-const INK = "#0b0d1a";
-const SURFACE = "#151a2e";
-const TEXT = "#f3f4ff";
-const MUTED = "rgba(243,244,255,0.72)";
-const ACCENT = "#9d8cff";
-const GOLD = "#ffc94d";
-const CORAL = "#ff6b8a";
+const INK = "#fbf6ee";
+const SURFACE = "#f3ebdd";
+const TEXT = "#1c1612";
+const MUTED = "#5f544a";
+const ACCENT = "#c2410c";
+const GOLD = "#a16207";
+const CORAL = "#c0262d";
+const GAIN = "#15803d";
 
 const font = (file: string) => readFile(join(process.cwd(), "assets/fonts", file));
 const fonts = Promise.all([font("Geist-Regular.ttf"), font("Geist-Bold.ttf"), font("Geist-Black.ttf"), font("Geist-BlackItalic.ttf")]).then(
@@ -32,7 +33,7 @@ const fonts = Promise.all([font("Geist-Regular.ttf"), font("Geist-Bold.ttf"), fo
 );
 
 const signed = (n: number) => (n > 0 ? `+${n}` : n < 0 ? `-${Math.abs(n)}` : "0");
-const changeColour = (n: number) => (n > 0 ? ACCENT : n < 0 ? CORAL : MUTED);
+const changeColour = (n: number) => (n > 0 ? GAIN : n < 0 ? CORAL : MUTED);
 
 export async function cardImage(shared: SharedCard, link: string): Promise<ImageResponse> {
   const story = isStory(shared.card);

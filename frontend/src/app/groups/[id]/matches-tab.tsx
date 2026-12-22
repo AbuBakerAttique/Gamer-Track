@@ -83,7 +83,7 @@ function MatchRow({ match: m, onEdit }: { match: MatchView; onEdit?: () => void 
         body
       )}
       <div className="flex items-center justify-between text-xs tabular-nums">
-        <span className={change >= 0 ? "text-accent" : "text-danger"}>{signed(change)}</span>
+        <span className={change >= 0 ? "text-gain" : "text-danger"}>{signed(change)}</span>
         <span className="flex items-center gap-1">
           {onEdit && <Icon name="edit" size={14} className="text-muted" />}
           <ShareCardButton
@@ -98,7 +98,7 @@ function MatchRow({ match: m, onEdit }: { match: MatchView; onEdit?: () => void 
             }}
           />
         </span>
-        <span className={-change >= 0 ? "text-accent" : "text-danger"}>{signed(-change)}</span>
+        <span className={-change >= 0 ? "text-gain" : "text-danger"}>{signed(-change)}</span>
       </div>
       <div className="flex items-center justify-between empty:hidden">
         <StatusTag match={m} />

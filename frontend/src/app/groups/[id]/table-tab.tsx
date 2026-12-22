@@ -140,7 +140,7 @@ function TableRow({ row, rank, metric, size, tonight, current }: { row: Row; ran
       <td className="px-1 pr-4 text-right font-bold">
         <CountUp value={Math.round(metric === "rating" ? row.rating : row.goalPoints)} />
       </td>
-      {tonight && <td className={`pr-4 text-right tabular-nums ${row.tonight > 0 ? "text-accent" : row.tonight < 0 ? "text-danger" : "text-muted"}`}>{signed(Math.round(row.tonight))}</td>}
+      {tonight && <td className={`pr-4 text-right tabular-nums ${row.tonight > 0 ? "text-gain" : row.tonight < 0 ? "text-danger" : "text-muted"}`}>{signed(Math.round(row.tonight))}</td>}
     </tr>
   );
 }

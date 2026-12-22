@@ -138,7 +138,7 @@ export function Sheet({ open, onClose, title, children }: { open: boolean; onClo
       ref={ref}
       onClose={onClose}
       onClick={(e) => e.target === ref.current && onClose()}
-      className="m-0 mt-auto mx-auto w-full max-w-md rounded-t-[28px] bg-surface p-0 text-foreground backdrop:bg-black/70 open:animate-slide-in"
+      className="m-0 mt-auto mx-auto w-full max-w-md rounded-t-[28px] bg-surface p-0 text-foreground backdrop:bg-[#1c1612]/50 open:animate-slide-in"
       aria-label={title}
     >
       <div className="flex max-h-[88dvh] flex-col gap-4 overflow-y-auto p-5 pb-8">

@@ -1,18 +1,17 @@
 @import "tailwindcss";
 
-/* Midnight Arena: deep indigo ground, a violet-to-blue gradient for the one primary action,
-   soft violet for live state and highlights, gold for first place and titles.
-   Every text/background pair here is 4.5:1 or better. */
+/* Warm Sunset: cream ground, white cards, burnt orange for the one primary action and
+   highlights, dark gold for first place. Every text/background pair here is 4.5:1 or better. */
 @theme {
-  --color-background: #0b0d1a;
-  --color-surface: #151a2e;
-  --color-raised: #1f2640;
-  --color-foreground: #f3f4ff;
-  --color-muted: rgb(243 244 255 / 0.72);
-  --color-accent: #9d8cff;
-  --color-cyan: #5fd4ff;
-  --color-gold: #ffc94d;
-  --color-danger: #ff6b8a;
+  --color-background: #fbf6ee;
+  --color-surface: #ffffff;
+  --color-raised: #f3ebdd;
+  --color-foreground: #1c1612;
+  --color-muted: #5f544a;
+  --color-accent: #c2410c;
+  --color-gold: #a16207;
+  --color-danger: #c0262d;
+  --color-gain: #15803d;
 }
 
 @theme inline {
@@ -21,13 +20,13 @@
 }
 
 :root {
-  color-scheme: dark;
+  color-scheme: light;
 }
 
 body {
   background:
-    radial-gradient(ellipse 80% 40% at 50% -10%, rgb(122 77 255 / 0.22), transparent),
-    radial-gradient(ellipse 60% 30% at 100% 100%, rgb(95 212 255 / 0.08), transparent),
+    radial-gradient(ellipse 80% 40% at 50% -10%, rgb(251 146 60 / 0.18), transparent),
+    radial-gradient(ellipse 60% 30% at 100% 100%, rgb(250 204 21 / 0.1), transparent),
     var(--color-background);
   background-attachment: fixed;
   color: var(--color-foreground);
@@ -42,23 +41,22 @@ body {
   }
   /* Gradient headline text. */
   .glow {
-    background: linear-gradient(90deg, #c4b5ff 0%, #5fd4ff 100%);
+    background: linear-gradient(90deg, #c2410c 0%, #b45309 100%);
     -webkit-background-clip: text;
     background-clip: text;
     -webkit-text-fill-color: transparent;
-    filter: drop-shadow(0 0 18px rgb(122 77 255 / 0.45));
   }
   .card {
-    @apply rounded-[28px] border border-foreground/[0.06] bg-surface/90 p-4 shadow-xl shadow-black/30;
+    @apply rounded-[28px] border border-foreground/[0.08] bg-surface p-4 shadow-sm shadow-[#7c4a1e]/10;
   }
   .field {
-    @apply min-h-11 w-full rounded-2xl border border-foreground/15 bg-background px-4 py-2.5 text-base outline-none focus:border-accent;
+    @apply min-h-11 w-full rounded-2xl border border-foreground/15 bg-surface px-4 py-2.5 text-base outline-none placeholder:text-muted focus:border-accent focus:ring-2 focus:ring-accent/20;
   }
   /* One per screen. */
   .btn-primary {
     @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-full px-6 font-bold text-white transition hover:brightness-110 active:scale-[0.97] disabled:opacity-40;
-    background: linear-gradient(135deg, #7a4dff 0%, #4a5cf0 100%);
-    box-shadow: 0 8px 24px -8px rgb(122 77 255 / 0.7);
+    background: linear-gradient(135deg, #cc4a0e 0%, #b23a0a 100%);
+    box-shadow: 0 8px 20px -8px rgb(194 65 12 / 0.55);
   }
   .btn {
     @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-foreground/20 px-5 font-semibold transition active:scale-[0.97] disabled:opacity-40;
@@ -92,7 +90,7 @@ body {
   .segmented > [aria-pressed="true"],
   .segmented > [aria-current="page"] {
     @apply text-white;
-    background: linear-gradient(135deg, #7a4dff 0%, #4a5cf0 100%);
+    background: linear-gradient(135deg, #cc4a0e 0%, #b23a0a 100%);
   }
 }
 
@@ -135,8 +133,8 @@ body {
   position: absolute;
   inset: -40%;
   background:
-    radial-gradient(closest-side at 30% 40%, rgb(122 77 255 / 0.45), transparent 70%),
-    radial-gradient(closest-side at 70% 60%, rgb(95 212 255 / 0.25), transparent 70%);
+    radial-gradient(closest-side at 30% 40%, rgb(251 146 60 / 0.35), transparent 70%),
+    radial-gradient(closest-side at 70% 60%, rgb(250 204 21 / 0.25), transparent 70%);
   filter: blur(40px);
   animation: drift 18s linear infinite;
 }
