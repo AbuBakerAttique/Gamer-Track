@@ -1,0 +1,46 @@
+// Every earned badge and title, with an icon and how to get it. The rules live in badges.ts;
+// keep these descriptions in step with them.
+import type { TitleName } from "./types";
+
+export type BadgeInfo = { name: string; icon: string; how: string };
+
+export const BADGES: BadgeInfo[] = [
+  { name: "First Win", icon: "🥇", how: "Win your first match." },
+  { name: "5 matches", icon: "🎮", how: "Play 5 matches." },
+  { name: "10 matches", icon: "🕹️", how: "Play 10 matches." },
+  { name: "25 matches", icon: "🎯", how: "Play 25 matches." },
+  { name: "50 matches", icon: "💪", how: "Play 50 matches." },
+  { name: "100 matches", icon: "💯", how: "Play 100 matches." },
+  { name: "3 wins in a row", icon: "🔥", how: "Win 3 matches in a row. A draw or a loss ends the run." },
+  { name: "5 wins in a row", icon: "⚡", how: "Win 5 matches in a row." },
+  { name: "10 wins in a row", icon: "👑", how: "Win 10 matches in a row." },
+  { name: "5 unbeaten", icon: "🛡️", how: "Play 5 matches in a row without losing." },
+  { name: "Hat-trick", icon: "🎩", how: "Score 3 or more goals in one match." },
+  { name: "Goal Fest", icon: "🎉", how: "Score 5 or more goals in one match." },
+  { name: "Thrashing", icon: "💥", how: "Win a match by 4 goals or more." },
+  { name: "50 goals", icon: "⚽", how: "Score 50 goals in total." },
+  { name: "100 goals", icon: "🚀", how: "Score 100 goals in total." },
+  { name: "Clean Sheet", icon: "🧤", how: "Finish a match without conceding." },
+  { name: "10 clean sheets", icon: "🧱", how: "Finish 10 matches without conceding." },
+  { name: "Dynamic Duo", icon: "🤝", how: "Win 10 matches in 2v2." },
+  { name: "Big Night", icon: "🌙", how: "Win 5 matches in one session." },
+  { name: "Marathon", icon: "🏃", how: "Play 10 matches in one session." },
+  { name: "Perfect Night", icon: "✨", how: "Win every match of a session, with at least 3 played." },
+  { name: "Streak Ender", icon: "✂️", how: "Stop someone's run of 5 or more wins." },
+  { name: "Season Champion", icon: "🏆", how: "Finish a month top of the table." },
+];
+
+/** Titles have one holder at a time and change hands during the month. */
+export const TITLES: { name: TitleName; icon: string; how: string }[] = [
+  { name: "Champion", icon: "🏆", how: "Top of this month's table." },
+  { name: "On Fire", icon: "🔥", how: "The longest current win streak, 3 or more." },
+  { name: "Top Scorer", icon: "⚽", how: "Most goals this month." },
+  { name: "Golden Boot", icon: "👟", how: "Most goals per match this month, with at least 5 matches." },
+  { name: "Brick Wall", icon: "🧱", how: "Fewest goals conceded per match this month, with at least 5 matches." },
+  { name: "Giant Killer", icon: "🗡️", how: "Beat the opponent with the biggest rating lead this month." },
+  { name: "Grinder", icon: "⏱️", how: "Most matches this month." },
+  { name: "Best Duo", icon: "🤜", how: "The 2v2 pair with the best record this month, at least 5 matches." },
+  { name: "Wooden Spoon", icon: "🥄", how: "Bottom of this month's table. Only if the group turns on banter badges." },
+];
+
+export const badgeInfo = (name: string) => BADGES.find((b) => b.name === name);

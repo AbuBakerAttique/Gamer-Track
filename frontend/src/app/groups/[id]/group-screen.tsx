@@ -6,6 +6,7 @@ import { useMemo } from "react";
 import { SignedIn } from "@/components/signed-in";
 import { ErrorNote, Icon, Screen, Spinner, TopBar } from "@/components/ui";
 import { useGroup } from "@/lib/use-group";
+import { BadgesTab } from "./badges-tab";
 import { GroupContext, useGroupContext, type Group } from "./context";
 import { MatchesTab } from "./matches-tab";
 import { PlayersTab } from "./players-tab";
@@ -19,6 +20,7 @@ const TABS = [
   { id: "table", label: "Table" },
   { id: "matches", label: "Matches" },
   { id: "players", label: "Players" },
+  { id: "badges", label: "Badges" },
   { id: "settings", label: "Settings", admin: true },
 ] as const;
 type Tab = (typeof TABS)[number]["id"];
@@ -121,6 +123,7 @@ function Tabs() {
         {tab === "table" && <TableTab />}
         {tab === "matches" && <MatchesTab />}
         {tab === "players" && <PlayersTab />}
+        {tab === "badges" && <BadgesTab />}
         {tab === "settings" && <SettingsTab />}
       </div>
     </Screen>

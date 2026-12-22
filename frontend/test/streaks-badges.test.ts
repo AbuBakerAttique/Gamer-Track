@@ -136,3 +136,17 @@ describe("earned badges", () => {
     assert.deepEqual(b, [{ name: "Season Champion", detail: "1v1 · November 2026" }]);
   });
 });
+
+describe("badge descriptions", () => {
+  test("every badge the app can give has an icon and a description", async () => {
+    const { BADGES, TITLES } = await import("../src/lib/game/badge-info");
+    const known = new Set(BADGES.map((b) => b.name));
+    const ms = [
+      ...Array.from({ length: 12 }, () => one("a", "b", 5, 0)),
+      ...Array.from({ length: 12 }, () => match(["a", "c"], ["b", "d"], 6, 0)),
+    ];
+    const got = earnedBadges("a", ms, [], [{ season: "2026-12", size: 1, playerId: "a" }], NOW).map((b) => b.name);
+    for (const name of got) assert.ok(known.has(name), `${name} has no description`);
+    for (const b of [...BADGES, ...TITLES]) assert.ok(b.icon && b.how, b.name);
+  });
+});

@@ -9,34 +9,10 @@ import { monthName, shortDate } from "@/lib/format";
 import { seasonCard, seasonsPlayed } from "@/lib/game/cards";
 import { playerPage } from "@/lib/game/views";
 import { GroupLoader } from "../../group-screen";
+import { BadgeCard } from "@/components/badge-card";
+import { BADGES } from "@/lib/game/badge-info";
 import { useGroupContext } from "../../context";
 
-/** Every earned badge there is, so the ones not earned yet can be shown dashed. */
-const ALL_BADGES = [
-  "First Win",
-  "5 matches",
-  "10 matches",
-  "25 matches",
-  "50 matches",
-  "100 matches",
-  "3 wins in a row",
-  "5 wins in a row",
-  "10 wins in a row",
-  "5 unbeaten",
-  "Hat-trick",
-  "Goal Fest",
-  "Thrashing",
-  "50 goals",
-  "100 goals",
-  "Dynamic Duo",
-  "Big Night",
-  "Marathon",
-  "Streak Ender",
-  "Perfect Night",
-  "Clean Sheet",
-  "10 clean sheets",
-  "Season Champion",
-];
 
 export default function PlayerScreen() {
   return (
@@ -111,22 +87,26 @@ function Profile() {
         </section>
       )}
 
-      <section className="flex flex-col gap-2">
-        <h2 className="label">Badges</h2>
-        <div className="flex flex-wrap gap-2">
-          {page.badges.map((b, i) => (
-            <span key={i} className="tag tag-live">
-              {b.name}
-              {b.detail && <span className="font-normal normal-case"> · {b.detail}</span>}
-            </span>
-          ))}
-          {ALL_BADGES.filter((b) => !earned.has(b)).map((b) => (
-            <span key={b} className="tag border-dashed text-muted">
-              {b}
-            </span>
-          ))}
-        </div>
-        <p className="text-xs text-muted">Dashed badges are not earned yet. Badges are given by the app, never by hand.</p>
+      <section className="flex flex-col gap-3">
+        <h2 className="label">
+          Badges · {BADGES.filter((b) => earned.has(b.name)).length} of {BADGES.length}
+        </h2>
+        <ul className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
+          {[...BADGES]
+            .sort((x, y) => Number(!earned.has(x.name)) - Number(!earned.has(y.name)))
+            .map((b) => {
+              const details = page.badges.filter((x) => x.name === b.name && x.detail).map((x) => x.detail);
+              return (
+                <BadgeCard
+                  key={b.name}
+                  {...b}
+                  earned={earned.has(b.name)}
+                  footer={details.length > 0 && <span className="text-sm font-semibold">{details.join(", ")}</span>}
+                />
+              );
+            })}
+        </ul>
+        <p className="text-xs text-muted">Blurred badges are not earned yet. Badges are given by the app, never by hand.</p>
       </section>
 
       {page.headToHead && (
