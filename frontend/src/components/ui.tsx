@@ -51,8 +51,10 @@ export function Icon({ name, size = 20, className = "" }: { name: IconName; size
 
 // ---------- layout ----------
 
-export function Screen({ children, className = "" }: { children: React.ReactNode; className?: string }) {
-  return <main className={`mx-auto flex w-full max-w-md flex-1 flex-col gap-5 px-4 pt-4 pb-28 ${className}`}>{children}</main>;
+/** A page. Phone width everywhere; "wide" pages grow on tablets and computers. */
+export function Screen({ children, className = "", wide = false }: { children: React.ReactNode; className?: string; wide?: boolean }) {
+  const width = wide ? "max-w-md md:max-w-3xl lg:max-w-5xl md:px-8" : "max-w-md";
+  return <main className={`mx-auto flex w-full flex-1 flex-col gap-5 px-4 pt-4 pb-28 ${width} ${className}`}>{children}</main>;
 }
 
 export function TopBar({ back, title, right }: { back?: string; title?: React.ReactNode; right?: React.ReactNode }) {

@@ -23,7 +23,7 @@ function Profile() {
   const name = decodeURIComponent(username).toLowerCase();
   if (!g.data || !g.me) {
     return (
-      <Screen>
+      <Screen wide>
         <TopBar back="/global" title="Player" />
         {g.error ? <ErrorNote message={g.error} onRetry={g.reload} /> : <Spinner />}
       </Screen>
@@ -36,7 +36,7 @@ function Profile() {
   const open = g.challenges.find((c) => c.other === name && (c.status === "pending" || c.status === "accepted"));
 
   return (
-    <Screen>
+    <Screen wide>
       <TopBar back="/global" title="Global" />
       {!row ? (
         <Empty title="Not a public player">This player has no public profile, or has hidden it.</Empty>

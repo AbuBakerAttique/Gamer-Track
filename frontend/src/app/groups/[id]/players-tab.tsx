@@ -17,7 +17,7 @@ export function PlayersTab() {
 
   return (
     <>
-      <ul className="flex flex-col gap-2">
+      <ul className="grid gap-2 md:grid-cols-2 lg:grid-cols-3">
         {players.map((p) => {
           const r = ratings.get(p.id);
           return (

@@ -21,12 +21,13 @@ const MODES: { value: Mode; label: string; hint: string }[] = [
 
 export function TonightTab() {
   const { view } = useGroupContext();
+  // Phones: one column. Computers: the sections flow into two columns.
   return (
-    <>
+    <div className="flex flex-col gap-5 lg:grid lg:grid-cols-2 lg:items-start">
       <SeasonCardReady />
       {view.session ? <LiveSession /> : <NoSession />}
       {!view.session && <ReadyToPlay />}
-    </>
+    </div>
   );
 }
 

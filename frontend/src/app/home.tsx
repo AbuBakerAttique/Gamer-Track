@@ -97,14 +97,21 @@ function MyGroups({ userId, publicGroups }: { userId: string; publicGroups?: Rea
   }, [userId, attempt, params, router]);
 
   return (
-    <Screen>
+    <Screen wide>
       <header className="flex items-center gap-3 pt-2">
         <h1 className="display flex-1 text-4xl">My groups</h1>
         <button className="btn-quiet" onClick={() => signOut()} aria-label="Sign out">
           <Icon name="signout" />
         </button>
       </header>
-      <p className="-mt-3 text-sm text-muted">Signed in as @{profile?.username}</p>
+      <p className="-mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted">
+        Signed in as @{profile?.username}
+        {profile && (
+          <Link href="/global" className="font-semibold text-accent underline">
+            My profile
+          </Link>
+        )}
+      </p>
 
       {error && <ErrorNote message={error} onRetry={() => setAttempt((n) => n + 1)} />}
       {!groups && !error && <Spinner />}
@@ -112,7 +119,7 @@ function MyGroups({ userId, publicGroups }: { userId: string; publicGroups?: Rea
         <Empty title="No groups yet">Create one for your game night, or open an invite link from a friend.</Empty>
       )}
 
-      <ul className="flex flex-col gap-3">
+      <ul className="grid gap-3 md:grid-cols-2">
         {groups?.map((g) => (
           <li key={g.id}>
             <Link href={`/groups/${g.id}`} className="card flex items-center gap-4 p-3 transition active:scale-[0.99]">

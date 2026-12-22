@@ -60,7 +60,7 @@ export function GroupLoader({ userId, children }: { userId: string; children: Re
   return (
     <GroupContext.Provider value={group}>
       {error && (
-        <div className="mx-auto w-full max-w-md px-4 pt-3">
+        <div className="mx-auto w-full max-w-md px-4 pt-3 md:max-w-3xl md:px-8 lg:max-w-5xl">
           <ErrorNote message={error.message} onRetry={reload} />
         </div>
       )}
@@ -85,7 +85,7 @@ function Tabs() {
   const wanted = params.get("tab") as Tab | null;
   const tab: Tab = tabs.some((t) => t.id === wanted) ? wanted! : "tonight";
   return (
-    <Screen>
+    <Screen wide>
       <TopBar
         back="/?all=1"
         title={
@@ -98,14 +98,14 @@ function Tabs() {
           admin && (
             <Link href={`/groups/${id}/invite`} className="btn px-4">
               <Icon name="qr" size={18} />
-              Invite
+              QR invite
             </Link>
           )
         }
       />
-      <nav className="segmented -mx-1 overflow-x-auto" aria-label="Group">
+      <nav className="segmented -mx-1 overflow-x-auto md:mx-0 md:self-start" aria-label="Group">
         {tabs.map((t) => (
-          <Link key={t.id} href={`/groups/${id}?tab=${t.id}`} replace scroll={false} aria-current={t.id === tab ? "page" : undefined} className="!px-2">
+          <Link key={t.id} href={`/groups/${id}?tab=${t.id}`} replace scroll={false} aria-current={t.id === tab ? "page" : undefined} className="!px-2 md:!px-5">
             {t.label}
             {t.id === "matches" && view.toConfirm.length + (admin ? view.disputed.length : 0) > 0 && (
               <span className="ml-1 inline-grid min-w-5 place-items-center rounded-full bg-accent px-1 text-xs font-bold text-background" aria-label="waiting for you">

@@ -22,7 +22,7 @@ function Global() {
   const rows = useMemo(() => (g.data ? globalTable(g.data) : []), [g.data]);
   if (!g.me || !g.data) {
     return (
-      <Screen>
+      <Screen wide>
         <TopBar back="/?all=1" title="Global" />
         {g.error ? <ErrorNote message={g.error} onRetry={g.reload} /> : <Spinner />}
       </Screen>
@@ -30,7 +30,7 @@ function Global() {
   }
   const mine = rows.find((r) => r.username === profile?.username);
   return (
-    <Screen>
+    <Screen wide>
       <TopBar back="/?all=1" title="Global" />
       <h1 className="display text-5xl">
         Play the <span className="glow text-accent">world</span>

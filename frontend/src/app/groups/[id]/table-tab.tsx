@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { CountUp, Empty, Segmented, signed } from "@/components/ui";
+import { CountUp, Segmented, signed } from "@/components/ui";
 import { monthName } from "@/lib/format";
 import { byGoalPoints } from "@/lib/game/rankings";
 import type { Row, Size } from "@/lib/game/types";
@@ -36,8 +36,10 @@ export function TableTab() {
 
   return (
     <>
-      <Segmented<Size> label="Table" value={size} onChange={setSize} options={[{ value: 1, label: "1v1" }, { value: 2, label: "2v2" }]} />
-      <Segmented<Metric> label="Order by" value={metric} onChange={setMetric} options={[{ value: "rating", label: "Rating" }, { value: "points", label: "Goal Points" }]} />
+      <div className="grid gap-3 md:grid-cols-2">
+        <Segmented<Size> label="Table" value={size} onChange={setSize} options={[{ value: 1, label: "1v1" }, { value: 2, label: "2v2" }]} />
+        <Segmented<Metric> label="Order by" value={metric} onChange={setMetric} options={[{ value: "rating", label: "Rating" }, { value: "points", label: "Goal Points" }]} />
+      </div>
       <div className="-mx-4 flex gap-2 overflow-x-auto px-4" role="group" aria-label="Season">
         {[{ id: "current", label: "This month" }, { id: "all", label: "All time" }, ...view.seasons.map((s) => ({ id: s.season, label: monthName(s.season) }))].map((s) => (
           <button key={s.id} className={`tag min-h-9 shrink-0 px-3 ${season === s.id ? "bg-foreground text-background" : ""}`} aria-pressed={season === s.id} onClick={() => setSeason(s.id)}>
@@ -47,8 +49,24 @@ export function TableTab() {
       </div>
       <p className="-mt-2 text-sm text-muted">{caption}</p>
 
-      {ranked.length === 0 && table.unranked.length === 0 ? (
-        <Empty title="No matches yet">Results show here once they are played.</Empty>
+      {ranked.length === 0 && table.unranked.every((r) => r.played === 0) ? (
+        <div className="card flex flex-col items-center gap-3 px-6 py-10 text-center">
+          <span className="text-4xl" aria-hidden>
+            ⚽
+          </span>
+          <p className="text-lg font-bold">No {size === 1 ? "1v1" : "2v2"} matches yet</p>
+          <p className="max-w-sm text-sm text-muted">
+            Start a session on the Tonight tab, tick who is here, and save your first result. The table fills in by itself.
+          </p>
+          <Link href={`/groups/${view.id}?tab=tonight`} replace className="btn-primary">
+            Go to Tonight
+          </Link>
+          {table.unranked.length > 0 && (
+            <p className="text-xs text-muted">
+              {table.unranked.length} {table.unranked.length === 1 ? "player" : "players"} ready: {table.unranked.map((r) => name(r.playerId)).join(", ")}
+            </p>
+          )}
+        </div>
       ) : (
         <div className="card overflow-x-auto p-0">
           <table className="w-full text-sm">
@@ -67,26 +85,13 @@ export function TableTab() {
               {ranked.map((r, i) => (
                 <TableRow key={r.playerId} row={r} rank={i + 1} metric={metric} size={size} tonight={showTonight} current={season === "current"} />
               ))}
+              {/* Players with fewer than 3 matches: in the table, without a place yet. */}
+              {sort(table.unranked).map((r) => (
+                <TableRow key={r.playerId} row={r} rank={null} metric={metric} size={size} tonight={showTonight} current={season === "current"} />
+              ))}
             </tbody>
           </table>
-          {table.unranked.length > 0 && (
-            <div className="border-t border-foreground/10 px-4 py-3">
-              <p className="label mb-2">Fewer than 3 matches</p>
-              <ul className="flex flex-col gap-1 text-sm">
-                {sort(table.unranked).map((r) => (
-                  <li key={r.playerId} className="flex items-center justify-between">
-                    <Link href={`/groups/${view.id}/players/${r.playerId}`} className="font-semibold">
-                      {name(r.playerId)}
-                    </Link>
-                    <span className="text-muted tabular-nums">
-                      played {r.played}
-                      {r.played > 0 && ` · ${Math.round(metric === "rating" ? r.rating : r.goalPoints)}`}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
+          {table.unranked.length > 0 && <p className="border-t border-foreground/10 px-4 py-3 text-xs text-muted">– means fewer than 3 matches: no place in the table yet.</p>}
         </div>
       )}
 
@@ -119,12 +124,12 @@ export function TableTab() {
   );
 }
 
-function TableRow({ row, rank, metric, size, tonight, current }: { row: Row; rank: number; metric: Metric; size: Size; tonight: boolean; current: boolean }) {
+function TableRow({ row, rank, metric, size, tonight, current }: { row: Row; rank: number | null; metric: Metric; size: Size; tonight: boolean; current: boolean }) {
   const { view, name } = useGroupContext();
   const me = row.playerId === view.me;
   return (
-    <tr data-flip={row.playerId} className={`border-t border-foreground/5 ${me ? "bg-foreground/5" : ""}`}>
-      <td className={`py-3 pl-4 pr-1 font-black tabular-nums ${rank === 1 ? "text-gold" : "text-muted"}`}>{rank}</td>
+    <tr data-flip={row.playerId} className={`border-t border-foreground/5 ${me ? "bg-foreground/5" : ""} ${rank === null ? "text-muted" : ""}`}>
+      <td className={`py-3 pl-4 pr-1 font-black tabular-nums ${rank === 1 ? "text-gold" : "text-muted"}`}>{rank ?? "–"}</td>
       <td className="px-1">
         <Link href={`/groups/${view.id}/players/${row.playerId}`} className="flex flex-wrap items-center gap-1">
           <span className="font-semibold">{name(row.playerId)}</span>

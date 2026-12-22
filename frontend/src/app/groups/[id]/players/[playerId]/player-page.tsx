@@ -34,7 +34,7 @@ function Profile() {
   const back = `/groups/${view.id}?tab=players`;
   if (!page) {
     return (
-      <Screen>
+      <Screen wide>
         <TopBar back={back} title="Player" />
         <Empty title="Player not found" />
       </Screen>
@@ -44,7 +44,7 @@ function Profile() {
   const earned = new Set(page.badges.map((b) => b.name));
 
   return (
-    <Screen>
+    <Screen wide>
       <TopBar back={back} title={view.name} />
       <header className="flex items-center gap-4">
         <span className="grid size-16 shrink-0 place-items-center rounded-full bg-raised text-2xl font-black uppercase">{player.name[0]}</span>

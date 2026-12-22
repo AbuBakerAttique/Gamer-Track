@@ -36,7 +36,7 @@ export function MatchesTab() {
       {groups.map((g) => (
         <section key={g.key} className="flex flex-col gap-2">
           <h3 className="label">{g.label}</h3>
-          <ul className="flex flex-col gap-2">
+          <ul className="grid gap-2 md:grid-cols-2">
             {g.matches.map((m) => (
               <li key={m.id}>
                 <MatchRow match={m} onEdit={admin ? () => setDraft({ sideA: m.sideA, sideB: m.sideB, size: m.sideA.length === 2 ? 2 : 1, edit: m }) : undefined} />
