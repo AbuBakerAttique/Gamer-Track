@@ -308,7 +308,7 @@ Before step 2, run one real game night with the queue rules on paper and note wh
 
 Players find opponents outside their own group, anywhere in the world, and play online on PS5. Build this only after groups come back week after week.
 
-- **Public profile** (opt in): username, country, PSN ID, global rating, record.
+- **Public profile** (opt in): username, country, global rating, record. The PSN ID is optional (owner, 22 December 2026): only needed to send or accept a challenge.
 - **Global table**, with a filter by country.
 - **Challenge request:** send one to any public player. If they accept, each sees the other's PSN ID and they arrange the match on PlayStation.
 - **Global rating is separate from group ratings.** It counts challenge matches that both players confirm, and (owner's change, 22 December 2026) group 1v1 games between two players with accounts once they are confirmed (by the opponent, or 24 hours after) and not disputed. Guests and 2v2 games never count. At most 3 results per pair per month count, challenges and group games together, so results invented inside a group cannot inflate a rating much.

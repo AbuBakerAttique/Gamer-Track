@@ -107,9 +107,14 @@ function MyProfile({ me, onDone }: { me: MyGlobal; onDone: () => Promise<void> }
         </select>
       </label>
       <label className="flex flex-col gap-2">
-        <span className="label">PSN ID</span>
+        <span className="label">
+          PSN ID <span className="font-normal normal-case tracking-normal">(optional)</span>
+        </span>
         <input className="field" value={psn} onChange={(e) => setPsn(e.target.value.trim())} maxLength={16} placeholder="Your PlayStation name" autoComplete="off" />
-        <span className="text-xs text-muted">Only shown to a player once you both agree to a challenge.</span>
+        <span className="text-xs text-muted">
+          No PSN ID? You still show on the global list, and your group games count. You only need one to play online challenges. It is only shown to a
+          player once you both agree to a challenge.
+        </span>
       </label>
       {error && <ErrorNote message={error} />}
       <button className="btn" disabled={busy || !changed}>
