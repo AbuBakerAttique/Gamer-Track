@@ -132,6 +132,7 @@ export type TitleName =
   | "Champion"
   | "On Fire"
   | "Golden Boot"
+  | "Top Scorer"
   | "Brick Wall"
   | "Giant Killer"
   | "Grinder"

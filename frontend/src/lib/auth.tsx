@@ -1,7 +1,7 @@
 "use client";
 
 import type { Session } from "@supabase/supabase-js";
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import type { Profile } from "./game/types";
 import { db, supabase, supabaseConfigured } from "./supabase";
 
@@ -42,8 +42,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
 
+  /** The user whose profile is loaded, so a new sign-in waits for its own profile. */
+  const loadedFor = useRef<string | null>(null);
+
   const loadProfile = useCallback(async (s: Session | null) => {
     setProfile(s ? await db().myProfile(s.user.id).catch(() => null) : null);
+    loadedFor.current = s?.user.id ?? null;
   }, []);
 
   useEffect(() => {
@@ -57,6 +61,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const { data } = auth.onAuthStateChange((event, s) => {
       setSession(s);
       if (event === "SIGNED_IN" || event === "SIGNED_OUT" || event === "USER_UPDATED") {
+        // A different user signed in: not ready until their profile is loaded, otherwise
+        // pages see "no username yet" for a moment and send them to pick one again.
+        if ((s?.user.id ?? null) !== loadedFor.current) setReady(false);
         // Not awaited inside the callback, as Supabase advises.
         setTimeout(() => loadProfile(s).then(() => setReady(true)), 0);
       }

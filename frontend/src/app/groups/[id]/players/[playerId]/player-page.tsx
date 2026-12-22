@@ -12,7 +12,31 @@ import { GroupLoader } from "../../group-screen";
 import { useGroupContext } from "../../context";
 
 /** Every earned badge there is, so the ones not earned yet can be shown dashed. */
-const ALL_BADGES = ["First Win", "10 matches", "50 matches", "100 matches", "5 wins in a row", "10 wins in a row", "Streak Ender", "Perfect Night", "10 clean sheets", "Season Champion"];
+const ALL_BADGES = [
+  "First Win",
+  "5 matches",
+  "10 matches",
+  "25 matches",
+  "50 matches",
+  "100 matches",
+  "3 wins in a row",
+  "5 wins in a row",
+  "10 wins in a row",
+  "5 unbeaten",
+  "Hat-trick",
+  "Goal Fest",
+  "Thrashing",
+  "50 goals",
+  "100 goals",
+  "Dynamic Duo",
+  "Big Night",
+  "Marathon",
+  "Streak Ender",
+  "Perfect Night",
+  "Clean Sheet",
+  "10 clean sheets",
+  "Season Champion",
+];
 
 export default function PlayerScreen() {
   return (

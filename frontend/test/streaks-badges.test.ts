@@ -103,8 +103,19 @@ describe("earned badges", () => {
   test("first win, matches played, wins in a row and clean sheets", () => {
     const ms = Array.from({ length: 10 }, () => one("a", "b", 1, 0));
     const badges = names(earnedBadges("a", ms, [], [], NOW));
-    assert.deepEqual(badges, ["First Win", "10 matches", "5 wins in a row", "10 wins in a row", "10 clean sheets"]);
-    assert.deepEqual(names(earnedBadges("b", ms, [], [], NOW)), ["10 matches"]);
+    assert.deepEqual(badges, [
+      "First Win", "5 matches", "10 matches", "3 wins in a row", "5 wins in a row", "10 wins in a row", "5 unbeaten", "Big Night", "Marathon",
+      "Clean Sheet", "10 clean sheets",
+    ]);
+    assert.deepEqual(names(earnedBadges("b", ms, [], [], NOW)), ["5 matches", "10 matches", "Marathon"]);
+  });
+
+  test("big scores: hat-trick, goal fest, thrashing", () => {
+    const got = names(earnedBadges("a", [one("a", "b", 5, 1)], [], [], NOW));
+    for (const b of ["Hat-trick", "Goal Fest", "Thrashing"]) assert.ok(got.includes(b), b);
+    const close = names(earnedBadges("a", [one("a", "b", 3, 2)], [], [], NOW));
+    assert.ok(close.includes("Hat-trick") && !close.includes("Thrashing") && !close.includes("Goal Fest"));
+    assert.ok(!names(earnedBadges("b", [one("a", "b", 5, 1)], [], [], NOW)).includes("Thrashing"), "losing side gets no thrashing");
   });
 
   test("streak ender: ended someone's win streak of 5 or more", () => {
