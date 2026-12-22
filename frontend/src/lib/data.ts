@@ -264,6 +264,7 @@ export function gameData(db: SupabaseClient) {
     sendFriendRequest: (username: string) => rpc<"sent" | "accepted">("send_friend_request", { username }),
     respondFriendRequest: (id: string, accept: boolean) => rpc("respond_friend_request", { request_id: id, accept }),
     removeFriend: (username: string) => rpc("remove_friend", { username }),
+    addFriendToGroup: (g: string, username: string) => rpc<string>("add_friend_to_group", { g, username }),
 
     // Public: these work signed out.
     publicGroups: () => rpc<PublicGroupSummary[]>("public_groups"),
