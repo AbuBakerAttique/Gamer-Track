@@ -91,23 +91,23 @@ function Tabs() {
       <TopBar
         back="/?all=1"
         title={
-          <span className="flex items-center gap-2">
-            <span className="truncate">{view.name}</span>
+          <span className="flex min-w-0 items-center gap-2">
+            <span className="min-w-0 truncate">{view.name}</span>
             {view.session && <span className="tag tag-live">Live</span>}
           </span>
         }
         right={
           admin && (
-            <Link href={`/groups/${id}/invite`} className="btn px-4">
+            <Link href={`/groups/${id}/invite`} className="btn shrink-0 px-3 min-[400px]:px-4" aria-label="QR invite">
               <Icon name="qr" size={18} />
-              QR invite
+              <span className="max-[399px]:sr-only">QR invite</span>
             </Link>
           )
         }
       />
       <nav className="segmented -mx-1 overflow-x-auto md:mx-0 md:self-start" aria-label="Group">
         {tabs.map((t) => (
-          <Link key={t.id} href={`/groups/${id}?tab=${t.id}`} replace scroll={false} aria-current={t.id === tab ? "page" : undefined} className="!px-2 md:!px-5">
+          <Link key={t.id} href={`/groups/${id}?tab=${t.id}`} replace scroll={false} aria-current={t.id === tab ? "page" : undefined} className="!px-3 md:!px-5">
             {t.label}
             {t.id === "matches" && view.toConfirm.length + (admin ? view.disputed.length : 0) > 0 && (
               <span className="ml-1 inline-grid min-w-5 place-items-center rounded-full bg-accent px-1 text-xs font-bold text-background" aria-label="waiting for you">

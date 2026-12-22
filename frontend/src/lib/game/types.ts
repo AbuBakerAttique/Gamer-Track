@@ -62,7 +62,7 @@ export type Match = {
   halfLength: number;
   clubA: string;
   clubB: string;
-  /** Noted when a draw went to penalties. Does not change ratings. */
+  /** Noted when a draw went to penalties. Gives the shootout winner 1 extra Goal Point; ratings treat it as a draw. */
   penaltyWinner: Side | null;
   playedAt: string;
   createdBy: string | null;

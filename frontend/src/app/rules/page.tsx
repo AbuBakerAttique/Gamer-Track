@@ -23,7 +23,7 @@ function Examples({ head, rows }: { head: string[]; rows: (string | number)[][] 
         <thead>
           <tr className="text-left text-xs text-muted">
             {head.map((h, i) => (
-              <th key={h} className={`px-3 py-2 font-semibold ${i ? "text-right" : ""}`}>
+              <th key={h} className={`px-2 py-2 font-semibold sm:px-3 ${i ? "text-right" : ""}`}>
                 {h}
               </th>
             ))}
@@ -33,7 +33,7 @@ function Examples({ head, rows }: { head: string[]; rows: (string | number)[][] 
           {rows.map((r) => (
             <tr key={r.join()} className="border-t border-foreground/5">
               {r.map((c, i) => (
-                <td key={i} className={`px-3 py-2 ${i ? "text-right font-semibold tabular-nums" : ""}`}>
+                <td key={i} className={`px-2 py-2 sm:px-3 ${i ? "text-right font-semibold tabular-nums" : ""}`}>
                   {c}
                 </td>
               ))}

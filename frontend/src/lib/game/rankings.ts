@@ -6,6 +6,10 @@ export const RANKED_AFTER = 3;
 
 export const adjusted = (goals: number, halfLength: number) => (goals * 4) / halfLength;
 
+/** Goal Points for one side: win 3, draw 1, loss 0, plus 1 per adjusted goal, plus 1 for winning a shootout after a draw. */
+export const goalPointsFor = (result: number, adjustedGoals: number, wonShootout: boolean) =>
+  (result === 1 ? 3 : result === 0.5 ? 1 + (wonShootout ? 1 : 0) : 0) + adjustedGoals;
+
 const marginFactor = (diff: number) => (diff >= 3 ? 1.5 : diff >= 2 ? 1.25 : 1);
 
 export const resultOf = (m: Match): 1 | 0.5 | 0 => (m.goalsA > m.goalsB ? 1 : m.goalsA < m.goalsB ? 0 : 0.5);
@@ -71,7 +75,7 @@ export function replay(playerIds: string[], matches: Match[], size: Size, sessio
     before.set(match.id, [ratingA, ratingB]);
     const tonight = sessionId !== null && match.sessionId === sessionId;
 
-    const apply = (side: Row[], result: number, delta: number, gf: number, ga: number, adjF: number, adjG: number) => {
+    const apply = (side: Row[], result: number, delta: number, gf: number, ga: number, adjF: number, adjG: number, pens: boolean) => {
       for (const r of side) {
         r.rating += delta;
         if (tonight) r.tonight += delta;
@@ -79,7 +83,7 @@ export function replay(playerIds: string[], matches: Match[], size: Size, sessio
         if (result === 1) r.won += 1;
         else if (result === 0) r.lost += 1;
         else r.drawn += 1;
-        r.goalPoints += (result === 1 ? 3 : result === 0.5 ? 1 : 0) + adjF;
+        r.goalPoints += goalPointsFor(result, adjF, pens);
         r.goalsFor += gf;
         r.goalsAgainst += ga;
         r.adjustedFor += adjF;
@@ -87,8 +91,10 @@ export function replay(playerIds: string[], matches: Match[], size: Size, sessio
         r.adjustedDiff += adjF - adjG;
       }
     };
-    apply(a, score, change, match.goalsA, match.goalsB, adjA, adjB);
-    apply(b, 1 - score, -change, match.goalsB, match.goalsA, adjB, adjA);
+    // A shootout only counts after a draw, and only for Goal Points (owner, 22 December 2026). Ratings treat it as a draw.
+    const pens = score === 0.5 ? match.penaltyWinner : null;
+    apply(a, score, change, match.goalsA, match.goalsB, adjA, adjB, pens === "a");
+    apply(b, 1 - score, -change, match.goalsB, match.goalsA, adjB, adjA, pens === "b");
   }
   return { rows, changes, before };
 }

@@ -79,13 +79,13 @@ export function NeedsSettling() {
             {m.disputeNote && `: “${m.disputeNote}”`}
           </p>
           <div className="grid grid-cols-3 gap-2">
-            <button className="btn px-2 text-sm" disabled={busy} onClick={() => run(() => db().settleDispute(m.id, "keep"))}>
+            <button className="btn px-2 text-sm leading-tight" disabled={busy} onClick={() => run(() => db().settleDispute(m.id, "keep"))}>
               Keep {score(m)}
             </button>
-            <button className="btn px-2 text-sm" disabled={busy} onClick={() => run(() => db().settleDispute(m.id, "disputed"))}>
+            <button className="btn px-2 text-sm leading-tight" disabled={busy} onClick={() => run(() => db().settleDispute(m.id, "disputed"))}>
               Use {m.disputeGoalsA}-{m.disputeGoalsB}
             </button>
-            <button className="btn px-2 text-sm" disabled={busy} onClick={() => setOther(m)}>
+            <button className="btn px-2 text-sm leading-tight" disabled={busy} onClick={() => setOther(m)}>
               Other
             </button>
           </div>

@@ -298,8 +298,8 @@ function GlobalTable({ rows, me }: { rows: GlobalRow[]; me: string }) {
   return (
     <section className="flex flex-col gap-2">
       <div className="flex items-center justify-between gap-2">
-        <h2 className="label">Global table</h2>
-        <select className="field min-h-9 w-auto py-1 text-sm" value={country} onChange={(e) => setCountry(e.target.value)} aria-label="Country">
+        <h2 className="label shrink-0">Global table</h2>
+        <select className="field min-h-9 w-auto max-w-[60%] py-1 text-sm" value={country} onChange={(e) => setCountry(e.target.value)} aria-label="Country">
           <option value="">Everywhere</option>
           {present.map((c) => (
             <option key={c.code} value={c.code}>
@@ -312,27 +312,33 @@ function GlobalTable({ rows, me }: { rows: GlobalRow[]; me: string }) {
         <Empty title="No public players yet" />
       ) : (
         <ol className="flex flex-col gap-1">
-          <li className="flex items-center gap-3 px-4 text-[11px] font-bold tracking-wide text-muted uppercase" aria-hidden>
+          <li className="flex items-center gap-2 px-3 text-[11px] font-bold tracking-wide text-muted uppercase sm:gap-3 sm:px-4" aria-hidden>
             <span className="w-6">#</span>
             <span className="flex-1">Player</span>
             <span className="w-6" />
-            <span title="Wins - draws - losses">W-D-L</span>
+            <span className="hidden sm:inline" title="Wins - draws - losses">W-D-L</span>
             <span className="w-8 text-right" title="Points">Pts</span>
             <span className="w-12 text-right">Rating</span>
-            <span className="w-3.5" />
+            <span className="hidden w-3.5 sm:inline" />
           </li>
           {shown.map((r, i) => (
             <li key={r.id}>
-              <Link href={`/u/${r.username}`} className={`flex min-h-11 items-center gap-3 rounded-2xl px-4 text-sm ${r.username === me ? "bg-foreground/10" : "bg-surface"}`}>
+              <Link href={`/u/${r.username}`} className={`flex min-h-11 items-center gap-2 rounded-2xl px-3 py-1.5 text-sm sm:gap-3 sm:px-4 ${r.username === me ? "bg-foreground/10" : "bg-surface"}`}>
                 <span className={`w-6 font-black tabular-nums ${i === 0 && !r.provisional ? "text-gold" : "text-muted"}`}>{r.provisional ? "–" : i + 1}</span>
-                <span className="flex-1 truncate font-semibold">@{r.username}</span>
-                <span className="w-6 text-xl leading-none" role="img" aria-label={countryName(r.country)} title={countryName(r.country)}>{countryFlag(r.country)}</span>
-                <span className="tabular-nums text-muted">
+                {/* Phones: W-D-L sits under the name, so the name keeps its room. */}
+                <span className="flex min-w-0 flex-1 flex-col">
+                  <span className="truncate font-semibold">@{r.username}</span>
+                  <span className="text-xs text-muted tabular-nums sm:hidden">
+                    {r.won}-{r.drawn}-{r.lost}
+                  </span>
+                </span>
+                <span className="w-6 shrink-0 text-xl leading-none" role="img" aria-label={countryName(r.country)} title={countryName(r.country)}>{countryFlag(r.country)}</span>
+                <span className="hidden tabular-nums text-muted sm:inline">
                   {r.won}-{r.drawn}-{r.lost}
                 </span>
                 <span className="w-8 text-right font-semibold tabular-nums">{r.points}</span>
                 <span className="w-12 text-right font-bold tabular-nums">{r.rating}</span>
-                <Icon name="arrow" size={14} className="text-muted" />
+                <Icon name="arrow" size={14} className="hidden shrink-0 text-muted sm:block" />
               </Link>
             </li>
           ))}

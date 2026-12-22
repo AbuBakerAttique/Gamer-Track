@@ -166,7 +166,7 @@ function MatchForm({ draft, onDone }: { draft: MatchDraft; onDone: () => void })
 
       {level && (
         <div className="flex flex-col gap-2">
-          <span className="label">Level at full time. Penalties? (does not change ratings)</span>
+          <span className="label">Level at full time. Penalties? (winner gets 1 extra point)</span>
           <Segmented<Side | "none">
             label="Penalty winner"
             value={penalty ?? "none"}

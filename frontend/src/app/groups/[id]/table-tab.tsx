@@ -77,13 +77,13 @@ export function TableTab() {
           <table className="w-full text-sm">
             <thead>
               <tr className="text-left text-xs text-muted">
-                <th className="py-3 pl-4 pr-1 font-semibold">#</th>
+                <th className="py-3 pl-3 pr-1 font-semibold sm:pl-4">#</th>
                 <th className="px-1 font-semibold">Player</th>
-                <th className="px-1 text-right font-semibold">P</th>
-                <th className="px-1 text-right font-semibold whitespace-nowrap">W-D-L</th>
+                <th className="hidden px-1 text-right font-semibold sm:table-cell" title="Played">P</th>
+                <th className="px-1 text-right font-semibold whitespace-nowrap" title="Wins - draws - losses">W-D-L</th>
                 <th className="px-1 text-right font-semibold">GD</th>
-                <th className="px-1 pr-4 text-right font-semibold">{metric === "rating" ? "Rating" : "Pts"}</th>
-                {showTonight && <th className="pr-4 text-right font-semibold">Tonight</th>}
+                <th className="px-1 pr-3 text-right font-semibold sm:pr-4">{metric === "rating" ? "Rating" : "Pts"}</th>
+                {showTonight && <th className="pr-3 text-right font-semibold sm:pr-4">Tonight</th>}
               </tr>
             </thead>
             <tbody ref={flip}>
@@ -134,7 +134,7 @@ function TableRow({ row, rank, metric, size, tonight, current }: { row: Row; ran
   const me = row.playerId === view.me;
   return (
     <tr data-flip={row.playerId} className={`border-t border-foreground/5 ${me ? "bg-foreground/5" : ""} ${rank === null ? "text-muted" : ""}`}>
-      <td className={`py-3 pl-4 pr-1 font-black tabular-nums ${rank === 1 ? "text-gold" : "text-muted"}`}>{rank ?? "–"}</td>
+      <td className={`py-3 pl-3 pr-1 font-black sm:pl-4 tabular-nums ${rank === 1 ? "text-gold" : "text-muted"}`}>{rank ?? "–"}</td>
       <td className="px-1">
         <Link href={`/groups/${view.id}/players/${row.playerId}`} className="flex flex-wrap items-center gap-1">
           <span className="font-semibold">{name(row.playerId)}</span>
@@ -142,15 +142,15 @@ function TableRow({ row, rank, metric, size, tonight, current }: { row: Row; ran
           {current && <StreakChip playerId={row.playerId} size={size} />}
         </Link>
       </td>
-      <td className="px-1 text-right tabular-nums">{row.played}</td>
+      <td className="hidden px-1 text-right tabular-nums sm:table-cell">{row.played}</td>
       <td className="px-1 text-right tabular-nums whitespace-nowrap">
         {row.won}-{row.drawn}-{row.lost}
       </td>
       <td className="px-1 text-right tabular-nums">{signed(Math.round(row.adjustedDiff * 10) / 10)}</td>
-      <td className="px-1 pr-4 text-right font-bold">
+      <td className="px-1 pr-3 text-right font-bold sm:pr-4">
         <CountUp value={Math.round(metric === "rating" ? row.rating : row.goalPoints)} />
       </td>
-      {tonight && <td className={`pr-4 text-right tabular-nums ${row.tonight > 0 ? "text-gain" : row.tonight < 0 ? "text-danger" : "text-muted"}`}>{signed(Math.round(row.tonight))}</td>}
+      {tonight && <td className={`pr-3 text-right sm:pr-4 tabular-nums ${row.tonight > 0 ? "text-gain" : row.tonight < 0 ? "text-danger" : "text-muted"}`}>{signed(Math.round(row.tonight))}</td>}
     </tr>
   );
 }

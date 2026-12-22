@@ -50,7 +50,7 @@ function Landing({ publicGroups }: { publicGroups?: React.ReactNode }) {
             <Image src="/icon.svg" alt="" width={28} height={28} />
             {APP_NAME}
           </div>
-          <h1 className="display text-[56px]">
+          <h1 className="display text-[clamp(2.75rem,14vw,3.5rem)]">
             Bragging <span className="italic">rights,</span>
             <br />
             <span className="glow text-accent">settled.</span>
@@ -99,21 +99,21 @@ function MyGroups({ userId, publicGroups }: { userId: string; publicGroups?: Rea
 
   return (
     <Screen wide>
-      <header className="flex items-center gap-2 pt-2">
-        <h1 className="display flex-1 text-4xl">My groups</h1>
-        <Link href="/friends" className="btn-quiet relative" aria-label={waiting ? `Friends: ${waiting} new requests` : "Friends"}>
+      <header className="flex items-center gap-1 pt-2 sm:gap-2">
+        <h1 className="display min-w-0 flex-1 text-[clamp(1.625rem,8vw,2.25rem)]">My groups</h1>
+        <Link href="/friends" className="btn-quiet relative shrink-0" aria-label={waiting ? `Friends: ${waiting} new requests` : "Friends"}>
           <Icon name="bell" />
           {waiting > 0 && (
             <span className="absolute top-1 right-1 inline-grid min-w-5 place-items-center rounded-full bg-accent px-1 text-[11px] font-bold text-white">{waiting}</span>
           )}
         </Link>
         {profile && (
-          <Link href="/global" className="flex min-h-11 items-center gap-2 rounded-full bg-surface py-1 pr-4 pl-1 shadow-sm" title="My profile">
+          <Link href="/global" className="flex min-h-11 shrink-0 items-center gap-2 rounded-full bg-surface p-1 shadow-sm min-[400px]:pr-4" title="My profile" aria-label={`My profile: @${profile.username}`}>
             <span className="grid size-9 place-items-center rounded-full bg-accent font-black text-white uppercase">{profile.username[0]}</span>
-            <span className="max-w-32 truncate text-sm font-bold">@{profile.username}</span>
+            <span className="hidden max-w-32 truncate text-sm font-bold min-[400px]:inline">@{profile.username}</span>
           </Link>
         )}
-        <button className="btn-quiet" onClick={() => signOut()} aria-label="Sign out">
+        <button className="btn-quiet shrink-0" onClick={() => signOut()} aria-label="Sign out">
           <Icon name="signout" />
         </button>
       </header>

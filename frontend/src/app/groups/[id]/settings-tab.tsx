@@ -105,8 +105,8 @@ function JoinRequests() {
     <section className="card flex flex-col gap-3 p-5">
       <h2 className="text-lg font-bold">Waiting to join</h2>
       {view.joinRequests.map((r) => (
-        <div key={r.id} className="flex items-center gap-2">
-          <span className="flex-1">
+        <div key={r.id} className="flex flex-wrap items-center gap-2">
+          <span className="min-w-0 flex-1 basis-40">
             <span className="font-semibold">@{r.username}</span>
             {r.claimName && <span className="text-sm text-muted"> as {r.claimName}</span>}
           </span>

@@ -17,11 +17,11 @@ export async function PublicGlobalTable() {
         <ol className="card flex flex-col gap-1 !p-2" aria-label="No players yet">
           <Columns />
           {[1, 2, 3, 4, 5].map((n) => (
-            <li key={n} className="flex min-h-11 items-center gap-3 rounded-2xl px-3 text-sm text-muted">
+            <li key={n} className="flex min-h-11 items-center gap-2 rounded-2xl px-2 text-sm text-muted sm:gap-3 sm:px-3">
               <span className={`w-6 font-black tabular-nums ${n === 1 ? "text-gold" : ""}`}>{n}</span>
-              <span className="size-5 rounded-full bg-raised" aria-hidden />
+              <span className="size-5 shrink-0 rounded-full bg-raised" aria-hidden />
               <span className="flex-1 truncate font-semibold">{n === 1 ? "This could be you" : "Empty place"}</span>
-              <span className="tabular-nums">0-0-0</span>
+              <span className="hidden tabular-nums sm:inline">0-0-0</span>
               <span className="w-8 text-right tabular-nums">0</span>
               <span className="w-12 text-right font-bold tabular-nums">–</span>
             </li>
@@ -39,17 +39,23 @@ export async function PublicGlobalTable() {
       <ol className="card flex flex-col gap-1 !p-2">
         <Columns />
         {rows.map((r, i) => (
-          <li key={r.id} className="flex min-h-11 items-center gap-3 rounded-2xl px-3 text-sm">
+          <li key={r.id} className="flex min-h-11 items-center gap-2 rounded-2xl px-2 py-1.5 text-sm sm:gap-3 sm:px-3">
             <span className={`w-6 font-black tabular-nums ${i === 0 && !r.provisional ? "text-gold" : "text-muted"}`}>{r.provisional ? "–" : i + 1}</span>
             {r.country ? (
-              <span className="text-xl leading-none" role="img" aria-label={countryName(r.country)} title={countryName(r.country)}>
+              <span className="w-5 shrink-0 text-xl leading-none" role="img" aria-label={countryName(r.country)} title={countryName(r.country)}>
                 {countryFlag(r.country)}
               </span>
             ) : (
-              <span className="w-5" aria-hidden />
+              <span className="w-5 shrink-0" aria-hidden />
             )}
-            <span className="flex-1 truncate font-semibold">@{r.username}</span>
-            <span className="tabular-nums text-muted">
+            {/* Phones: W-D-L sits under the name, so the name keeps its room. */}
+            <span className="flex min-w-0 flex-1 flex-col">
+              <span className="truncate font-semibold">@{r.username}</span>
+              <span className="text-xs text-muted tabular-nums sm:hidden">
+                {r.won}-{r.drawn}-{r.lost}
+              </span>
+            </span>
+            <span className="hidden tabular-nums text-muted sm:inline">
               {r.won}-{r.drawn}-{r.lost}
             </span>
             <span className="w-8 text-right font-semibold tabular-nums">{r.points}</span>
@@ -57,11 +63,11 @@ export async function PublicGlobalTable() {
           </li>
         ))}
         {Array.from({ length: Math.max(0, 5 - rows.length) }, (_, i) => (
-          <li key={`empty-${i}`} className="flex min-h-11 items-center gap-3 rounded-2xl px-3 text-sm text-muted">
+          <li key={`empty-${i}`} className="flex min-h-11 items-center gap-2 rounded-2xl px-2 text-sm text-muted sm:gap-3 sm:px-3">
             <span className="w-6 font-black">–</span>
-            <span className="size-5 rounded-full bg-raised" aria-hidden />
+            <span className="size-5 shrink-0 rounded-full bg-raised" aria-hidden />
             <span className="flex-1 truncate font-semibold">Empty place</span>
-            <span className="tabular-nums">0-0-0</span>
+            <span className="hidden tabular-nums sm:inline">0-0-0</span>
             <span className="w-8 text-right tabular-nums">0</span>
             <span className="w-12 text-right font-bold">–</span>
           </li>
@@ -84,11 +90,11 @@ export async function PublicGlobalTable() {
 /** Column names, so "0-0-0" reads as wins, draws and losses. A list item, so it can sit inside the list. */
 function Columns() {
   return (
-    <li className="flex items-center gap-3 px-3 pt-1 text-[11px] font-bold tracking-wide text-muted uppercase" aria-hidden>
+    <li className="flex items-center gap-2 px-2 pt-1 text-[11px] sm:gap-3 sm:px-3 font-bold tracking-wide text-muted uppercase" aria-hidden>
       <span className="w-6">#</span>
       <span className="w-5" />
       <span className="flex-1">Player</span>
-      <span title="Wins - draws - losses">W-D-L</span>
+      <span className="hidden sm:inline" title="Wins - draws - losses">W-D-L</span>
       <span className="w-8 text-right" title="Points">Pts</span>
       <span className="w-12 text-right">Rating</span>
     </li>

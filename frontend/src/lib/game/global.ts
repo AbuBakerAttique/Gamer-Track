@@ -3,10 +3,20 @@
 // account holders (the database supplies both, see gn_global_results). Only the first 3
 // confirmed results between the same two players in a calendar month count (owner's
 // answer, 21 December 2026). A rating is provisional for its first 10 counted matches.
-import { adjusted } from "./rankings";
+import { adjusted, goalPointsFor } from "./rankings";
 
 export type GlobalPlayer = { id: string; username: string; country: string };
-export type GlobalMatch = { id: string; a: string; b: string; goalsA: number; goalsB: number; halfLength: number; confirmedAt: string };
+export type GlobalMatch = {
+  id: string;
+  a: string;
+  b: string;
+  goalsA: number;
+  goalsB: number;
+  halfLength: number;
+  confirmedAt: string;
+  /** Group games only: who won a shootout after a draw. */
+  penalty?: "a" | "b" | null;
+};
 export type GlobalData = { players: GlobalPlayer[]; matches: GlobalMatch[] };
 
 export type MyGlobal = { publicProfile: boolean; country: string; psnId: string; adult: boolean };
@@ -41,7 +51,7 @@ export type GlobalRow = {
   won: number;
   drawn: number;
   lost: number;
-  /** Goal points, as in a group's Goal Points table: win 3, draw 1, plus 1 per adjusted goal. Rounded. */
+  /** Goal points, as in a group's Goal Points table: win 3, draw 1 (2 with a shootout win), plus 1 per adjusted goal. Rounded. */
   points: number;
   provisional: boolean;
 };
@@ -76,9 +86,10 @@ export function globalTable(data: GlobalData): GlobalRow[] {
     const change = K * factor * (score - expected);
     a.rating += change;
     b.rating -= change;
-    for (const [r, s, goals] of [[a, score, m.goalsA], [b, 1 - score, m.goalsB]] as const) {
+    const pens = score === 0.5 ? (m.penalty ?? null) : null;
+    for (const [r, s, goals, side] of [[a, score, m.goalsA, "a"], [b, 1 - score, m.goalsB, "b"]] as const) {
       r.played += 1;
-      r.points += (s === 1 ? 3 : s === 0.5 ? 1 : 0) + adjusted(goals, m.halfLength);
+      r.points += goalPointsFor(s, adjusted(goals, m.halfLength), pens === side);
       if (s === 1) r.won += 1;
       else if (s === 0) r.lost += 1;
       else r.drawn += 1;

@@ -54,25 +54,25 @@ export function PublicTables({ tables, names, seasonLabel }: { tables: Record<Pe
             <table className="w-full text-sm">
               <thead>
                 <tr className="text-left text-xs text-muted">
-                  <th className="py-3 pl-4 pr-1 font-semibold">#</th>
+                  <th className="py-3 pl-3 pr-1 font-semibold sm:pl-4">#</th>
                   <th className="px-1 font-semibold">Player</th>
-                  <th className="px-1 text-right font-semibold">P</th>
-                  <th className="px-1 text-right font-semibold whitespace-nowrap">W-D-L</th>
+                  <th className="hidden px-1 text-right font-semibold sm:table-cell" title="Played">P</th>
+                  <th className="px-1 text-right font-semibold whitespace-nowrap" title="Wins - draws - losses">W-D-L</th>
                   <th className="px-1 text-right font-semibold">GD</th>
-                  <th className="px-1 pr-4 text-right font-semibold">{metric === "rating" ? "Rating" : "Pts"}</th>
+                  <th className="px-1 pr-3 text-right font-semibold sm:pr-4">{metric === "rating" ? "Rating" : "Pts"}</th>
                 </tr>
               </thead>
               <tbody>
                 {ranked.map((r, i) => (
                   <tr key={r.playerId} className="border-t border-foreground/5">
-                    <td className={`py-3 pl-4 pr-1 font-black tabular-nums ${i === 0 ? "text-gold" : "text-muted"}`}>{i + 1}</td>
+                    <td className={`py-3 pl-3 pr-1 font-black sm:pl-4 tabular-nums ${i === 0 ? "text-gold" : "text-muted"}`}>{i + 1}</td>
                     <td className="px-1 font-semibold">{names[r.playerId] ?? "Someone"}</td>
-                    <td className="px-1 text-right tabular-nums">{r.played}</td>
+                    <td className="hidden px-1 text-right tabular-nums sm:table-cell">{r.played}</td>
                     <td className="px-1 text-right tabular-nums whitespace-nowrap">
                       {r.won}-{r.drawn}-{r.lost}
                     </td>
                     <td className="px-1 text-right tabular-nums">{signed(Math.round(r.adjustedDiff * 10) / 10)}</td>
-                    <td className="px-1 pr-4 text-right font-bold tabular-nums">{Math.round(metric === "rating" ? r.rating : r.goalPoints)}</td>
+                    <td className="px-1 pr-3 text-right font-bold tabular-nums sm:pr-4">{Math.round(metric === "rating" ? r.rating : r.goalPoints)}</td>
                   </tr>
                 ))}
               </tbody>
