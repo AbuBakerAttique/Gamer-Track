@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
+import { FRIENDS_CHANGED } from "@/components/friend-alerts";
 import { ScanQr } from "@/components/scan-qr";
 import { SignInButtons } from "@/components/sign-in";
 import { Empty, ErrorNote, Icon, Screen, Spinner } from "@/components/ui";
@@ -69,6 +70,7 @@ function MyGroups({ userId, publicGroups }: { userId: string; publicGroups?: Rea
   const [groups, setGroups] = useState<GroupSummary[] | null>(null);
   const [error, setError] = useState("");
   const [attempt, setAttempt] = useState(0);
+  const waiting = useFriendRequestCount();
 
   useEffect(() => {
     let live = true;
@@ -97,20 +99,24 @@ function MyGroups({ userId, publicGroups }: { userId: string; publicGroups?: Rea
 
   return (
     <Screen wide>
-      <header className="flex items-center gap-3 pt-2">
+      <header className="flex items-center gap-2 pt-2">
         <h1 className="display flex-1 text-4xl">My groups</h1>
+        <Link href="/friends" className="btn-quiet relative" aria-label={waiting ? `Friends: ${waiting} new requests` : "Friends"}>
+          <Icon name="bell" />
+          {waiting > 0 && (
+            <span className="absolute top-1 right-1 inline-grid min-w-5 place-items-center rounded-full bg-accent px-1 text-[11px] font-bold text-white">{waiting}</span>
+          )}
+        </Link>
+        {profile && (
+          <Link href="/global" className="flex min-h-11 items-center gap-2 rounded-full bg-surface py-1 pr-4 pl-1 shadow-sm" title="My profile">
+            <span className="grid size-9 place-items-center rounded-full bg-accent font-black text-white uppercase">{profile.username[0]}</span>
+            <span className="max-w-32 truncate text-sm font-bold">@{profile.username}</span>
+          </Link>
+        )}
         <button className="btn-quiet" onClick={() => signOut()} aria-label="Sign out">
           <Icon name="signout" />
         </button>
       </header>
-      <p className="-mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted">
-        Signed in as @{profile?.username}
-        {profile && (
-          <Link href="/global" className="font-semibold text-accent underline">
-            My profile
-          </Link>
-        )}
-      </p>
 
       {error && <ErrorNote message={error} onRetry={() => setAttempt((n) => n + 1)} />}
       {!groups && !error && <Spinner />}
@@ -151,7 +157,7 @@ function MyGroups({ userId, publicGroups }: { userId: string; publicGroups?: Rea
           Create a group
         </Link>
         <ScanQr />
-        <FriendsButton />
+        <FriendsButton waiting={waiting} />
         <Link href="/global" className="btn">
           <Icon name="users" size={18} />
           Global: challenge any player
@@ -163,13 +169,23 @@ function MyGroups({ userId, publicGroups }: { userId: string; publicGroups?: Rea
 }
 
 /** Opens the friends page, with the number of requests waiting for an answer. */
-function FriendsButton() {
+/** Friend requests waiting for your answer. */
+function useFriendRequestCount() {
   const [waiting, setWaiting] = useState(0);
   useEffect(() => {
-    db()
-      .myFriends()
-      .then((list) => setWaiting(list.filter((f) => f.status === "received").length), () => {});
+    const load = () =>
+      db()
+        .myFriends()
+        .then((list) => setWaiting(list.filter((f) => f.status === "received").length), () => {});
+    load();
+    // The notification at the top answers requests and spots new ones: follow it.
+    window.addEventListener(FRIENDS_CHANGED, load);
+    return () => window.removeEventListener(FRIENDS_CHANGED, load);
   }, []);
+  return waiting;
+}
+
+function FriendsButton({ waiting }: { waiting: number }) {
   return (
     <Link href="/friends" className="btn">
       <Icon name="users" size={18} />
