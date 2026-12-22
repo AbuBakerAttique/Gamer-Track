@@ -22,6 +22,7 @@ export async function PublicGlobalTable() {
               <span className="size-5 rounded-full bg-raised" aria-hidden />
               <span className="flex-1 truncate font-semibold">{n === 1 ? "This could be you" : "Empty place"}</span>
               <span className="tabular-nums">0-0-0</span>
+              <span className="w-8 text-right tabular-nums">0</span>
               <span className="w-12 text-right font-bold tabular-nums">–</span>
             </li>
           ))}
@@ -51,6 +52,7 @@ export async function PublicGlobalTable() {
             <span className="tabular-nums text-muted">
               {r.won}-{r.drawn}-{r.lost}
             </span>
+            <span className="w-8 text-right font-semibold tabular-nums">{r.points}</span>
             <span className={`w-12 text-right font-bold tabular-nums ${r.played ? "" : "text-xs font-semibold text-muted"}`}>{r.played ? r.rating : "New"}</span>
           </li>
         ))}
@@ -60,12 +62,13 @@ export async function PublicGlobalTable() {
             <span className="size-5 rounded-full bg-raised" aria-hidden />
             <span className="flex-1 truncate font-semibold">Empty place</span>
             <span className="tabular-nums">0-0-0</span>
+            <span className="w-8 text-right tabular-nums">0</span>
             <span className="w-12 text-right font-bold">–</span>
           </li>
         ))}
       </ol>
       <p className="text-xs text-muted">
-        Players who turned on their public profile. W-D-L (wins, draws, losses) and rating come from confirmed 1v1 games, online challenges and group games against players with an account. A – in the # column means fewer than 10 matches so far; New means no games yet.{" "}
+        Players who turned on their public profile. W-D-L (wins, draws, losses), points (Pts: win 3, draw 1, plus 1 per goal) and rating come from confirmed 1v1 games, online challenges and group games against players with an account. A – in the # column means fewer than 10 matches so far; New means no games yet.{" "}
         <Link href="/global" className="font-semibold text-accent underline">
           Join the global table
         </Link>
@@ -82,6 +85,7 @@ function Columns() {
       <span className="w-5" />
       <span className="flex-1">Player</span>
       <span title="Wins - draws - losses">W-D-L</span>
+      <span className="w-8 text-right" title="Points">Pts</span>
       <span className="w-12 text-right">Rating</span>
     </li>
   );

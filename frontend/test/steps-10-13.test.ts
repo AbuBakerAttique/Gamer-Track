@@ -125,6 +125,19 @@ describe("global rating", () => {
       ["yb", 1000, 0, true],
     ]);
   });
+  test("points: win 3, draw 1, plus 1 per goal scaled to 4-minute halves", () => {
+    const players = [
+      { id: "x", username: "xa", country: "" },
+      { id: "y", username: "yb", country: "" },
+    ];
+    const rows = globalTable({
+      players,
+      matches: [gm("m1", "x", "y", 3, 1, "2026-12-01T10:00:00.000Z"), { ...gm("m2", "x", "y", 2, 2, "2026-12-02T10:00:00.000Z"), halfLength: 6 }],
+    });
+    const pts = Object.fromEntries(rows.map((r) => [r.username, r.points]));
+    // xa: win 3 + 3 goals, then draw 1 + 2 goals in 6-minute halves (1.33) = 8.33 -> 8. yb: 1 goal, then 1 + 1.33 = 3.33 -> 3.
+    assert.deepEqual(pts, { xa: 8, yb: 3 });
+  });
 });
 
 describe("photo entry", () => {

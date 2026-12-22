@@ -312,6 +312,7 @@ function GlobalTable({ rows, me }: { rows: GlobalRow[]; me: string }) {
             <span className="flex-1">Player</span>
             <span className="w-6" />
             <span title="Wins - draws - losses">W-D-L</span>
+            <span className="w-8 text-right" title="Points">Pts</span>
             <span className="w-12 text-right">Rating</span>
             <span className="w-3.5" />
           </li>
@@ -324,6 +325,7 @@ function GlobalTable({ rows, me }: { rows: GlobalRow[]; me: string }) {
                 <span className="tabular-nums text-muted">
                   {r.won}-{r.drawn}-{r.lost}
                 </span>
+                <span className="w-8 text-right font-semibold tabular-nums">{r.points}</span>
                 <span className="w-12 text-right font-bold tabular-nums">{r.rating}</span>
                 <Icon name="arrow" size={14} className="text-muted" />
               </Link>
@@ -332,7 +334,7 @@ function GlobalTable({ rows, me }: { rows: GlobalRow[]; me: string }) {
         </ol>
       )}
       <p className="text-xs text-muted">
-        W-D-L is wins, draws and losses. Ratings start at 1000. Marked – while provisional (fewer than {PROVISIONAL_UNTIL} counted matches). Only the first 3 results between the same two players each month count.
+        W-D-L is wins, draws and losses. Pts: win 3, draw 1, plus 1 per goal (goals scaled to 4-minute halves). Ratings start at 1000. Marked – while provisional (fewer than {PROVISIONAL_UNTIL} counted matches). Only the first 3 results between the same two players each month count.
       </p>
     </section>
   );

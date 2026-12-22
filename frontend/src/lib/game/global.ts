@@ -41,6 +41,8 @@ export type GlobalRow = {
   won: number;
   drawn: number;
   lost: number;
+  /** Goal points, as in a group's Goal Points table: win 3, draw 1, plus 1 per adjusted goal. Rounded. */
+  points: number;
   provisional: boolean;
 };
 
@@ -61,7 +63,7 @@ export function countedMatches(matches: GlobalMatch[]): GlobalMatch[] {
 export function globalTable(data: GlobalData): GlobalRow[] {
   const rows = new Map<string, Omit<GlobalRow, "username" | "country" | "provisional">>();
   const row = (id: string) => {
-    if (!rows.has(id)) rows.set(id, { id, rating: START, played: 0, won: 0, drawn: 0, lost: 0 });
+    if (!rows.has(id)) rows.set(id, { id, rating: START, played: 0, won: 0, drawn: 0, lost: 0, points: 0 });
     return rows.get(id)!;
   };
   for (const m of countedMatches(data.matches)) {
@@ -74,8 +76,9 @@ export function globalTable(data: GlobalData): GlobalRow[] {
     const change = K * factor * (score - expected);
     a.rating += change;
     b.rating -= change;
-    for (const [r, s] of [[a, score], [b, 1 - score]] as const) {
+    for (const [r, s, goals] of [[a, score, m.goalsA], [b, 1 - score, m.goalsB]] as const) {
       r.played += 1;
+      r.points += (s === 1 ? 3 : s === 0.5 ? 1 : 0) + adjusted(goals, m.halfLength);
       if (s === 1) r.won += 1;
       else if (s === 0) r.lost += 1;
       else r.drawn += 1;
@@ -83,8 +86,8 @@ export function globalTable(data: GlobalData): GlobalRow[] {
   }
   return data.players
     .map((p) => {
-      const r = rows.get(p.id) ?? { id: p.id, rating: START, played: 0, won: 0, drawn: 0, lost: 0 };
-      return { ...r, rating: Math.round(r.rating), username: p.username, country: p.country, provisional: r.played < PROVISIONAL_UNTIL };
+      const r = rows.get(p.id) ?? { id: p.id, rating: START, played: 0, won: 0, drawn: 0, lost: 0, points: 0 };
+      return { ...r, rating: Math.round(r.rating), points: Math.round(r.points), username: p.username, country: p.country, provisional: r.played < PROVISIONAL_UNTIL };
     })
     .sort((x, y) => Number(x.provisional) - Number(y.provisional) || y.rating - x.rating || y.played - x.played || x.username.localeCompare(y.username));
 }
