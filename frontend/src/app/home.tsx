@@ -42,7 +42,7 @@ function Landing({ publicGroups }: { publicGroups?: React.ReactNode }) {
       <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden>
         <div className="hero-bg" />
       </div>
-      <div className="relative mx-auto flex w-full max-w-md flex-1 flex-col justify-end gap-8 px-5 pt-16 pb-10">
+      <div className="relative mx-auto flex w-full max-w-md flex-1 flex-col justify-center gap-8 px-5 py-10">
         <div className="flex items-center gap-2 text-sm font-bold">
           <Image src="/icon.svg" alt="" width={28} height={28} />
           {APP_NAME}
