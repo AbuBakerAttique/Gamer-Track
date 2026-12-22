@@ -10,7 +10,28 @@ export async function PublicGlobalTable() {
   const rows = globalTable(await publicGlobal())
     .filter((r) => r.played > 0)
     .slice(0, 10);
-  if (!rows.length) return null;
+  if (!rows.length) {
+    // No public players yet: show the table's shape with empty places.
+    return (
+      <section className="flex flex-col gap-3">
+        <h2 className="label">Global top players</h2>
+        <ol className="card flex flex-col gap-1 !p-2" aria-label="No players yet">
+          {[1, 2, 3, 4, 5].map((n) => (
+            <li key={n} className="flex min-h-11 items-center gap-3 rounded-2xl px-3 text-sm text-muted">
+              <span className={`w-6 font-black tabular-nums ${n === 1 ? "text-gold" : ""}`}>{n}</span>
+              <span className="size-5 rounded-full bg-raised" aria-hidden />
+              <span className="flex-1 truncate font-semibold">{n === 1 ? "This could be you" : "Empty place"}</span>
+              <span className="tabular-nums">0-0-0</span>
+              <span className="w-12 text-right font-bold tabular-nums">–</span>
+            </li>
+          ))}
+        </ol>
+        <p className="text-xs text-muted">
+          No one here yet. Create an account, turn on your public profile on the Global page, and challenge a friend online. Confirmed results show up here, with your flag.
+        </p>
+      </section>
+    );
+  }
   return (
     <section className="flex flex-col gap-3">
       <h2 className="label">Global top players</h2>
