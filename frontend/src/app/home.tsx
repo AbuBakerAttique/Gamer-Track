@@ -63,7 +63,6 @@ function Landing({ publicGroups }: { publicGroups?: React.ReactNode }) {
           </li>
         </ul>
         <SignInButtons />
-        <p className="text-center text-xs text-muted">Football (EA FC) first. 1v1 and 2v2.</p>
         {publicGroups}
       </div>
     </main>
