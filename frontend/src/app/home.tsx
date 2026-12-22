@@ -118,57 +118,64 @@ function MyGroups({ userId, publicGroups }: { userId: string; publicGroups?: Rea
         </button>
       </header>
 
-      {error && <ErrorNote message={error} onRetry={() => setAttempt((n) => n + 1)} />}
-      {!groups && !error && <Spinner />}
-      {groups?.length === 0 && (
-        <Empty title="No groups yet">Create one for your game night, or open an invite link from a friend.</Empty>
-      )}
+      {/* Wide screens: your groups and buttons on the left, the global table and public groups on the right. */}
+      <div className="grid gap-6 lg:grid-cols-2 lg:items-start lg:gap-10">
+        <div className="flex flex-col gap-5">
+          {error && <ErrorNote message={error} onRetry={() => setAttempt((n) => n + 1)} />}
+          {!groups && !error && <Spinner />}
+          {groups?.length === 0 && (
+            <Empty title="No groups yet">Create one for your game night, or open an invite link from a friend.</Empty>
+          )}
 
-      <ul className="grid gap-3 md:grid-cols-2">
-        {groups?.map((g) => (
-          <li key={g.id}>
-            <Link href={`/groups/${g.id}`} className="card flex items-center gap-4 p-3 transition active:scale-[0.99]">
-              <Image src="/games/football.svg" alt="" width={72} height={54} className="rounded-[20px]" />
-              <span className="flex min-w-0 flex-1 flex-col gap-1">
-                <span className="flex items-center gap-2">
-                  <span className="truncate font-bold">{g.name}</span>
-                  {g.live && (
-                    <span className="tag tag-live self-start">
-                      <Icon name="live" size={12} />
-                      Live now
+          <ul className="grid gap-3 md:grid-cols-2 lg:grid-cols-1">
+            {groups?.map((g) => (
+              <li key={g.id}>
+                <Link href={`/groups/${g.id}`} className="card flex items-center gap-4 p-3 transition active:scale-[0.99]">
+                  <Image src="/games/football.svg" alt="" width={72} height={54} className="rounded-[20px]" />
+                  <span className="flex min-w-0 flex-1 flex-col gap-1">
+                    <span className="flex items-center gap-2">
+                      <span className="truncate font-bold">{g.name}</span>
+                      {g.live && (
+                        <span className="tag tag-live self-start">
+                          <Icon name="live" size={12} />
+                          Live now
+                        </span>
+                      )}
                     </span>
-                  )}
-                </span>
-                <span className="text-sm text-muted">
-                  {g.rank
-                    ? `You are ${ordinal(g.rank)} of ${g.rankedCount} · rating ${g.rating}`
-                    : `${g.players} players · play 3 matches to get ranked`}
-                </span>
-              </span>
-              <Icon name="arrow" className="text-muted" />
-            </Link>
-          </li>
-        ))}
-      </ul>
+                    <span className="text-sm text-muted">
+                      {g.rank
+                        ? `You are ${ordinal(g.rank)} of ${g.rankedCount} · rating ${g.rating}`
+                        : `${g.players} players · play 3 matches to get ranked`}
+                    </span>
+                  </span>
+                  <Icon name="arrow" className="text-muted" />
+                </Link>
+              </li>
+            ))}
+          </ul>
 
-      <div className="flex flex-col gap-3">
-        <Link href="/new" className="btn-primary">
-          <Icon name="plus" />
-          Create a group
-        </Link>
-        <ScanQr />
-        <FriendsButton waiting={waiting} />
-        <Link href="/global" className="btn">
-          <Icon name="users" size={18} />
-          Global: challenge any player
-        </Link>
+          <div className="flex flex-col gap-3">
+            <Link href="/new" className="btn-primary">
+              <Icon name="plus" />
+              Create a group
+            </Link>
+            <ScanQr />
+            <FriendsButton waiting={waiting} />
+            <Link href="/global" className="btn">
+              <Icon name="users" size={18} />
+              Global: challenge any player
+            </Link>
+            <Link href="/rules" className="btn-quiet self-center text-sm">
+              How points work
+            </Link>
+          </div>
+        </div>
+        <div className="flex flex-col gap-6 empty:hidden">{publicGroups}</div>
       </div>
-      {publicGroups}
     </Screen>
   );
 }
 
-/** Opens the friends page, with the number of requests waiting for an answer. */
 /** Friend requests waiting for your answer. */
 function useFriendRequestCount() {
   const [waiting, setWaiting] = useState(0);
@@ -185,6 +192,7 @@ function useFriendRequestCount() {
   return waiting;
 }
 
+/** Opens the friends page, with the number of requests waiting for an answer. */
 function FriendsButton({ waiting }: { waiting: number }) {
   return (
     <Link href="/friends" className="btn">

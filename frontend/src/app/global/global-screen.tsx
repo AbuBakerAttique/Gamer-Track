@@ -339,7 +339,10 @@ function GlobalTable({ rows, me }: { rows: GlobalRow[]; me: string }) {
         </ol>
       )}
       <p className="text-xs text-muted">
-        W-D-L is wins, draws and losses. Pts: win 3, draw 1, plus 1 per goal (goals scaled to 4-minute halves). Ratings start at 1000. Marked – while provisional (fewer than {PROVISIONAL_UNTIL} counted matches). Only the first 3 results between the same two players each month count.
+        W-D-L is wins, draws and losses. Pts: win 3, draw 1, plus 1 per goal (goals scaled to 4-minute halves). Ratings start at 1000. Marked – while provisional (fewer than {PROVISIONAL_UNTIL} counted matches). Only the first 3 results between the same two players each month count.{" "}
+        <Link href="/rules#global" className="font-semibold text-accent underline">
+          How points work
+        </Link>
       </p>
     </section>
   );

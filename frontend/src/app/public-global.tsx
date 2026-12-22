@@ -71,6 +71,10 @@ export async function PublicGlobalTable() {
         Players who turned on their public profile. W-D-L (wins, draws, losses), points (Pts: win 3, draw 1, plus 1 per goal) and rating come from confirmed 1v1 games, online challenges and group games against players with an account. A – in the # column means fewer than 10 matches so far; New means no games yet.{" "}
         <Link href="/global" className="font-semibold text-accent underline">
           Join the global table
+        </Link>{" "}
+        ·{" "}
+        <Link href="/rules" className="font-semibold text-accent underline">
+          How points work
         </Link>
       </p>
     </section>

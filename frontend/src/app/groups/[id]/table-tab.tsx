@@ -47,7 +47,12 @@ export function TableTab() {
           </button>
         ))}
       </div>
-      <p className="-mt-2 text-sm text-muted">{caption}</p>
+      <p className="-mt-2 flex flex-wrap gap-x-3 text-sm text-muted">
+        {caption}
+        <Link href="/rules" className="font-semibold text-accent underline">
+          How points work
+        </Link>
+      </p>
 
       {ranked.length === 0 && table.unranked.every((r) => r.played === 0) ? (
         <div className="card flex flex-col items-center gap-3 px-6 py-10 text-center">
