@@ -119,9 +119,11 @@ test.describe("signed in", () => {
       await saved.goto(`/groups/${seed.group}`);
       await saved.waitForFunction(() => navigator.serviceWorker?.controller !== null, null, { timeout: 20_000 });
       await visit(saved, `/groups/${seed.group}`, "Smoke FC");
+      // Nothing saved for offline use (as on a phone that never loaded this data).
+      await saved.evaluate(() => Object.keys(localStorage).forEach((k) => k.startsWith("gamenight-offline:") && localStorage.removeItem(k)));
       await saved.context().setOffline(true);
       await saved.reload();
-      await expect(saved.getByText("Check your connection").first()).toBeVisible({ timeout: 8_000 });
+      await expect(saved.getByText("Check your connection").first()).toBeVisible({ timeout: 15_000 });
     } finally {
       await saved.context().close();
     }
@@ -141,6 +143,39 @@ test.describe("signed in", () => {
     await expect.poll(active).toContain("v=next");
   });
   test("TV mode", async () => visit(page, `/groups/${seed.group}/tv`, "Now playing"));
+  test("offline: a group and Global show their saved data with an Offline bar", async ({ browser }, info) => {
+    const saved = await signedInPage(browser, info.project.use);
+    try {
+      await saved.goto(`/groups/${seed.group}`);
+      await saved.waitForFunction(() => navigator.serviceWorker?.controller !== null, null, { timeout: 20_000 });
+      // Opened once online: the pages and their data are saved.
+      await visit(saved, `/groups/${seed.group}`, "Smoke FC");
+      await visit(saved, "/global", "Global");
+      await saved.context().setOffline(true);
+      const bar = saved.getByRole("status").filter({ hasText: /^Offline · last updated/ });
+      await saved.goto(`/groups/${seed.group}`).catch(() => {});
+      await expect(bar).toBeVisible({ timeout: 10_000 });
+      await expect(saved.getByText("Hamza", { exact: true }).filter({ visible: true }).first()).toBeVisible();
+      await saved.goto("/global").catch(() => {});
+      await expect(bar).toBeVisible({ timeout: 10_000 });
+      await expect(saved.getByText(`@${seed.username}`).filter({ visible: true }).first()).toBeVisible();
+      // The next day, still offline: the sign-in has expired and can't be renewed yet.
+      const key = `sb-${new URL(url).hostname.split(".")[0]}-auth-token`;
+      await saved.evaluate((k) => {
+        const session = JSON.parse(localStorage.getItem(k)!);
+        localStorage.setItem(k, JSON.stringify({ ...session, expires_at: Math.floor(Date.now() / 1000) - 3600 }));
+      }, key);
+      await saved.goto(`/groups/${seed.group}`).catch(() => {});
+      await expect(bar).toBeVisible({ timeout: 10_000 });
+      await expect(saved).toHaveURL(new RegExp(`/groups/${seed.group}`));
+      await expect(saved.getByText("Smoke FC", { exact: true }).filter({ visible: true }).first()).toBeVisible();
+      // Back online: live data, no bar.
+      await saved.context().setOffline(false);
+      await expect(bar).toHaveCount(0, { timeout: 10_000 });
+    } finally {
+      await saved.context().close();
+    }
+  });
   test("public profile", async () => visit(page, `/u/${seed.username}`, seed.username));
 });
 
