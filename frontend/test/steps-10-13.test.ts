@@ -40,7 +40,6 @@ const group = (matches: Match[], players = ["a", "b", "c", "d"].map((id) => play
   joinRequests: [],
   games: [],
   cardResults: [],
-  tournaments: [],
 });
 
 describe("confirmation and disputes", () => {

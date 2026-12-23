@@ -36,7 +36,6 @@ const group = (matches: Match[]): GroupData => ({
   joinRequests: [],
   games: [],
   cardResults: [],
-  tournaments: [],
 });
 
 const NOW = "2026-12-10T20:00:00.000Z";

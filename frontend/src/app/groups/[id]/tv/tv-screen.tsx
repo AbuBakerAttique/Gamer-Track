@@ -5,7 +5,6 @@ import { useEffect, useState } from "react";
 import { SignedIn } from "@/components/signed-in";
 import { Icon, signed } from "@/components/ui";
 import { monthName, plural } from "@/lib/format";
-import { bracket, justWon, openTournament, roundName, type Tournament } from "@/lib/game/tournament";
 import { freshResult, tvBoard } from "@/lib/game/tv";
 import type { MatchView } from "@/lib/game/types";
 import { useGroupContext } from "../context";
@@ -28,12 +27,8 @@ export default function TvScreen() {
  * table, in type big enough to read from the sofa. Updates live, like the rest of the group.
  */
 function Tv() {
-  const { view, data, name } = useGroupContext();
+  const { view, name } = useGroupContext();
   const board = tvBoard(view);
-  // A tournament takes over the big panel and the right-hand column while it is on.
-  const tournament = openTournament(data.tournaments);
-  const knockout = tournament ? bracket(tournament, data.matches) : null;
-  const champion = tournament ? null : justWon(data.tournaments, new Date().toISOString());
   const team = (ids: string[]) => ids.map(name).join(" + ");
   const flash = useFullTime(view.matches[0]);
   useWakeLock();
@@ -54,24 +49,7 @@ function Tv() {
         <main className="grid flex-1 gap-[3vh] lg:min-h-0 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
           <div className="flex flex-col gap-[3vh] lg:min-h-0">
             <section className="flex flex-1 flex-col justify-center rounded-[4vh] border border-white/10 bg-white/[0.04] p-6 lg:min-h-0 lg:p-[4vh]">
-              {tournament && knockout?.next ? (
-                <div key={`${knockout.next.round}:${knockout.next.pos}`} className="animate-slide-in flex flex-col gap-[2vh]">
-                  <span className="label text-[clamp(0.8rem,1.8vh,1.25rem)] text-orange-400">
-                    🏆 {tournament.name} · {roundName(knockout.next.round, knockout.rounds.length)}
-                  </span>
-                  <p className="display text-[clamp(2.25rem,min(9vh,10vw),8rem)]">
-                    {name(knockout.next.a!)} <span className="text-white/40 italic">v</span> <span className="glow">{name(knockout.next.b!)}</span>
-                  </p>
-                  <p className="text-[clamp(1rem,2.4vh,1.75rem)] text-white/60">{tournament.halfLength} minute halves · a draw goes to penalties</p>
-                </div>
-              ) : champion && board.state !== "playing" ? (
-                <div className="animate-slide-in flex flex-col gap-[2vh]">
-                  <span className="label text-[clamp(0.8rem,1.8vh,1.25rem)] text-amber-400">Champion · {champion.name}</span>
-                  <p className="display text-[clamp(2.5rem,min(11vh,12vw),9rem)]">
-                    🏆 <span className="glow">{name(bracket(champion, data.matches).champion!)}</span>
-                  </p>
-                </div>
-              ) : board.state === "playing" && board.nowPlaying ? (
+              {board.state === "playing" && board.nowPlaying ? (
                 <div key={[...board.nowPlaying.sideA, ...board.nowPlaying.sideB].join()} className="animate-slide-in flex flex-col gap-[2vh]">
                   <span className="label text-[clamp(0.8rem,1.8vh,1.25rem)] text-white/50">Now playing</span>
                   <p className="display text-[clamp(2.25rem,min(9vh,10vw),8rem)]">
@@ -99,7 +77,7 @@ function Tv() {
               )}
             </section>
 
-            {!tournament && board.queue.length > 0 && (
+            {board.queue.length > 0 && (
               <section className="flex flex-col gap-[1.5vh]">
                 <h2 className="label text-[clamp(0.8rem,1.8vh,1.25rem)] text-white/50">Next up</h2>
                 <ol className="flex flex-wrap gap-[1.2vh]">
@@ -134,9 +112,6 @@ function Tv() {
             )}
           </div>
 
-          {tournament ? (
-            <TvBracket t={tournament} />
-          ) : (
           <section className="hidden min-h-0 flex-col gap-[1.5vh] lg:flex">
             <h2 className="label text-[clamp(0.8rem,1.8vh,1.25rem)] text-white/50">
               {monthName(view.season)} table · {board.size === 1 ? "1v1" : "2v2"}
@@ -162,46 +137,11 @@ function Tv() {
             </ol>
             <p className="text-[clamp(0.8rem,1.7vh,1.2rem)] text-white/40">– fewer than 3 matches. Ratings start at 1000 each month.</p>
           </section>
-          )}
         </main>
       </div>
 
       {flash && <FullTime match={flash} team={team} />}
     </div>
-  );
-}
-
-/** The knockout, round by round, in the right-hand column. */
-function TvBracket({ t }: { t: Tournament }) {
-  const { data, name } = useGroupContext();
-  const b = bracket(t, data.matches);
-  // Rounds still being played and the ones after; finished early rounds make room on a big bracket.
-  const from = Math.max(0, b.rounds.findIndex((row) => row.some((m) => !m.bye && !m.match)));
-  return (
-    <section className="hidden min-h-0 flex-col gap-[1.5vh] overflow-hidden lg:flex">
-      <h2 className="label text-[clamp(0.8rem,1.8vh,1.25rem)] text-white/50">🏆 {t.name}</h2>
-      <div className="flex min-h-0 flex-col gap-[2vh] overflow-hidden">
-        {b.rounds.slice(from).map((row, i) => (
-          <div key={from + i} className="flex flex-col gap-[0.8vh]">
-            <h3 className="text-[clamp(0.8rem,1.8vh,1.25rem)] font-bold text-white/60">{roundName(from + i, b.rounds.length)}</h3>
-            <ul className="grid gap-[0.8vh]">
-              {row
-                .filter((m) => !m.bye)
-                .map((m) => (
-                  <li
-                    key={m.pos}
-                    className={`flex items-center gap-[1.5vh] rounded-[1.6vh] px-[2vh] py-[1vh] text-[clamp(0.9rem,2.2vh,1.6rem)] ${b.next === m ? "bg-orange-500/20 ring-1 ring-orange-400/60" : "bg-white/[0.05]"}`}
-                  >
-                    <span className={`min-w-0 flex-1 truncate ${m.winner && m.winner !== m.a ? "text-white/40" : "font-semibold"}`}>{m.a ? name(m.a) : "…"}</span>
-                    <b className="shrink-0 tabular-nums">{m.match ? `${m.match.goalsA}–${m.match.goalsB}${m.match.penaltyWinner ? " p" : ""}` : "v"}</b>
-                    <span className={`min-w-0 flex-1 truncate text-right ${m.winner && m.winner !== m.b ? "text-white/40" : "font-semibold"}`}>{m.b ? name(m.b) : "…"}</span>
-                  </li>
-                ))}
-            </ul>
-          </div>
-        ))}
-      </div>
-    </section>
   );
 }
 

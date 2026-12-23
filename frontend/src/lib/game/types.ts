@@ -1,6 +1,5 @@
 // Types for GameNight's data (as read from Supabase) and for what the screens show.
 import type { CardResult, Game } from "./card-games";
-import type { Tournament } from "./tournament";
 
 export type Mode = "fair" | "winner" | "round_robin";
 export type Size = 1 | 2;
@@ -106,8 +105,6 @@ export type GroupData = {
   /** The group's card games (football is built in and not listed), including removed ones. */
   games: Game[];
   cardResults: CardResult[];
-  /** Knockout tournaments, oldest first, each with where its matches sit in the bracket. */
-  tournaments: Tournament[];
 };
 
 /** A table row. Ratings start at 1000 each season. */

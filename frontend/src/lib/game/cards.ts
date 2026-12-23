@@ -415,7 +415,6 @@ export function publicGroupData(pub: PublicGroupData): GroupData {
     joinRequests: [],
     games: [],
     cardResults: [],
-    tournaments: [],
   };
 }
 
