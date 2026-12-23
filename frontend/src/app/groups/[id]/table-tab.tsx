@@ -7,13 +7,42 @@ import { monthName } from "@/lib/format";
 import { byGoalPoints } from "@/lib/game/rankings";
 import type { Row, Size } from "@/lib/game/types";
 import { seasonTables } from "@/lib/game/views";
+import { gamesWithTables } from "@/lib/game/card-games";
+import { CardTableView } from "./card-games";
 import { StreakChip, TitleChips, sizeKey, useGroupContext } from "./context";
 import { PublicPageCard } from "./public-page";
 import { useFlip } from "./use-flip";
 
 type Metric = "rating" | "points";
 
+/** Football's tables, or a card game's. The game picker shows once the group has a card game. */
 export function TableTab() {
+  const { data } = useGroupContext();
+  const [gameId, setGameId] = useState<string>("football");
+  const games = gamesWithTables(data.games, data.cardResults);
+  const game = games.find((g) => g.id === gameId);
+  return (
+    <>
+      {games.length > 0 && (
+        <div className="-mx-4 flex gap-2 overflow-x-auto px-4" role="group" aria-label="Game">
+          {[{ id: "football", label: "⚽ Football" }, ...games.map((g) => ({ id: g.id, label: `🃏 ${g.name}` }))].map((g) => (
+            <button
+              key={g.id}
+              className={`tag min-h-10 shrink-0 px-4 font-bold ${(game?.id ?? "football") === g.id ? "bg-accent text-background" : ""}`}
+              aria-pressed={(game?.id ?? "football") === g.id}
+              onClick={() => setGameId(g.id)}
+            >
+              {g.label}
+            </button>
+          ))}
+        </div>
+      )}
+      {game ? <CardTableView key={game.id} game={game} /> : <FootballTable />}
+    </>
+  );
+}
+
+function FootballTable() {
   const { view, data, name } = useGroupContext();
   const [size, setSize] = useState<Size>(view.session?.size ?? 1);
   const [metric, setMetric] = useState<Metric>("rating");

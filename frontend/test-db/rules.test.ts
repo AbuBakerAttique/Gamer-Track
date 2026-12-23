@@ -770,3 +770,88 @@ describe("global", () => {
     await refused(a.data.shareGlobal("player", { kind: "player" } as never), 400, /public profile/);
   });
 });
+
+describe("card games", () => {
+  test("admins add, rename and remove games; members and strangers cannot; football is built in", async () => {
+    const { ali, id, v, pid } = await hostel();
+    const hamza = await hamzaJoins(v.inviteCode!, pid("Hamza"));
+    const uno = await ali.data.addGame(id, "  UNO ", "ffa");
+    await refused(hamza.data.addGame(id, "Rung", "teams"), 403);
+    await refused(ali.data.addGame(id, "uno", "ffa"), 409);
+    await refused(ali.data.addGame(id, "Football", "teams"), 409);
+    await refused(ali.data.addGame(id, "Snap", "pairs" as never), 400);
+    await ali.data.renameGame(uno, "Uno");
+    await refused(hamza.data.renameGame(uno, "Mine"), 403);
+    const seen = (await hamza.data.group(id, hamza.id))!.games;
+    assert.deepEqual(seen.map((g) => [g.name, g.format, g.archivedAt]), [["Uno", "ffa", null]]);
+
+    const stranger = await user("cs");
+    for (const table of ["games", "card_results"]) {
+      const { data } = await stranger.db.from(table).select("*").eq("group_id", id);
+      assert.equal((data ?? []).length, 0, `${table} readable by a stranger`);
+    }
+    await refused(stranger.data.addGame(id, "Bluff", "ffa"), 404);
+
+    // No results: removing deletes it.
+    const snap = await ali.data.addGame(id, "Snap", "ffa");
+    await ali.data.removeGame(snap);
+    assert.ok(!(await ali.data.group(id, ali.id))!.games.some((g) => g.id === snap));
+  });
+
+  test("results: finishing order checked; members enter only games they played; admins edit and delete", async () => {
+    const { ali, id, v, pid } = await hostel();
+    const hamza = await hamzaJoins(v.inviteCode!, pid("Hamza"));
+    const uno = await ali.data.addGame(id, "UNO", "ffa");
+    const rung = await ali.data.addGame(id, "Rung", "teams");
+    const [me, h, b, u, s] = [v.me, pid("Hamza"), pid("Bilal"), pid("Usman"), pid("Saad")];
+
+    await refused(hamza.data.saveCardResult(id, null, uno, [b, u, s]), 403, /played in/);
+    const r1 = await hamza.data.saveCardResult(id, null, uno, [h, b, me]);
+    await refused(ali.data.saveCardResult(id, null, uno, [me]), 400);
+    await refused(ali.data.saveCardResult(id, null, uno, [me, b, me]), 400, /once/);
+    await refused(ali.data.saveCardResult(id, null, rung, [me, b, h]), 400, /pair/);
+    await refused(ali.data.saveCardResult(id, null, uno, [me, b, "00000000-0000-0000-0000-000000000000"]), 400, /Unknown/);
+    const r2 = await ali.data.saveCardResult(id, null, rung, [me, b, h, u]);
+
+    // Edits and deletes are for admins.
+    await refused(hamza.data.saveCardResult(id, r1, uno, [me, h, b]), 403);
+    await refused(hamza.data.deleteCardResult(r1), 403);
+    await ali.data.saveCardResult(id, r1, uno, [me, h, b]);
+    let data = (await hamza.data.group(id, hamza.id))!;
+    assert.deepEqual(data.cardResults.find((r) => r.id === r1)!.placings, [me, h, b]);
+    await ali.data.deleteCardResult(r2);
+    data = (await hamza.data.group(id, hamza.id))!;
+    assert.deepEqual(data.cardResults.map((r) => r.id), [r1]);
+
+    // A removed player cannot be picked for a new result; a removed game neither, but it keeps its results.
+    await ali.data.removePlayer(s);
+    await refused(ali.data.saveCardResult(id, null, uno, [me, s]), 400, /removed/);
+    await ali.data.removeGame(uno);
+    data = (await ali.data.group(id, ali.id))!;
+    assert.ok(data.games.find((g) => g.id === uno)!.archivedAt, "game with results was deleted");
+    assert.equal(data.cardResults.length, 1);
+    await refused(ali.data.saveCardResult(id, null, uno, [me, b]), 400, /removed/);
+    await ali.data.restoreGame(uno);
+    await ali.data.saveCardResult(id, null, uno, [me, b]);
+
+    // A game from another group cannot be used.
+    const other = await hostel();
+    const theirs = await other.ali.data.addGame(other.id, "Bluff", "ffa");
+    await refused(ali.data.saveCardResult(id, null, theirs, [me, b]), 404);
+  });
+
+  test("merging a guest moves their card results; refused when the two played the same card game", async () => {
+    const { ali, id, v, pid } = await hostel();
+    const uno = await ali.data.addGame(id, "UNO", "ffa");
+    const [me, b, u, z] = [v.me, pid("Bilal"), pid("Usman"), pid("Zain")];
+    await ali.data.saveCardResult(id, null, uno, [me, u, z]);
+    const bilals = await ali.data.saveCardResult(id, null, uno, [b, me]);
+    // Usman and Zain played the same game: merging them would put one player in it twice.
+    await refused(ali.data.mergePlayers(u, z), 400, /same match/);
+    // Bilal and Zain never did: Bilal's result moves to Zain.
+    await ali.data.mergePlayers(b, z);
+    const data = (await ali.data.group(id, ali.id))!;
+    assert.deepEqual(data.cardResults.find((r) => r.id === bilals)!.placings, [z, me]);
+    assert.ok(!data.players.some((p) => p.id === b), "merged guest still in the group");
+  });
+});

@@ -5,47 +5,79 @@ import { ShareCardButton } from "@/components/share-card";
 import { Empty, Icon, signed } from "@/components/ui";
 import { resultCard } from "@/lib/game/cards";
 import { shortDate } from "@/lib/format";
+import type { CardResult } from "@/lib/game/card-games";
 import type { MatchView } from "@/lib/game/types";
+import { AddCardResultButton, CardResultRow, CardResultSheet, type CardDraft } from "./card-games";
 import { DisputeButton, NeedsSettling, StatusTag, ToConfirm } from "./confirm-panel";
 import { useGroupContext } from "./context";
 import { MatchSheet, type MatchDraft } from "./match-form";
 
-/** Full history, newest first, grouped by night. Admins tap a match to edit or delete it. */
+type Item = { kind: "match"; match: MatchView } | { kind: "card"; result: CardResult };
+const itemAt = (i: Item) => (i.kind === "match" ? i.match.playedAt : i.result.playedAt);
+const itemId = (i: Item) => (i.kind === "match" ? i.match.id : i.result.id);
+const itemSession = (i: Item) => (i.kind === "match" ? i.match.sessionId : i.result.sessionId);
+
+/** Full history (football and card games), newest first, grouped by night. Admins tap a result to edit or delete it. */
 export function MatchesTab() {
-  const { view, admin } = useGroupContext();
+  const { view, data, admin } = useGroupContext();
   const [draft, setDraft] = useState<MatchDraft | null>(null);
+  const [cardDraft, setCardDraft] = useState<CardDraft | null>(null);
 
-  if (!view.matches.length) return <Empty title="No matches yet">Enter a result from the Tonight tab.</Empty>;
+  if (!view.matches.length && !data.cardResults.length) {
+    return (
+      <>
+        <Empty title="No matches yet">Enter a football result from the Tonight tab, or a card game here.</Empty>
+        <AddCardResultButton />
+      </>
+    );
+  }
 
-  const groups: { key: string; label: string; matches: MatchView[] }[] = [];
-  for (const m of view.matches) {
-    const key = m.sessionId ?? `day-${m.playedAt.slice(0, 10)}`;
+  const items: Item[] = [
+    ...view.matches.map((match) => ({ kind: "match" as const, match })),
+    ...data.cardResults.map((result) => ({ kind: "card" as const, result })),
+  ].sort((x, y) => itemAt(y).localeCompare(itemAt(x)) || itemId(y).localeCompare(itemId(x)));
+
+  const groups: { key: string; label: string; items: Item[] }[] = [];
+  for (const item of items) {
+    const session = itemSession(item);
+    const key = session ?? `day-${itemAt(item).slice(0, 10)}`;
     let g = groups.find((x) => x.key === key);
     if (!g) {
-      g = { key, label: `${shortDate(m.playedAt)}${m.sessionId ? " session" : ""}`, matches: [] };
+      g = { key, label: `${shortDate(itemAt(item))}${session ? " session" : ""}`, items: [] };
       groups.push(g);
     }
-    g.matches.push(m);
+    g.items.push(item);
   }
 
   return (
     <>
       <ToConfirm />
       <NeedsSettling />
-      {admin && <p className="-mb-2 text-sm text-muted">Tap a match to fix or delete it. Ratings are worked out again.</p>}
+      <AddCardResultButton />
+      {admin && <p className="-mb-2 text-sm text-muted">Tap a result to fix or delete it. Ratings are worked out again.</p>}
       {groups.map((g) => (
         <section key={g.key} className="flex flex-col gap-2">
           <h3 className="label">{g.label}</h3>
           <ul className="grid gap-2 md:grid-cols-2">
-            {g.matches.map((m) => (
-              <li key={m.id}>
-                <MatchRow match={m} onEdit={admin ? () => setDraft({ sideA: m.sideA, sideB: m.sideB, size: m.sideA.length === 2 ? 2 : 1, edit: m }) : undefined} />
-              </li>
-            ))}
+            {g.items.map((item) =>
+              item.kind === "match" ? (
+                <li key={item.match.id}>
+                  <MatchRow
+                    match={item.match}
+                    onEdit={admin ? () => setDraft({ sideA: item.match.sideA, sideB: item.match.sideB, size: item.match.sideA.length === 2 ? 2 : 1, edit: item.match }) : undefined}
+                  />
+                </li>
+              ) : (
+                <li key={item.result.id}>
+                  <CardResultRow result={item.result} onEdit={admin ? () => setCardDraft({ gameId: item.result.gameId, edit: item.result }) : undefined} />
+                </li>
+              ),
+            )}
           </ul>
         </section>
       ))}
       <MatchSheet draft={draft} onClose={() => setDraft(null)} />
+      <CardResultSheet draft={cardDraft} onClose={() => setCardDraft(null)} />
     </>
   );
 }

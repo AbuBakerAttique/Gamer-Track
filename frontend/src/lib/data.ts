@@ -18,6 +18,7 @@ import type {
 } from "./game/types";
 import type { Card, PublicGroupData, PublicGroupSummary, SharedCard, ShareInput } from "./game/cards";
 import type { Challenge, GlobalData, MyGlobal } from "./game/global";
+import type { CardResult, Game, GameFormat } from "./game/card-games";
 
 /** A friend, a request sent to you, or one you sent. */
 export type Friend = { id: string; username: string; status: "friend" | "received" | "sent"; since: string };
@@ -89,6 +90,24 @@ const requestFrom = (r: Row): JoinRequest => ({
   claimPlayerId: r.claim_player_id as string | null,
   createdAt: iso(r.created_at),
 });
+const gameFrom = (r: Row): Game => ({
+  id: r.id as string,
+  groupId: r.group_id as string,
+  name: r.name as string,
+  format: r.format as GameFormat,
+  archivedAt: isoOrNull(r.archived_at),
+  createdAt: iso(r.created_at),
+});
+const cardResultFrom = (r: Row): CardResult => ({
+  id: r.id as string,
+  groupId: r.group_id as string,
+  gameId: r.game_id as string,
+  sessionId: r.session_id as string | null,
+  placings: r.placings as string[],
+  playedAt: iso(r.played_at),
+  createdBy: r.created_by as string | null,
+  updatedAt: iso(r.updated_at),
+});
 const profileFrom = (r: Row): Profile => ({
   id: r.id as string,
   username: r.username as string,
@@ -142,12 +161,14 @@ export function gameData(db: SupabaseClient) {
 
   /** Everything about one group, or null when it does not exist or is not the user's. */
   async function group(id: string, userId: string): Promise<GroupData | null> {
-    const [g, players, sessions, matches, requests] = await Promise.all([
+    const [g, players, sessions, matches, requests, games, cardResults] = await Promise.all([
       db.from("groups").select(GROUP_COLUMNS).eq("id", id).maybeSingle(),
       db.from("players").select("*").eq("group_id", id).order("created_at"),
       db.from("sessions").select("*").eq("group_id", id).order("started_at"),
       db.from("matches").select("*").eq("group_id", id).order("played_at"),
       db.from("join_requests").select("*").eq("group_id", id).order("created_at"),
+      db.from("games").select("*").eq("group_id", id).order("created_at"),
+      db.from("card_results").select("*").eq("group_id", id).order("played_at"),
     ]);
     const row = check(g) as Row | null;
     if (!row) return null;
@@ -161,6 +182,8 @@ export function gameData(db: SupabaseClient) {
       sessions: (check(sessions) as Row[]).map(sessionFrom),
       matches: (check(matches) as Row[]).map(matchFrom),
       joinRequests: (check(requests) as Row[]).map(requestFrom),
+      games: (check(games) as Row[]).map(gameFrom),
+      cardResults: (check(cardResults) as Row[]).map(cardResultFrom),
     };
   }
 
@@ -236,6 +259,15 @@ export function gameData(db: SupabaseClient) {
     settleDispute: (id: string, choice: "keep" | "disputed" | "other", goalsA?: number, goalsB?: number) =>
       rpc("settle_dispute", { match_id: id, choice, goals_a: goalsA ?? null, goals_b: goalsB ?? null }),
     mergePlayers: (fromId: string, intoId: string) => rpc("merge_players", { from_id: fromId, into_id: intoId }),
+
+    // Card games.
+    addGame: (g: string, name: string, format: GameFormat) => rpc<string>("add_game", { g, name, format }),
+    renameGame: (id: string, name: string) => rpc("rename_game", { game_id: id, name }),
+    removeGame: (id: string) => rpc("remove_game", { game_id: id }),
+    restoreGame: (id: string) => rpc("restore_game", { game_id: id }),
+    saveCardResult: (g: string, resultId: string | null, gameId: string, placings: string[]) =>
+      rpc<string>("save_card_result", { g, result_id: resultId, game_id: gameId, placings }),
+    deleteCardResult: (id: string) => rpc("delete_card_result", { result_id: id }),
 
     // Step 11: ready to play.
     setReady: (g: string, ready: boolean) => rpc("set_ready", { g, ready }),
