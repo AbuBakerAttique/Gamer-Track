@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useAuth } from "@/lib/auth";
+import { useInstalledApp, useInstalledOnIos } from "@/lib/installed";
 import { emailSignIn, googleSignIn, supabaseConfigured } from "@/lib/supabase";
 import { ErrorNote, Icon, useAction } from "./ui";
 
@@ -12,17 +13,26 @@ import { ErrorNote, Icon, useAction } from "./ui";
 export function SignInButtons({ next = "/" }: { next?: string }) {
   const { signInWithGoogle } = useAuth();
   const { busy, error, run } = useAction();
+  const installed = useInstalledApp();
 
   if (!supabaseConfigured) return <ErrorNote message="Sign-in is not set up yet: the Supabase keys are missing." />;
 
   return (
     <div className="flex w-full flex-col gap-3">
-      <PasswordForm next={next} />
+      {installed && (
+        <p className="rounded-2xl bg-accent/10 p-3 text-sm" role="note">
+          GameNight on your Home Screen keeps its own sign-in, separate from your browser. Sign in here once with your email and password.
+        </p>
+      )}
+      <PasswordForm next={next} installed={installed} />
       {googleSignIn && (
-        <button className="btn w-full" disabled={busy} onClick={() => run(() => signInWithGoogle(next))}>
-          <Icon name="google" />
-          Continue with Google
-        </button>
+        <>
+          <button className="btn w-full" disabled={busy} onClick={() => run(() => signInWithGoogle(next))}>
+            <Icon name="google" />
+            Continue with Google
+          </button>
+          {installed && <p className="text-center text-xs text-muted">If Google opens your browser and doesn&apos;t come back here, use your email and password instead.</p>}
+        </>
       )}
       {emailSignIn && <EmailCodeForm next={next} />}
       {error && <ErrorNote message={error} />}
@@ -30,10 +40,13 @@ export function SignInButtons({ next = "/" }: { next?: string }) {
   );
 }
 
-function PasswordForm({ next }: { next: string }) {
+function PasswordForm({ next, installed }: { next: string; installed: boolean }) {
   const { signInWithPassword, signUpWithPassword } = useAuth();
   const { busy, error, run } = useAction();
-  const [mode, setMode] = useState<"in" | "up">("up");
+  // Until they pick: someone who installed the app usually has an account already. Worked out on
+  // each render, because "installed" is only known after the page has loaded.
+  const [picked, setMode] = useState<"in" | "up" | null>(null);
+  const mode = picked ?? (installed ? "in" : "up");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmEmail, setConfirmEmail] = useState(false);
@@ -90,12 +103,14 @@ function ForgotPassword({ initialEmail, onBack }: { initialEmail: string; onBack
   const { busy, error, run } = useAction();
   const [email, setEmail] = useState(initialEmail);
   const [sent, setSent] = useState(false);
+  const iosApp = useInstalledOnIos();
   if (sent) {
     return (
       <div className="flex flex-col gap-3" role="status">
         <span className="text-lg font-bold">Check your email</span>
         <span className="text-sm text-muted">
           If <b className="text-foreground">{email}</b> has an account, we sent it a link to choose a new password. Open it on this phone. Check spam if it is not there in a minute.
+          {iosApp && " The link opens in Safari: choose the new password there, then come back here and sign in with it."}
         </span>
         <button type="button" className="btn w-full" onClick={onBack}>
           Back to sign in
@@ -118,6 +133,11 @@ function ForgotPassword({ initialEmail, onBack }: { initialEmail: string; onBack
         <span className="text-lg font-bold">Forgot your password?</span>
         <span className="text-sm text-muted">Enter your email and we will send you a link to choose a new one.</span>
       </div>
+      {iosApp && (
+        <p className="rounded-2xl bg-accent/10 p-3 text-sm" role="note">
+          On iPhone, the link opens in Safari, which can&apos;t finish a reset asked for here. Open GameNight in Safari, use Forgot password there, then sign in here with your new password.
+        </p>
+      )}
       <input className="field" type="email" required placeholder="Email address" aria-label="Email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" autoFocus />
       <button className="btn-primary w-full" disabled={busy}>
         Send reset link
@@ -143,7 +163,7 @@ function CheckEmail({ email, onBack }: { email: string; onBack: () => void }) {
       </span>
       <span className="text-lg font-bold">Check your email</span>
       <span className="text-sm text-muted">
-        We sent a link to <b className="text-foreground">{email}</b>. Tap it to confirm your email, then come back and sign in. Check spam if it is not there in a minute.
+        We sent a link to <b className="text-foreground">{email}</b>. Tap it to confirm your email, then come back here and sign in. Check spam if it is not there in a minute.
       </span>
       <button className="btn w-full" disabled={busy || resent} onClick={() => run(async () => (await resendConfirmation(email), setResent(true)))}>
         {resent ? "Email sent again" : "Send the email again"}

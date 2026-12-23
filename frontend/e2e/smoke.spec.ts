@@ -103,6 +103,22 @@ test.describe("signed in", () => {
 
 test.describe("visitor", () => {
   test("welcome", async ({ page }) => visit(page, "/welcome", /./));
+  test("installed app: sign-in leads with Sign in and explains its own sign-in", async ({ page }) => {
+    // Opened from the Home Screen: (display-mode: standalone) matches.
+    await page.addInitScript(() => {
+      const real = window.matchMedia.bind(window);
+      window.matchMedia = (q: string) => (q.includes("display-mode: standalone") ? ({ ...real(q), matches: true, media: q } as MediaQueryList) : real(q));
+    });
+    await visit(page, "/", "keeps its own sign-in");
+    await expect(page.getByRole("button", { name: "Sign in", exact: true, pressed: true })).toBeVisible();
+  });
+  test("auth callback that can't finish here points to the Home Screen app", async ({ page }) => {
+    // A code whose other half (the PKCE verifier) is not in this browser, as when a sign-in started
+    // in the installed app opens in Safari.
+    await page.goto("/auth/callback?code=00000000-0000-0000-0000-000000000000");
+    await expect(page.getByText("Open GameNight from your Home Screen and sign in there")).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByRole("link", { name: "Sign in here instead" })).toBeVisible();
+  });
   test("rules", async ({ page }) => visit(page, "/rules", "How points work"));
   test("invite link", async ({ page }) => visit(page, `/join/${seed.invite}`, "Smoke FC"));
   test("public profile", async ({ page }) => visit(page, `/u/${seed.username}`, seed.username));
