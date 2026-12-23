@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useAuth } from "@/lib/auth";
 import { emailSignIn, googleSignIn, supabaseConfigured } from "@/lib/supabase";
 import { ErrorNote, Icon, useAction } from "./ui";
@@ -37,9 +37,10 @@ function PasswordForm({ next }: { next: string }) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmEmail, setConfirmEmail] = useState(false);
-  const { resendSignupCode } = useAuth();
 
-  if (confirmEmail) return <CodeStep email={email.trim()} onBack={() => setConfirmEmail(false)} />;
+  if (confirmEmail) {
+    return <p className="card text-center">Account made. Open the email we sent to {email} to confirm it, then sign in.</p>;
+  }
 
   return (
     <form
@@ -47,16 +48,8 @@ function PasswordForm({ next }: { next: string }) {
       onSubmit={(e) => {
         e.preventDefault();
         run(async () => {
-          if (mode === "in") {
-            try {
-              await signInWithPassword(email.trim(), password, next);
-            } catch (e) {
-              // Made an account but never entered the code: send a fresh one.
-              if (!/not confirmed/i.test((e as Error).message)) throw e;
-              await resendSignupCode(email.trim()).catch(() => {});
-              setConfirmEmail(true);
-            }
-          } else if (!(await signUpWithPassword(email.trim(), password, next))) setConfirmEmail(true);
+          if (mode === "in") await signInWithPassword(email.trim(), password, next);
+          else if (!(await signUpWithPassword(email.trim(), password, next))) setConfirmEmail(true);
         });
       }}
     >
@@ -81,80 +74,6 @@ function PasswordForm({ next }: { next: string }) {
         <Icon name="arrow" />
       </button>
       {error && <ErrorNote message={error} />}
-    </form>
-  );
-}
-
-const CODE_SECONDS = 60;
-
-/** After Create account: the 6-digit code from the email, valid for 1 minute. */
-function CodeStep({ email, onBack }: { email: string; onBack: () => void }) {
-  const { verifySignupCode, resendSignupCode } = useAuth();
-  const { busy, error, setError, run } = useAction();
-  const [code, setCode] = useState("");
-  const [sentAt, setSentAt] = useState(() => Date.now());
-  const [now, setNow] = useState(() => Date.now());
-  const left = Math.max(0, CODE_SECONDS - Math.floor((now - sentAt) / 1000));
-
-  useEffect(() => {
-    const t = setInterval(() => setNow(Date.now()), 500);
-    return () => clearInterval(t);
-  }, []);
-
-  return (
-    <form
-      className="flex flex-col gap-3"
-      onSubmit={(e) => {
-        e.preventDefault();
-        run(() => verifySignupCode(email, code));
-      }}
-    >
-      <div className="flex flex-col gap-1">
-        <span className="text-lg font-bold">Check your email</span>
-        <span className="text-sm text-muted">
-          We sent a 6-digit code to <b className="text-foreground">{email}</b>. Enter it to finish making your account.
-        </span>
-      </div>
-      <input
-        className="field text-center text-2xl font-bold tracking-[0.5em] tabular-nums"
-        inputMode="numeric"
-        pattern="[0-9]{6}"
-        maxLength={6}
-        required
-        placeholder="000000"
-        aria-label="6-digit code"
-        value={code}
-        onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
-        autoComplete="one-time-code"
-        autoFocus
-      />
-      <p className={`text-center text-sm font-semibold tabular-nums ${left ? "text-muted" : "text-danger"}`} aria-live="polite">
-        {left ? `Code expires in 0:${String(left).padStart(2, "0")}` : "The code has expired."}
-      </p>
-      <button className="btn-primary w-full" disabled={busy || code.length !== 6 || !left}>
-        Confirm
-        <Icon name="arrow" />
-      </button>
-      <button
-        type="button"
-        className="btn w-full"
-        disabled={busy || left > 0}
-        onClick={() =>
-          run(async () => {
-            await resendSignupCode(email);
-            setCode("");
-            setError("");
-            setSentAt(Date.now());
-            setNow(Date.now());
-          })
-        }
-      >
-        {left ? `Send a new code in ${left}s` : "Send a new code"}
-      </button>
-      {error && <ErrorNote message={error} />}
-      <button type="button" className="btn-quiet self-center text-sm" onClick={onBack}>
-        Use a different email
-      </button>
     </form>
   );
 }
