@@ -89,6 +89,12 @@ test.describe("signed in", () => {
   test("home", async () => visit(page, "/?all=1", "My groups"));
   test("new group", async () => visit(page, "/new", "New group"));
   test("global", async () => visit(page, "/global", "Global"));
+  test("sharing is set up: the server says so and Share buttons show", async () => {
+    // The key is read per request: CI builds without it and only the server gets it.
+    expect(await (await page.request.get("/api/share")).json()).toEqual({ configured: true });
+    await visit(page, "/global", "Global");
+    await expect(page.getByRole("button", { name: "Player card" })).toBeVisible();
+  });
   test("friends", async () => visit(page, "/friends", "Friends"));
   test("rules", async () => visit(page, "/rules", "How points work"));
   for (const tab of ["tonight", "table", "matches", "players", "badges", "settings"]) {
@@ -99,12 +105,6 @@ test.describe("signed in", () => {
   test("invite", async () => visit(page, `/groups/${seed.group}/invite`, "Invite players"));
   test("TV mode", async () => visit(page, `/groups/${seed.group}/tv`, "Now playing"));
   test("public profile", async () => visit(page, `/u/${seed.username}`, seed.username));
-  test("sharing is set up: the server says so and Share buttons show", async () => {
-    // The key is read per request: CI builds without it and only the server gets it.
-    expect(await (await page.request.get("/api/share")).json()).toEqual({ configured: true });
-    await visit(page, "/global", "Global");
-    await expect(page.getByRole("button", { name: "Player card" })).toBeVisible();
-  });
 });
 
 test.describe("visitor", () => {
