@@ -106,6 +106,17 @@ test.describe("signed in", () => {
   test("invite", async () => visit(page, `/groups/${seed.group}/invite`, "Invite players"));
   test("TV mode", async () => visit(page, `/groups/${seed.group}/tv`, "Now playing"));
   test("public profile", async () => visit(page, `/u/${seed.username}`, seed.username));
+  test("scan a QR code without BarcodeDetector, then paste an invite link", async ({ browser }, info) => {
+    // Safari on iPhone and Firefox have no BarcodeDetector: the button must still be there.
+    const safari = await signedInPage(browser, info.project.use);
+    await safari.addInitScript(() => delete (window as { BarcodeDetector?: unknown }).BarcodeDetector);
+    await visit(safari, "/?all=1", "My groups");
+    await safari.getByRole("button", { name: "Scan a QR code" }).click();
+    await safari.getByLabel("Paste invite link").fill(`Join Smoke FC on GameNight: http://localhost/join/${seed.invite}`);
+    await safari.getByRole("button", { name: "Open", exact: true }).click();
+    await safari.waitForURL(new RegExp(`/join/${seed.invite}$`));
+    await safari.context().close();
+  });
 });
 
 test.describe("visitor", () => {
