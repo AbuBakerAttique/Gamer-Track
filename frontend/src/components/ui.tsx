@@ -32,6 +32,8 @@ const paths = {
   table: "M3 5h18v14H3zM3 10h18M3 15h18M9 5v14",
   list: "M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01",
   medal: "M12 22a6 6 0 1 0 0-12 6 6 0 0 0 0 12ZM8 11 5 2h4l3 6 3-6h4l-3 9",
+  tv: "M3 6h18v11H3zM8 21h8M12 17v4",
+  expand: "M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5",
   google: "",
 } as const;
 

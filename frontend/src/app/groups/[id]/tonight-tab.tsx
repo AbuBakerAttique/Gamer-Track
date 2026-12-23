@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { ShareCardButton } from "@/components/share-card";
 import { Confirm, Empty, ErrorNote, Icon, Segmented, useAction } from "@/components/ui";
@@ -165,6 +166,11 @@ function LiveSession() {
           <ResultList ids={sessionMatches.map((m) => m.id).reverse()} />
         </section>
       )}
+
+      <Link href={`/groups/${view.id}/tv`} className="btn lg:hidden">
+        <Icon name="tv" size={18} />
+        Show on a TV
+      </Link>
 
       {admin && (
         <button className="btn-danger" onClick={() => setEnding(true)}>
