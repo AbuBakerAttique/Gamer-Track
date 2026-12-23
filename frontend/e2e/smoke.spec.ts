@@ -87,18 +87,6 @@ test.describe("signed in", () => {
   test.afterAll(async () => page?.context().close());
 
   test("home", async () => visit(page, "/?all=1", "My groups"));
-  test("new group", async () => visit(page, "/new", "New group"));
-  test("global", async () => visit(page, "/global", "Global"));
-  test("friends", async () => visit(page, "/friends", "Friends"));
-  test("rules", async () => visit(page, "/rules", "How points work"));
-  for (const tab of ["tonight", "table", "matches", "players", "badges", "settings"]) {
-    test(`group: ${tab}`, async () => visit(page, `/groups/${seed.group}?tab=${tab}`, "Smoke FC"));
-  }
-  test("group: a card game table", async () => visit(page, `/groups/${seed.group}?tab=table`, "UNO"));
-  test("player page", async () => visit(page, `/groups/${seed.group}/players/${seed.guest}`, "Hamza"));
-  test("invite", async () => visit(page, `/groups/${seed.group}/invite`, "Invite players"));
-  test("TV mode", async () => visit(page, `/groups/${seed.group}/tv`, "Now playing"));
-  test("public profile", async () => visit(page, `/u/${seed.username}`, seed.username));
   test("account: change username", async () => {
     await visit(page, "/account", "Account");
     const field = page.getByLabel("Username");
@@ -113,9 +101,6 @@ test.describe("signed in", () => {
       await admin.from("profiles").update({ username: seed.username }).eq("id", seed.userId);
     }
   });
-});
-
-test.describe("account", () => {
   test("delete account: typed confirmation, then the player stays as a guest", async ({ browser }, info) => {
     const username = `gone${Date.now().toString(36)}${Math.floor(Math.random() * 1000)}`;
     const email = `${username}@example.test`;
@@ -150,6 +135,18 @@ test.describe("account", () => {
       await admin.auth.admin.deleteUser(made.data.user.id).catch(() => {});
     }
   });
+  test("new group", async () => visit(page, "/new", "New group"));
+  test("global", async () => visit(page, "/global", "Global"));
+  test("friends", async () => visit(page, "/friends", "Friends"));
+  test("rules", async () => visit(page, "/rules", "How points work"));
+  for (const tab of ["tonight", "table", "matches", "players", "badges", "settings"]) {
+    test(`group: ${tab}`, async () => visit(page, `/groups/${seed.group}?tab=${tab}`, "Smoke FC"));
+  }
+  test("group: a card game table", async () => visit(page, `/groups/${seed.group}?tab=table`, "UNO"));
+  test("player page", async () => visit(page, `/groups/${seed.group}/players/${seed.guest}`, "Hamza"));
+  test("invite", async () => visit(page, `/groups/${seed.group}/invite`, "Invite players"));
+  test("TV mode", async () => visit(page, `/groups/${seed.group}/tv`, "Now playing"));
+  test("public profile", async () => visit(page, `/u/${seed.username}`, seed.username));
 });
 
 test.describe("visitor", () => {
