@@ -160,6 +160,12 @@ function check<T>(result: { data: T; error: { code?: string; message: string } |
   return result.data;
 }
 
+/** Like check, but a table the database does not have yet reads as empty: the app can go live before the database is updated. */
+function rowsOrNone(result: { data: unknown; error: { code?: string; message: string } | null }): Row[] {
+  if (result.error && (result.error.code === "PGRST205" || result.error.code === "42P01")) return [];
+  return (check(result) ?? []) as Row[];
+}
+
 const GROUP_COLUMNS = "id, name, created_by, default_half_length, win_limit, join_approval, banter_badges, public_requested, created_at";
 
 /** Calls that may queue a push notification for someone (see 20261223220000_push_notifications.sql). */
@@ -224,7 +230,7 @@ export function gameData(db: SupabaseClient, options: { afterNotify?: () => void
       joinRequests: (check(requests) as Row[]).map(requestFrom),
       games: (check(games) as Row[]).map(gameFrom),
       cardResults: (check(cardResults) as Row[]).map(cardResultFrom),
-      tournaments: (check(tournaments) as Row[]).map((t) => tournamentFrom(t, check(slots) as Row[])),
+      tournaments: rowsOrNone(tournaments).map((t) => tournamentFrom(t, rowsOrNone(slots))),
     };
   }
 
