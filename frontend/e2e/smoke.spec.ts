@@ -80,6 +80,8 @@ async function visit(page: Page, path: string, expected: string | RegExp) {
   await expect(errors, `${path} shows an error`).toHaveCount(0);
   await page.waitForTimeout(300);
   expect(problems, `${path} browser errors`).toEqual([]);
+  // The page stayed where it was opened (a tab in the address is not lost, nothing redirected).
+  expect(new URL(page.url()).pathname + new URL(page.url()).search, `${path} address`).toBe(path);
 }
 
 test.describe("signed in", () => {
