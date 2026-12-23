@@ -38,9 +38,7 @@ function PasswordForm({ next }: { next: string }) {
   const [password, setPassword] = useState("");
   const [confirmEmail, setConfirmEmail] = useState(false);
 
-  if (confirmEmail) {
-    return <p className="card text-center">Account made. Open the email we sent to {email} to confirm it, then sign in.</p>;
-  }
+  if (confirmEmail) return <CheckEmail email={email.trim()} onBack={() => setConfirmEmail(false)} />;
 
   return (
     <form
@@ -75,6 +73,31 @@ function PasswordForm({ next }: { next: string }) {
       </button>
       {error && <ErrorNote message={error} />}
     </form>
+  );
+}
+
+/** After Create account, when Supabase wants the email confirmed first. */
+function CheckEmail({ email, onBack }: { email: string; onBack: () => void }) {
+  const { resendConfirmation } = useAuth();
+  const { busy, error, run } = useAction();
+  const [resent, setResent] = useState(false);
+  return (
+    <div className="flex flex-col gap-3" role="status">
+      <span className="grid size-12 place-items-center rounded-2xl bg-accent/10 text-accent">
+        <Icon name="check" />
+      </span>
+      <span className="text-lg font-bold">Check your email</span>
+      <span className="text-sm text-muted">
+        We sent a link to <b className="text-foreground">{email}</b>. Tap it to confirm your email, then come back and sign in. Check spam if it is not there in a minute.
+      </span>
+      <button className="btn w-full" disabled={busy || resent} onClick={() => run(async () => (await resendConfirmation(email), setResent(true)))}>
+        {resent ? "Email sent again" : "Send the email again"}
+      </button>
+      {error && <ErrorNote message={error} />}
+      <button type="button" className="btn-quiet self-center text-sm" onClick={onBack}>
+        Back to sign in
+      </button>
+    </div>
   );
 }
 

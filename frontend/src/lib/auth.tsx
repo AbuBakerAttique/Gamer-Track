@@ -20,6 +20,8 @@ type Auth = {
   signUpWithPassword: (email: string, password: string, next?: string) => Promise<boolean>;
   signInWithPassword: (email: string, password: string, next?: string) => Promise<void>;
   sendEmailCode: (email: string, next?: string) => Promise<void>;
+  /** Sends the confirm-your-email message again. */
+  resendConfirmation: (email: string) => Promise<void>;
   verifyEmailCode: (email: string, code: string) => Promise<void>;
   signOut: () => Promise<void>;
 };
@@ -126,12 +128,20 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       async signInWithPassword(email, password, next = "/") {
         rememberNext(next);
         const { error } = await supabase().auth.signInWithPassword({ email, password });
-        if (error) throw new Error(error.message === "Invalid login credentials" ? "Wrong email or password." : error.message);
+        if (error) {
+          if (error.message === "Invalid login credentials") throw new Error("Wrong email or password.");
+          if (/not confirmed/i.test(error.message)) throw new Error("Confirm your email first: open the link we emailed you.");
+          throw new Error(error.message);
+        }
       },
       async sendEmailCode(email, next = "/") {
         rememberNext(next);
         const { error } = await supabase().auth.signInWithOtp({ email, options: { shouldCreateUser: true } });
         if (error) throw new Error(error.message);
+      },
+      async resendConfirmation(email) {
+        const { error } = await supabase().auth.resend({ type: "signup", email, options: { emailRedirectTo: `${location.origin}/auth/callback` } });
+        if (error) throw new Error(/seconds|rate/i.test(error.message) ? "Wait a minute before asking for another email." : error.message);
       },
       async verifyEmailCode(email, code) {
         const { error } = await supabase().auth.verifyOtp({ email, token: code, type: "email" });
