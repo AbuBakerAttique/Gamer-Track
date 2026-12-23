@@ -3,9 +3,9 @@
 import Link from "next/link";
 import { useParams, useSearchParams } from "next/navigation";
 import { useMemo } from "react";
-import { OutboxCard } from "@/components/outbox-card";
 import { SignedIn } from "@/components/signed-in";
 import { ErrorNote, Icon, Screen, Spinner, TopBar, type IconName } from "@/components/ui";
+import { OutboxCard } from "@/components/outbox-card";
 import { useGroup } from "@/lib/use-group";
 import { useOutbox } from "@/lib/use-outbox";
 import { BadgesTab } from "./badges-tab";
