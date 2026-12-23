@@ -9,6 +9,7 @@
     "lint": "eslint",
     "typecheck": "next typegen && tsc --noEmit",
     "test": "tsx --test test/*.test.ts",
+    "test:smoke": "playwright test",
     "test:db": "tsx --env-file=.env.local --env-file=.env.test.local --test --test-concurrency=1 --test-timeout=300000 test-db/*.test.ts"
   },
   "dependencies": {
@@ -20,6 +21,7 @@
     "tesseract.js": "^7.0.0"
   },
   "devDependencies": {
+    "@playwright/test": "^1.66.1",
     "@tailwindcss/turbopack": "4.3.3",
     "@types/node": "^20",
     "@types/qrcode": "^1.5.6",

@@ -11,3 +11,7 @@ next-env.d.ts
 .DS_Store
 *.log
 backend/data.json
+
+# Playwright smoke test output
+test-results/
+playwright-report/
