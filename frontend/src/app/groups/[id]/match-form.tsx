@@ -21,7 +21,7 @@ export function MatchSheet({ draft, onClose }: { draft: MatchDraft | null; onClo
   );
 }
 
-function Stepper({ value, onChange, label }: { value: number; onChange: (n: number) => void; label: string }) {
+export function Stepper({ value, onChange, label }: { value: number; onChange: (n: number) => void; label: string }) {
   return (
     <div className="flex items-center gap-1" role="group" aria-label={label}>
       <button type="button" className="btn size-11 p-0 text-xl" onClick={() => onChange(Math.max(0, value - 1))} aria-label={`${label}: one less`}>

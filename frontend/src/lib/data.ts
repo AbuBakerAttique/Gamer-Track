@@ -19,6 +19,7 @@ import type {
 import type { PublicGroupData, PublicGroupSummary, SharedCard } from "./game/cards";
 import type { Challenge, GlobalData, MyGlobal } from "./game/global";
 import type { CardResult, Game, GameFormat } from "./game/card-games";
+import type { Tournament } from "./game/tournament";
 
 /** A friend, a request sent to you, or one you sent. */
 export type Friend = { id: string; username: string; status: "friend" | "received" | "sent"; since: string };
@@ -116,6 +117,19 @@ const cardResultFrom = (r: Row): CardResult => ({
   createdBy: r.created_by as string | null,
   updatedAt: iso(r.updated_at),
 });
+const tournamentFrom = (r: Row, slots: Row[]): Tournament => ({
+  id: r.id as string,
+  groupId: r.group_id as string,
+  name: r.name as string,
+  seeds: r.seeds as string[],
+  halfLength: r.half_length as number,
+  createdAt: iso(r.created_at),
+  endedAt: isoOrNull(r.ended_at),
+  cancelledAt: isoOrNull(r.cancelled_at),
+  slots: slots
+    .filter((x) => x.tournament_id === r.id)
+    .map((x) => ({ matchId: x.match_id as string, round: x.round as number, pos: x.pos as number })),
+});
 const profileFrom = (r: Row): Profile => ({
   id: r.id as string,
   username: r.username as string,
@@ -184,7 +198,7 @@ export function gameData(db: SupabaseClient, options: { afterNotify?: () => void
 
   /** Everything about one group, or null when it does not exist or is not the user's. */
   async function group(id: string, userId: string): Promise<GroupData | null> {
-    const [g, players, sessions, matches, requests, games, cardResults] = await Promise.all([
+    const [g, players, sessions, matches, requests, games, cardResults, tournaments, slots] = await Promise.all([
       db.from("groups").select(GROUP_COLUMNS).eq("id", id).maybeSingle(),
       db.from("players").select("*").eq("group_id", id).order("created_at"),
       db.from("sessions").select("*").eq("group_id", id).order("started_at"),
@@ -192,6 +206,8 @@ export function gameData(db: SupabaseClient, options: { afterNotify?: () => void
       db.from("join_requests").select("*").eq("group_id", id).order("created_at"),
       db.from("games").select("*").eq("group_id", id).order("created_at"),
       db.from("card_results").select("*").eq("group_id", id).order("played_at"),
+      db.from("tournaments").select("*").eq("group_id", id).order("created_at"),
+      db.from("tournament_matches").select("*").eq("group_id", id),
     ]);
     const row = check(g) as Row | null;
     if (!row) return null;
@@ -207,6 +223,7 @@ export function gameData(db: SupabaseClient, options: { afterNotify?: () => void
       joinRequests: (check(requests) as Row[]).map(requestFrom),
       games: (check(games) as Row[]).map(gameFrom),
       cardResults: (check(cardResults) as Row[]).map(cardResultFrom),
+      tournaments: (check(tournaments) as Row[]).map((t) => tournamentFrom(t, check(slots) as Row[])),
     };
   }
 
@@ -272,6 +289,21 @@ export function gameData(db: SupabaseClient, options: { afterNotify?: () => void
     setPresence: (g: string, here: boolean) => rpc("set_presence", { g, here }),
     skip: (g: string, players: string[]) => rpc("skip_players", { g, players }),
     endSession: (g: string) => groupsChanged(rpc("end_session", { g })),
+
+    startTournament: (g: string, name: string, seeds: string[], halfLength: number) =>
+      rpc<string>("start_tournament", { g, name, seeds, half_length: halfLength }),
+    cancelTournament: (id: string) => rpc("cancel_tournament", { tournament_id: id }),
+    recordTournamentMatch: (id: string, round: number, pos: number, a: string, b: string, goalsA: number, goalsB: number, penaltyWinner: Side | null) =>
+      rpc<string>("record_tournament_match", {
+        tournament_id: id,
+        round,
+        pos,
+        player_a: a,
+        player_b: b,
+        goals_a: goalsA,
+        goals_b: goalsB,
+        penalty_winner: penaltyWinner,
+      }),
 
     invitePreview: (code: string) => rpc<InvitePreview>("invite_preview", { code }),
     claimable: (code: string) =>
