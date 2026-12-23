@@ -101,7 +101,8 @@ export function PickPlayersSheet({
 }) {
   return (
     <Sheet open={open} onClose={onClose} title="Who plays next?">
-      {open && <PickPlayersForm key={current.sideA.join() + current.sideB.join()} size={size} current={current} onPick={onPick} onClose={onClose} />}
+      {/* Mounted fresh each time it opens, so a refresh while picking keeps the picks. */}
+      {open && <PickPlayersForm size={size} current={current} onPick={onPick} onClose={onClose} />}
     </Sheet>
   );
 }

@@ -71,6 +71,7 @@ test("change players picks who is up next and saves no result", async () => {
 test("unticking a player in who is here shows straight away", async () => {
   await expect(page.getByText(/Who is here · 4/).filter({ visible: true }).first()).toBeVisible();
   await page.getByText(/Who is here · 4/).filter({ visible: true }).first().click();
-  await page.getByRole("checkbox", { name: "Bilal" }).filter({ visible: true }).uncheck();
+  // The box follows the saved session, so it changes once the save is back.
+  await page.getByRole("checkbox", { name: "Bilal" }).filter({ visible: true }).click();
   await expect(page.getByText(/Who is here · 3/).filter({ visible: true }).first()).toBeVisible({ timeout: 10_000 });
 });
