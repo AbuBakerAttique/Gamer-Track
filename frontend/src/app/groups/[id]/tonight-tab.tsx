@@ -10,7 +10,7 @@ import { seasonOf } from "@/lib/game/rankings";
 import type { Mode, Size } from "@/lib/game/types";
 import { db } from "@/lib/supabase";
 import { StreakChip, useGroupContext } from "./context";
-import { MatchSheet, type MatchDraft } from "./match-form";
+import { MatchSheet, PickPlayersSheet, type MatchDraft } from "./match-form";
 import { ReadyToPlay } from "./ready-panel";
 import { useFlip } from "./use-flip";
 
@@ -55,17 +55,28 @@ function SeasonCardReady() {
 }
 
 function LiveSession() {
-  const { view, name, admin, data } = useGroupContext();
+  const { view, name, admin, data, reload } = useGroupContext();
   const session = view.session!;
   const [draft, setDraft] = useState<MatchDraft | null>(null);
   const [ending, setEnding] = useState(false);
   const { busy, error, run } = useAction();
-  const s = view.suggestion;
   const me = view.me;
+  const sessionMatches = data.matches.filter((m) => m.sessionId === session.id);
+  // Players an admin chose by hand replace the suggestion on this screen until the next
+  // result is saved (or someone they chose leaves). Choosing saves nothing.
+  const [choosing, setChoosing] = useState(false);
+  const [chosen, setChosen] = useState<{ sideA: string[]; sideB: string[]; matches: number; size: Size } | null>(null);
+  const chosenNow =
+    chosen && chosen.matches === sessionMatches.length && chosen.size === session.size && [...chosen.sideA, ...chosen.sideB].every((id) => session.present.includes(id))
+      ? chosen
+      : null;
+  const suggested = view.suggestion;
+  const s = chosenNow
+    ? { sideA: chosenNow.sideA, sideB: chosenNow.sideB, reason: "Chosen by an admin instead of the suggestion.", teamRatings: undefined }
+    : suggested;
   const inSuggestion = !!s && [...s.sideA, ...s.sideB].includes(me);
   const myPlace = view.waiting.findIndex((w) => w.playerId === me);
   const flip = useFlip(view.waiting.map((w) => w.playerId).join());
-  const sessionMatches = data.matches.filter((m) => m.sessionId === session.id);
   const team = (ids: string[]) => ids.map(name).join(" + ");
   const streak = s && session.mode === "winner" ? view.streaks[s.sideA[0]]?.[session.size === 1 ? "1v1" : "2v2"]?.win ?? 0 : 0;
 
@@ -74,7 +85,7 @@ function LiveSession() {
       {s ? (
         <section key={[...s.sideA, ...s.sideB].join()} className="card animate-slide-in flex flex-col gap-3 p-5">
           <div className="flex items-center justify-between">
-            <span className="label">Up next · {session.size === 1 ? "1v1" : "2v2"}</span>
+            <span className="label">Up next · {session.size === 1 ? "1v1" : "2v2"}{chosenNow && " · chosen"}</span>
             <span className="tag tag-live">Live now</span>
           </div>
           <h2 className="display text-[40px]">
@@ -97,11 +108,18 @@ function LiveSession() {
           )}
           {admin && (
             <div className="flex gap-2">
-              <button className="btn flex-1" disabled={busy} onClick={() => run(() => db().skip(view.id, [...s.sideA, ...s.sideB]))}>
-                <Icon name="skip" size={18} />
-                Skip
-              </button>
-              <button className="btn flex-1" onClick={() => setDraft({ sideA: [], sideB: [], size: session.size })}>
+              {chosenNow ? (
+                <button className="btn flex-1" onClick={() => setChosen(null)}>
+                  <Icon name="skip" size={18} />
+                  Use suggestion
+                </button>
+              ) : (
+                <button className="btn flex-1" disabled={busy} onClick={() => run(async () => (await db().skip(view.id, [...s.sideA, ...s.sideB]), await reload()))}>
+                  <Icon name="skip" size={18} />
+                  Skip
+                </button>
+              )}
+              <button className="btn flex-1" onClick={() => setChoosing(true)}>
                 <Icon name="swap" size={18} />
                 Change players
               </button>
@@ -179,13 +197,20 @@ function LiveSession() {
       )}
 
       <MatchSheet draft={draft} onClose={() => setDraft(null)} />
+      <PickPlayersSheet
+        open={choosing}
+        size={session.size}
+        current={s ?? { sideA: [], sideB: [] }}
+        onPick={(sides) => setChosen({ ...sides, matches: sessionMatches.length, size: session.size })}
+        onClose={() => setChoosing(false)}
+      />
       <Confirm
         open={ending}
         title="End tonight's session?"
         body={`${plural(sessionMatches.length, "match", "matches")} played. Results stay in the table and history.`}
         action="End session"
         onClose={() => setEnding(false)}
-        onConfirm={() => db().endSession(view.id)}
+        onConfirm={async () => (await db().endSession(view.id), await reload())}
       />
     </>
   );
@@ -193,10 +218,10 @@ function LiveSession() {
 
 /** Admins: who is here, the turn rule and 1v1 or 2v2, changed live. */
 function SessionControls() {
-  const { view } = useGroupContext();
+  const { view, reload } = useGroupContext();
   const session = view.session!;
   const { busy, error, run } = useAction();
-  const update = (mode: Mode, size: Size, present: string[]) => run(() => db().setSession(view.id, mode, size, present));
+  const update = (mode: Mode, size: Size, present: string[]) => run(async () => (await db().setSession(view.id, mode, size, present), await reload()));
   const toggle = (id: string) =>
     update(session.mode, session.size, session.present.includes(id) ? session.present.filter((p) => p !== id) : [...session.present, id]);
 
@@ -218,12 +243,12 @@ function SessionControls() {
 }
 
 function MyPresence() {
-  const { view } = useGroupContext();
+  const { view, reload } = useGroupContext();
   const here = view.session!.present.includes(view.me);
   const { busy, error, run } = useAction();
   return (
     <div className="flex flex-col gap-2">
-      <button className={here ? "btn" : "btn-primary"} disabled={busy} onClick={() => run(() => db().setPresence(view.id, !here))}>
+      <button className={here ? "btn" : "btn-primary"} disabled={busy} onClick={() => run(async () => (await db().setPresence(view.id, !here), await reload()))}>
         {here ? "I'm not here any more" : "I'm here"}
       </button>
       {error && <ErrorNote message={error} />}
@@ -279,7 +304,7 @@ function ModePicker({ mode, size, onChange, disabled }: { mode: Mode; size: Size
 }
 
 function NoSession() {
-  const { view, admin, data } = useGroupContext();
+  const { view, admin, data, reload } = useGroupContext();
   const [present, setPresent] = useState<string[]>([]);
   const [mode, setMode] = useState<Mode>("winner");
   const [size, setSize] = useState<Size>(1);
@@ -295,7 +320,7 @@ function NoSession() {
           <PresentList present={present} onToggle={toggle} />
           <ModePicker mode={mode} size={size} onChange={(m, s) => (setMode(m), setSize(s))} />
           {error && <ErrorNote message={error} />}
-          <button className="btn-primary" disabled={busy || present.length < size * 2} onClick={() => run(() => db().setSession(view.id, mode, size, present))}>
+          <button className="btn-primary" disabled={busy || present.length < size * 2} onClick={() => run(async () => (await db().setSession(view.id, mode, size, present), await reload()))}>
             Start
             <Icon name="arrow" />
           </button>
