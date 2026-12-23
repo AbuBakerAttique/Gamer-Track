@@ -44,8 +44,12 @@ export function Stepper({ value, onChange, label }: { value: number; onChange: (
 function MatchForm({ draft, onDone }: { draft: MatchDraft; onDone: () => void }) {
   const { view, name, admin, reload } = useGroupContext();
   const edit = draft.edit;
-  const [sideA, setSideA] = useState(draft.sideA);
-  const [sideB, setSideB] = useState(draft.sideB);
+  // Kept one entry per slot ("" while empty), so picking the second slot first stays in the second slot.
+  const slots = (ids: string[]) => Array.from({ length: draft.size }, (_, i) => ids[i] ?? "");
+  const [pickedA, setSideA] = useState(() => slots(draft.sideA));
+  const [pickedB, setSideB] = useState(() => slots(draft.sideB));
+  const sideA = pickedA.filter(Boolean);
+  const sideB = pickedB.filter(Boolean);
   const [picking, setPicking] = useState(!draft.sideA.length);
   const [goalsA, setGoalsA] = useState(edit?.goalsA ?? 0);
   const [goalsB, setGoalsB] = useState(edit?.goalsB ?? 0);
@@ -64,10 +68,9 @@ function MatchForm({ draft, onDone }: { draft: MatchDraft; onDone: () => void })
 
   const pickFor = (side: "a" | "b", slot: number, id: string) => {
     const set = side === "a" ? setSideA : setSideB;
-    const current = side === "a" ? sideA : sideB;
-    const next = [...current];
+    const next = [...(side === "a" ? pickedA : pickedB)];
     next[slot] = id;
-    set(next.filter(Boolean));
+    set(next);
   };
 
   const ready = sideA.length === size && sideB.length === size && new Set([...sideA, ...sideB]).size === size * 2;
@@ -102,7 +105,7 @@ function MatchForm({ draft, onDone }: { draft: MatchDraft; onDone: () => void })
                 <select
                   key={slot}
                   className="field"
-                  value={(side === "a" ? sideA : sideB)[slot] ?? ""}
+                  value={(side === "a" ? pickedA : pickedB)[slot]}
                   onChange={(e) => pickFor(side, slot, e.target.value)}
                   aria-label={`${side === "a" ? "Home" : "Away"} player ${slot + 1}`}
                 >

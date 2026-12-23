@@ -58,7 +58,7 @@ function SeasonCardReady() {
 }
 
 function LiveSession() {
-  const { view, name, admin, data } = useGroupContext();
+  const { view, name, admin, data, reload } = useGroupContext();
   const session = view.session!;
   const [draft, setDraft] = useState<MatchDraft | null>(null);
   const [ending, setEnding] = useState(false);
@@ -104,7 +104,7 @@ function LiveSession() {
           )}
           {admin && (
             <div className="flex gap-2">
-              <button className="btn flex-1" disabled={busy} onClick={() => run(() => db().skip(view.id, [...s.sideA, ...s.sideB]))}>
+              <button className="btn flex-1" disabled={busy} onClick={() => run(async () => (await db().skip(view.id, [...s.sideA, ...s.sideB]), await reload()))}>
                 <Icon name="skip" size={18} />
                 Skip
               </button>
@@ -195,7 +195,7 @@ function LiveSession() {
         body={`${plural(sessionMatches.length, "match", "matches")} played. Results stay in the table and history.`}
         action="End session"
         onClose={() => setEnding(false)}
-        onConfirm={() => db().endSession(view.id)}
+        onConfirm={async () => (await db().endSession(view.id), await reload())}
       />
     </>
   );
@@ -203,10 +203,10 @@ function LiveSession() {
 
 /** Admins: who is here, the turn rule and 1v1 or 2v2, changed live. */
 function SessionControls() {
-  const { view } = useGroupContext();
+  const { view, reload } = useGroupContext();
   const session = view.session!;
   const { busy, error, run } = useAction();
-  const update = (mode: Mode, size: Size, present: string[]) => run(() => db().setSession(view.id, mode, size, present));
+  const update = (mode: Mode, size: Size, present: string[]) => run(async () => (await db().setSession(view.id, mode, size, present), await reload()));
   const toggle = (id: string) =>
     update(session.mode, session.size, session.present.includes(id) ? session.present.filter((p) => p !== id) : [...session.present, id]);
 
@@ -228,12 +228,12 @@ function SessionControls() {
 }
 
 function MyPresence() {
-  const { view } = useGroupContext();
+  const { view, reload } = useGroupContext();
   const here = view.session!.present.includes(view.me);
   const { busy, error, run } = useAction();
   return (
     <div className="flex flex-col gap-2">
-      <button className={here ? "btn" : "btn-primary"} disabled={busy} onClick={() => run(() => db().setPresence(view.id, !here))}>
+      <button className={here ? "btn" : "btn-primary"} disabled={busy} onClick={() => run(async () => (await db().setPresence(view.id, !here), await reload()))}>
         {here ? "I'm not here any more" : "I'm here"}
       </button>
       {error && <ErrorNote message={error} />}
@@ -289,7 +289,7 @@ function ModePicker({ mode, size, onChange, disabled }: { mode: Mode; size: Size
 }
 
 function NoSession() {
-  const { view, admin, data } = useGroupContext();
+  const { view, admin, data, reload } = useGroupContext();
   const [present, setPresent] = useState<string[]>([]);
   const [mode, setMode] = useState<Mode>("winner");
   const [size, setSize] = useState<Size>(1);
@@ -305,7 +305,7 @@ function NoSession() {
           <PresentList present={present} onToggle={toggle} />
           <ModePicker mode={mode} size={size} onChange={(m, s) => (setMode(m), setSize(s))} />
           {error && <ErrorNote message={error} />}
-          <button className="btn-primary" disabled={busy || present.length < size * 2} onClick={() => run(() => db().setSession(view.id, mode, size, present))}>
+          <button className="btn-primary" disabled={busy || present.length < size * 2} onClick={() => run(async () => (await db().setSession(view.id, mode, size, present), await reload()))}>
             Start
             <Icon name="arrow" />
           </button>
