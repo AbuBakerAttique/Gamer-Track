@@ -5,12 +5,11 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { AppSetup } from "@/components/app-setup";
+import { Landing } from "./landing";
 import { FRIENDS_CHANGED } from "@/components/friend-alerts";
 import { ScanQr } from "@/components/scan-qr";
-import { SignInButtons } from "@/components/sign-in";
 import { Empty, ErrorNote, Icon, Screen, Spinner } from "@/components/ui";
 import { takeNext, useAuth } from "@/lib/auth";
-import { APP_NAME } from "@/lib/brand";
 import { ordinal } from "@/lib/format";
 import type { GroupSummary } from "@/lib/game/types";
 import { groupSummary } from "@/lib/game/views";
@@ -36,32 +35,6 @@ export default function Home({ publicGroups }: { publicGroups?: React.ReactNode 
   if (!userId) return <Landing publicGroups={publicGroups} />;
   if (!profile) return <Spinner />;
   return <MyGroups userId={userId} publicGroups={publicGroups} />;
-}
-
-function Landing({ publicGroups }: { publicGroups?: React.ReactNode }) {
-  return (
-    <main className="relative flex flex-1 flex-col overflow-hidden">
-      <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden>
-        <div className="hero-bg" />
-      </div>
-      {/* Phones: one column. Wide screens: sign-in on the left, global table and public groups on the right. */}
-      <div className="relative mx-auto grid w-full max-w-md flex-1 content-center gap-10 px-5 py-10 lg:max-w-5xl lg:grid-cols-2 lg:items-center lg:gap-16">
-        <div className="flex w-full max-w-md flex-col gap-8">
-          <div className="flex items-center gap-2 text-sm font-bold">
-            <Image src="/icon.svg" alt="" width={28} height={28} />
-            {APP_NAME}
-          </div>
-          <h1 className="display text-[clamp(2.75rem,14vw,3.5rem)]">
-            Bragging <span className="italic">rights,</span>
-            <br />
-            <span className="glow text-accent">settled.</span>
-          </h1>
-          <SignInButtons />
-        </div>
-        <div className="flex w-full max-w-md flex-col gap-8 empty:hidden">{publicGroups}</div>
-      </div>
-    </main>
-  );
 }
 
 function MyGroups({ userId, publicGroups }: { userId: string; publicGroups?: React.ReactNode }) {
