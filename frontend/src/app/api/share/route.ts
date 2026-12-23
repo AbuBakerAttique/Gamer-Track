@@ -1,0 +1,22 @@
+import { DataError } from "@/lib/data";
+import { createShare, parseShareRequest, shareConfig } from "@/lib/server/share";
+
+/**
+ * POST /api/share with the user's access token (Authorization: Bearer <token>) and what to
+ * share, for example {"kind": "result", "groupId": "...", "ref": "<match id>"}. Returns
+ * {"code": "..."} for the link /s/<code>. The card itself is built here from real data.
+ */
+export async function POST(request: Request) {
+  const config = shareConfig();
+  if (!config) return Response.json({ error: "Sharing is not set up on this server yet." }, { status: 503 });
+  const token = request.headers.get("authorization")?.match(/^Bearer (.+)$/)?.[1];
+  if (!token) return Response.json({ error: "Sign in to continue" }, { status: 401 });
+  try {
+    const code = await createShare(config, token, parseShareRequest(await request.json().catch(() => null)));
+    return Response.json({ code });
+  } catch (e) {
+    if (e instanceof DataError) return Response.json({ error: e.message }, { status: e.status });
+    console.error("share failed", e);
+    return Response.json({ error: "The card could not be made. Try again." }, { status: 500 });
+  }
+}

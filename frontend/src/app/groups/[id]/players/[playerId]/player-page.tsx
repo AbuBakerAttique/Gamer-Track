@@ -6,7 +6,7 @@ import { ShareCardButton } from "@/components/share-card";
 import { SignedIn } from "@/components/signed-in";
 import { Empty, Screen, TopBar, signed } from "@/components/ui";
 import { monthName, shortDate } from "@/lib/format";
-import { seasonCard, seasonsPlayed } from "@/lib/game/cards";
+import { seasonsPlayed } from "@/lib/game/cards";
 import { playerPage } from "@/lib/game/views";
 import { GroupLoader } from "../../group-screen";
 import { BadgeCard } from "@/components/badge-card";
@@ -164,15 +164,11 @@ function SeasonCards({ playerId }: { playerId: string }) {
           <li key={season} className="flex min-h-11 items-center gap-2 rounded-2xl bg-surface pl-4 pr-1 text-sm">
             <span className="flex-1 font-semibold">{monthName(season)}</span>
             <ShareCardButton
-              groupId={view.id}
               title={`${monthName(season)} season card`}
               label="Card"
               className="btn-quiet min-h-9 px-3 text-sm"
               iconSize={16}
-              make={() => {
-                const card = seasonCard(data, season, playerId);
-                return card && { kind: "season", ref: `${season}:${playerId}`, card };
-              }}
+              request={() => ({ kind: "season", groupId: view.id, season, playerId })}
             />
           </li>
         ))}

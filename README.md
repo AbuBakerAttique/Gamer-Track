@@ -30,7 +30,7 @@ npm install
 npm run dev             # http://localhost:3000
 ```
 
-For local `.env.local`, use the API URL and publishable key that `supabase start` prints, and set `NEXT_PUBLIC_EMAIL_SIGN_IN=1`. Google sign-in needs a Google OAuth client, so locally you sign in with an email code instead: the code arrives in Mailpit at http://127.0.0.1:54424.
+For local `.env.local`, use the API URL, publishable key and secret key that `supabase start` prints (`SUPABASE_SECRET_KEY` is needed to share cards), and set `NEXT_PUBLIC_EMAIL_SIGN_IN=1`. Google sign-in needs a Google OAuth client, so locally you sign in with an email code instead: the code arrives in Mailpit at http://127.0.0.1:54424.
 
 The local keys are the same for everyone and nothing has to be shared between teammates; `supabase status` prints them again at any time. The local database starts empty: sign in, choose a username and create a group. If the sign-in email has a link instead of a code, open the link in the same browser.
 
@@ -60,9 +60,10 @@ GitHub Actions runs all of these, `test:db` included, on every pull request and 
 | `NEXT_PUBLIC_SITE_URL` | The site's address, such as `https://gamenight.example`. Used for links on shared cards and link previews. On Vercel the production domain is used when unset. |
 | `NEXT_PUBLIC_GOOGLE_SIGN_IN` | `1` to show "Continue with Google" (needs Google set up in Supabase). Unset: email and password only. |
 | `NEXT_PUBLIC_EMAIL_SIGN_IN` | `1` for local testing only. Leave unset in production. |
+| `SUPABASE_SECRET_KEY` | **Server only, never `NEXT_PUBLIC_`.** The Supabase secret key, used by `/api/share` to save shared cards it has built from real results. Without it, sharing a card says "Sharing is not set up". Locally, the secret key `supabase start` printed. |
 
 ## Deploy
 
 1. Create a Supabase project. Link it and push the migrations: `supabase link --project-ref <ref>` then `supabase db push`.
 2. In Supabase, under Authentication: switch on Google with a Google OAuth client ID and secret, and add `https://<your domain>/auth/callback` and `http://localhost:3000/auth/callback` to the redirect URLs. Set the site URL to the production URL.
-3. Create one Vercel project with Root Directory `frontend` and the two `NEXT_PUBLIC_SUPABASE_*` variables. The old backend Vercel project is no longer used.
+3. Create one Vercel project with Root Directory `frontend`, the two `NEXT_PUBLIC_SUPABASE_*` variables, and `SUPABASE_SECRET_KEY` (the project's secret key, for sharing cards; keep it out of anything `NEXT_PUBLIC_`). The old backend Vercel project is no longer used.

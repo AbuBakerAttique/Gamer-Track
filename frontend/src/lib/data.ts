@@ -16,7 +16,7 @@ import type {
   Session,
   Side,
 } from "./game/types";
-import type { Card, PublicGroupData, PublicGroupSummary, SharedCard, ShareInput } from "./game/cards";
+import type { PublicGroupData, PublicGroupSummary, SharedCard } from "./game/cards";
 import type { Challenge, GlobalData, MyGlobal } from "./game/global";
 import type { CardResult, Game, GameFormat } from "./game/card-games";
 
@@ -249,8 +249,6 @@ export function gameData(db: SupabaseClient) {
 
     setPublicPage: (g: string, on: boolean) => rpc("set_public_page", { g, turn_on: on }),
     agreePublicPage: (g: string, agree: boolean) => rpc("agree_public_page", { g, agree }),
-    /** Saves a card and returns its short code, for the link /s/<code>. */
-    share: (g: string, card: ShareInput) => rpc<string>("create_share", { g, kind: card.kind, ref: card.ref, card: card.card }),
 
     // Step 10: confirmation, disputes, merging.
     confirmMatch: (id: string) => rpc("confirm_match", { match_id: id }),
@@ -288,7 +286,6 @@ export function gameData(db: SupabaseClient) {
     block: (username: string, block = true) => rpc("block_user", { username, block }),
     myBlocks: () => rpc<string[]>("my_blocks"),
     report: (username: string, reason: string, challengeId: string | null = null) => rpc("report_user", { username, reason, challenge_id: challengeId }),
-    shareGlobal: (kind: "player" | "rank", card: Card) => rpc<string>("create_global_share", { kind, card }),
 
     // Friends.
     myFriends: () => rpc<Friend[]>("my_friends"),
