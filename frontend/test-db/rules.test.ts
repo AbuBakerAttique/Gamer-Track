@@ -357,24 +357,41 @@ describe("live updates", () => {
   test("a saved result reaches another member's open screen within a second or so", async () => {
     const { ali, v, id, pid } = await hostel();
     const hamza = await hamzaJoins(v.inviteCode!, pid("Hamza"));
-    let sentAt = 0;
-    const arrived = await new Promise<number>((resolve, reject) => {
-      const timer = setTimeout(() => reject(new Error("no change signal within 5 seconds")), 5000);
-      hamza.db
-        .channel(`group:${id}`)
-        .on("broadcast", { event: "changed" }, () => {
-          if (!sentAt) return;
-          clearTimeout(timer);
-          resolve(Date.now());
-        })
-        .subscribe(async (status) => {
-          if (status !== "SUBSCRIBED") return;
-          sentAt = Date.now();
-          await ali.data.saveMatch(id, null, { sideA: [v.me], sideB: [pid("Hamza")], goalsA: 2, goalsB: 0, halfLength: 4, clubA: "", clubB: "", penaltyWinner: null });
-        });
-    });
-    assert.ok(arrived - sentAt < 2000, `took ${arrived - sentAt} ms`);
-    await hamza.db.removeAllChannels();
+    const save = (goalsA: number) =>
+      ali.data.saveMatch(id, null, { sideA: [v.me], sideB: [pid("Hamza")], goalsA, goalsB: 0, halfLength: 4, clubA: "", clubB: "", penaltyWinner: null });
+
+    // Every change signal that reaches Hamza's open screen, in order.
+    let waiting: (() => void) | null = null;
+    const nextSignal = (ms: number) =>
+      new Promise<boolean>((resolve) => {
+        const timer = setTimeout(() => ((waiting = null), resolve(false)), ms);
+        waiting = () => (clearTimeout(timer), (waiting = null), resolve(true));
+      });
+    const channel = hamza.db.channel(`group:${id}`).on("broadcast", { event: "changed" }, () => waiting?.());
+
+    // The channel is always closed, otherwise the open connection keeps the process running.
+    try {
+      // Realtime can still be starting (as in CI right after `supabase start`): allow 20 s to
+      // connect, and warm up until a first signal gets through.
+      await new Promise<void>((resolve, reject) => {
+        const timer = setTimeout(() => reject(new Error("realtime did not connect within 20 seconds")), 20_000);
+        channel.subscribe((status) => status === "SUBSCRIBED" && (clearTimeout(timer), resolve()));
+      });
+      let warm = false;
+      for (let i = 0; i < 10 && !warm; i++) {
+        const signal = nextSignal(3000);
+        await save(1);
+        warm = await signal;
+      }
+      assert.ok(warm, "no change signal within 30 seconds of saving");
+
+      // The real check: once connected, a saved result arrives within 2 seconds.
+      const signal = nextSignal(2000);
+      await save(2);
+      assert.ok(await signal, "a saved result took more than 2 seconds to arrive");
+    } finally {
+      await hamza.db.removeAllChannels();
+    }
   });
 });
 
