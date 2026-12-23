@@ -8,89 +8,93 @@ import { APP_NAME } from "@/lib/brand";
 export function Landing({ publicGroups }: { publicGroups?: React.ReactNode }) {
   return (
     <main className="relative flex flex-1 flex-col overflow-hidden">
-      <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden>
+      <div className="pointer-events-none absolute inset-x-0 top-0 h-[48rem] overflow-hidden opacity-50" aria-hidden>
         <div className="hero-bg" />
       </div>
 
-      {/* Phones: one column. Wide screens: the pitch and sign-in on the left, a game night on the right. */}
-      <section className="relative mx-auto grid w-full max-w-md gap-12 px-5 pt-10 pb-16 lg:min-h-[min(calc(100svh-2rem),52rem)] lg:max-w-6xl lg:grid-cols-[1fr_1.05fr] lg:items-center lg:gap-16">
-        <div className="flex w-full max-w-md flex-col gap-7" id="start">
-          <div className="flex items-center gap-2 text-sm font-bold">
-            <Image src="/icon.svg" alt="" width={28} height={28} />
-            {APP_NAME}
-          </div>
-          <div className="flex flex-col gap-4">
-            <h1 className="display text-[clamp(2.75rem,14vw,4rem)]">
+      <header className="relative mx-auto flex w-full max-w-md items-center justify-between px-5 pt-6 lg:max-w-6xl">
+        <span className="flex items-center gap-2 text-sm font-bold tracking-tight">
+          <Image src="/icon.svg" alt="" width={26} height={26} />
+          {APP_NAME}
+        </span>
+        <nav className="flex items-center gap-5 text-sm font-semibold text-muted">
+          <Link href="/rules" className="hidden transition hover:text-foreground sm:inline">
+            How points work
+          </Link>
+          <Link href="/global" className="hidden transition hover:text-foreground sm:inline">
+            Global table
+          </Link>
+          <a href="#start" className="text-foreground underline decoration-accent decoration-2 underline-offset-4">
+            Sign in
+          </a>
+        </nav>
+      </header>
+
+      {/* Phones: one column. Wide screens: the pitch and sign-in on the left, what it does on the right. */}
+      <section className="relative mx-auto grid w-full max-w-md gap-14 px-5 pt-14 pb-20 lg:max-w-6xl lg:grid-cols-[1fr_0.95fr] lg:items-center lg:gap-20 lg:pt-20 lg:pb-28">
+        <div className="flex w-full max-w-md flex-col gap-8" id="start">
+          <div className="flex flex-col gap-5">
+            <span className="label text-accent">For FC game nights with friends</span>
+            <h1 className="display text-[clamp(2.75rem,13vw,4.25rem)]">
               Bragging <span className="italic">rights,</span>
               <br />
               <span className="glow text-accent">settled.</span>
             </h1>
-            <p className="text-lg text-muted">
-              Run your FC game night from one phone: whose turn it is, every score, a live table and ratings, badges and streaks. No more arguing about who&apos;s
-              really the best.
+            <p className="max-w-[34ch] text-lg leading-relaxed text-muted">
+              The turns, the scores and the table for your game night, on everyone&apos;s phone. So the argument about who&apos;s best ends with a number.
             </p>
           </div>
-          <ul className="flex flex-wrap gap-2 text-xs font-bold" aria-label="Good to know">
-            {["Free", "No app store", "Any phone", "1v1 and 2v2"].map((t) => (
-              <li key={t} className="flex items-center gap-1 rounded-full bg-surface/80 px-3 py-1.5 shadow-sm">
-                <Icon name="check" size={14} className="text-gain" />
-                {t}
-              </li>
-            ))}
-          </ul>
           <SignInButtons />
+          <p className="text-sm text-muted">Free · Works in any phone browser · No app store needed</p>
         </div>
 
-        <Preview />
+        <Overview />
       </section>
 
-      <div className="relative mx-auto flex w-full max-w-md flex-col gap-20 px-5 pb-16 lg:max-w-6xl">
-        <section className="flex flex-col gap-6" aria-labelledby="how">
+      <div className="relative mx-auto flex w-full max-w-md flex-col gap-24 px-5 pb-16 lg:max-w-6xl">
+        <section className="flex flex-col gap-10" aria-labelledby="how">
           <Heading id="how" kicker="How it works" title="Ready in a minute" />
-          <ol className="grid gap-3 lg:grid-cols-3">
+          <ol className="grid gap-10 lg:grid-cols-3 lg:gap-12">
             {STEPS.map((s, i) => (
-              <li key={s.title} className="card flex items-start gap-4 !p-5">
-                <span className="display glow shrink-0 text-5xl">{i + 1}</span>
-                <span className="flex flex-col gap-1">
-                  <span className="font-bold">{s.title}</span>
-                  <span className="text-sm text-muted">{s.text}</span>
-                </span>
+              <li key={s.title} className="flex flex-col gap-3 border-t border-foreground/15 pt-5">
+                <span className="text-sm font-bold text-accent tabular-nums">0{i + 1}</span>
+                <span className="text-xl font-bold tracking-tight">{s.title}</span>
+                <span className="leading-relaxed text-muted">{s.text}</span>
               </li>
             ))}
           </ol>
         </section>
 
         {publicGroups && (
-          <section className="flex flex-col gap-6" aria-labelledby="playing">
+          <section className="flex flex-col gap-10" aria-labelledby="playing">
             <Heading id="playing" kicker="Right now" title="Who's playing" />
-            <div className="grid gap-8 empty:hidden lg:grid-cols-2 lg:items-start">{publicGroups}</div>
+            <div className="grid gap-10 empty:hidden lg:grid-cols-2 lg:items-start">{publicGroups}</div>
           </section>
         )}
 
-        <section className="relative overflow-hidden rounded-[32px] bg-[#1c1612] p-8 text-white sm:p-10">
-          <div className="pointer-events-none absolute -top-24 -right-24 size-72 rounded-full bg-accent/40 blur-3xl" aria-hidden />
-          <div className="relative flex flex-col items-start gap-5 lg:flex-row lg:items-center lg:justify-between">
-            <div className="flex flex-col gap-2">
-              <h2 className="display text-[clamp(2rem,8vw,3rem)]">
-                Your next game night, <span className="text-orange-400">sorted.</span>
-              </h2>
-              <p className="text-white/70">Make a group, send the link, and let the table do the talking.</p>
-            </div>
-            <a href="#start" className="btn-primary shrink-0">
-              Create a free account
-              <Icon name="arrow" size={18} />
-            </a>
-          </div>
+        <section className="flex flex-col items-start gap-6 border-t border-foreground/15 pt-12 lg:flex-row lg:items-end lg:justify-between">
+          <h2 className="display max-w-[16ch] text-[clamp(2rem,7vw,3.25rem)]">
+            Your next game night, <span className="glow text-accent">sorted.</span>
+          </h2>
+          <a href="#start" className="btn-primary shrink-0">
+            Create a free account
+            <Icon name="arrow" size={18} />
+          </a>
         </section>
 
-        <footer className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-sm text-muted">
-          <span className="font-bold">{APP_NAME}</span>
-          <Link href="/rules" className="underline">
-            How points work
-          </Link>
-          <Link href="/global" className="underline">
-            Global table
-          </Link>
+        <footer className="flex flex-col gap-3 border-t border-foreground/10 pt-6 text-sm text-muted sm:flex-row sm:items-center sm:justify-between">
+          <span className="flex items-center gap-2 font-semibold text-foreground">
+            <Image src="/icon.svg" alt="" width={20} height={20} />
+            {APP_NAME}
+          </span>
+          <span className="flex gap-5">
+            <Link href="/rules" className="transition hover:text-foreground">
+              How points work
+            </Link>
+            <Link href="/global" className="transition hover:text-foreground">
+              Global table
+            </Link>
+          </span>
         </footer>
       </div>
     </main>
@@ -98,83 +102,46 @@ export function Landing({ publicGroups }: { publicGroups?: React.ReactNode }) {
 }
 
 const STEPS = [
-  { title: "Make a group", text: "Name it and add your friends, even ones without an account yet." },
-  { title: "Share the link", text: "Friends join with a link or QR code and pick their name from the list." },
-  { title: "Play and enter scores", text: "Tap the score after each game. The turns, table and badges update for everyone." },
+  { title: "Make a group", text: "Name it and add your friends. They don't need an account to be in it." },
+  { title: "Share the link", text: "Friends join from a link or QR code and pick their own name." },
+  { title: "Play, then tap the score", text: "Turns, table, ratings and badges update on everyone's phone." },
 ];
 
-function Heading({ id, kicker, title }: { id: string; kicker: string; title: string }) {
+const OVERVIEW = [
+  { title: "Turns", text: "Winner stays on, fair rotation or round robin. Everyone sees who's next." },
+  { title: "Ratings", text: "Beat a stronger player, gain more. A new season starts every month." },
+  { title: "Records", text: "Streaks, badges and monthly titles that outlast the night." },
+  { title: "Big screen", text: "TV mode shows the match, the queue and the table for the room." },
+];
+
+/** What the app does, in four lines: a quiet panel beside the sign-in. */
+function Overview() {
   return (
-    <div className="flex flex-col gap-2">
-      <span className="label text-accent">{kicker}</span>
-      <h2 id={id} className="display text-[clamp(1.875rem,7vw,2.75rem)]">
-        {title}
-      </h2>
+    <div className="relative w-full overflow-hidden rounded-[28px] bg-[#1c1612] p-7 text-white sm:p-9">
+      <div className="pointer-events-none absolute -top-32 -right-32 size-80 rounded-full bg-accent/25 blur-3xl" aria-hidden />
+      <div className="relative flex flex-col gap-8">
+        <p className="text-sm font-semibold text-white/60">One app for the whole night</p>
+        <dl className="flex flex-col">
+          {OVERVIEW.map((o, i) => (
+            <div key={o.title} className="grid grid-cols-[2.5rem_1fr] gap-x-3 border-t border-white/10 py-5 first:border-t-0 first:pt-0 last:pb-0">
+              <dt className="row-span-2 pt-0.5 text-sm font-bold text-orange-400 tabular-nums">0{i + 1}</dt>
+              <dt className="font-bold tracking-tight">{o.title}</dt>
+              <dd className="text-sm leading-relaxed text-white/60">{o.text}</dd>
+            </div>
+          ))}
+        </dl>
+      </div>
     </div>
   );
 }
 
-/** A made-up game night, to show what the app looks like. */
-function Preview() {
-  const table = [
-    { name: "Hamza", record: "6-1-2", rating: 1086, change: "+20" },
-    { name: "Ali", record: "5-2-2", rating: 1042, change: "−20" },
-    { name: "Bilal", record: "3-1-5", rating: 968, change: "" },
-  ];
+function Heading({ id, kicker, title }: { id: string; kicker: string; title: string }) {
   return (
-    <div className="relative mx-auto w-full max-w-md lg:max-w-none" aria-label="Example: a game night in GameNight" role="img">
-      <div className="relative flex flex-col gap-5 rounded-[32px] bg-[#15100c] p-6 text-white shadow-2xl shadow-[#7c4a1e]/30 sm:p-8 lg:rotate-[1.5deg]">
-        <div className="flex items-center gap-2 text-sm">
-          <span className="font-black uppercase">Hostel 4B</span>
-          <span className="tag border-accent text-orange-400">Live</span>
-          <span className="ml-auto text-white/50">Winner stays on · 1v1</span>
-        </div>
-
-        <div className="flex flex-col gap-2 rounded-3xl bg-white/[0.06] p-5">
-          <span className="label text-white/50">Now playing</span>
-          <span className="display text-[clamp(2rem,8vw,3rem)]">
-            Hamza <span className="mx-[0.12em] text-white/40 italic">v</span> <span className="text-orange-400">Bilal</span>
-          </span>
-          <span className="text-sm text-white/60">4 minute halves · Hamza is on 3 wins in a row 🔥</span>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="label mr-1 text-white/50">Next up</span>
-          {["Ali", "Usman", "Saad"].map((n, i) => (
-            <span key={n} className="flex items-center gap-2 rounded-full bg-white/10 py-1 pr-3 pl-1 text-sm font-bold">
-              <span className="grid size-6 place-items-center rounded-full bg-white/15 text-xs">{i + 1}</span>
-              {n}
-            </span>
-          ))}
-        </div>
-
-        <ol className="flex flex-col divide-y divide-white/10 rounded-3xl bg-white/[0.06] px-4">
-          {table.map((r, i) => (
-            <li key={r.name} className="flex items-center gap-3 py-3 text-sm">
-              <span className={`w-4 font-black ${i === 0 ? "text-amber-400" : "text-white/50"}`}>{i + 1}</span>
-              <span className="flex-1 font-bold">{r.name}</span>
-              {r.change && <span className={`font-bold ${r.change.startsWith("+") ? "text-green-400" : "text-red-400"}`}>{r.change}</span>}
-              <span className="text-white/50 tabular-nums">{r.record}</span>
-              <span className="w-12 text-right font-black tabular-nums">{r.rating}</span>
-            </li>
-          ))}
-        </ol>
-      </div>
-
-      {/* Floating cards: a result coming in and a badge. */}
-      <div className="absolute -top-5 right-3 flex items-center gap-2 rounded-2xl bg-surface px-4 py-2.5 text-sm text-foreground shadow-xl sm:-right-4 lg:-top-7 lg:rotate-[-3deg]">
-        <span className="label text-accent">Full time</span>
-        <span className="font-black tabular-nums">Hamza 3–1 Ali</span>
-      </div>
-      <div className="absolute -bottom-6 left-3 flex items-center gap-3 rounded-2xl bg-surface px-4 py-3 text-foreground shadow-xl sm:-left-6 lg:rotate-[-2deg]">
-        <span className="grid size-9 place-items-center rounded-full bg-gold/15 text-gold">
-          <Icon name="medal" size={18} />
-        </span>
-        <span className="flex flex-col leading-tight">
-          <span className="text-xs text-muted">New badge</span>
-          <span className="font-bold">Hat-trick</span>
-        </span>
-      </div>
+    <div className="flex flex-col gap-3">
+      <span className="label text-accent">{kicker}</span>
+      <h2 id={id} className="display text-[clamp(1.875rem,7vw,2.75rem)]">
+        {title}
+      </h2>
     </div>
   );
 }
