@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import { Suspense } from "react";
+import { AppShell } from "@/components/app-shell";
 import { FriendAlerts } from "@/components/friend-alerts";
 import { AuthProvider } from "@/lib/auth";
 import { APP_NAME } from "@/lib/brand";
@@ -37,10 +38,12 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html lang="en" className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}>
       <body className="flex min-h-full flex-col">
         <AuthProvider>
-          <Suspense>
-            <FriendAlerts />
-          </Suspense>
-          {children}
+          <AppShell>
+            <Suspense>
+              <FriendAlerts />
+            </Suspense>
+            {children}
+          </AppShell>
         </AuthProvider>
       </body>
     </html>
