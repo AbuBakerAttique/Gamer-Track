@@ -1,18 +1,28 @@
-// GameNight service worker: shows push notifications, opens the app when one is tapped, and shows
-// an "offline" page instead of the browser's error page when a page can't load.
-// Pages themselves are not saved, so a new version of the site is always used.
+// GameNight service worker:
+// - opens instantly and works offline: the app's files are saved once (their names change with
+//   every build), and each page is saved when it loads, for when there is no connection;
+// - a new version waits until the player taps "Reload" on the banner (UpdatePrompt), so it never
+//   swaps out under someone mid-game;
+// - shows push notifications and opens the app when one is tapped.
 
-// Raise the number when offline.html changes, so phones fetch the new one.
-const OFFLINE_CACHE = "gamenight-offline-v1";
+// Raise VERSION whenever this file or offline.html changes: phones then see "a new version is ready",
+// and the caches of the old version are deleted once the new one takes over.
+const VERSION = 2;
+const STATIC_CACHE = `gamenight-static-v${VERSION}`;
+const PAGE_CACHE = `gamenight-pages-v${VERSION}`;
 const OFFLINE_URL = "/offline.html";
+const PRECACHE = [OFFLINE_URL, "/icon.svg", "/icon-192.png"];
+// Saved pages and page data are capped so the cache can't grow without end.
+const MAX_PAGES = 80;
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
     (async () => {
-      const cache = await caches.open(OFFLINE_CACHE);
-      // "reload" skips the browser's HTTP cache, so the saved copy is the current one.
-      await cache.addAll([new Request(OFFLINE_URL, { cache: "reload" }), new Request("/icon.svg", { cache: "reload" })]);
-      await self.skipWaiting();
+      const cache = await caches.open(STATIC_CACHE);
+      // "reload" skips the browser's HTTP cache, so the saved copies are the current ones.
+      await cache.addAll(PRECACHE.map((url) => new Request(url, { cache: "reload" })));
+      // No skipWaiting() here: the first install takes over by itself, and an update waits for the
+      // player (see "message" below).
     })(),
   );
 });
@@ -20,36 +30,97 @@ self.addEventListener("install", (event) => {
 self.addEventListener("activate", (event) => {
   event.waitUntil(
     (async () => {
-      // Remove what older versions of this file saved.
-      for (const name of await caches.keys()) if (name.startsWith("gamenight-") && name !== OFFLINE_CACHE) await caches.delete(name);
+      for (const name of await caches.keys()) {
+        if (name.startsWith("gamenight-") && name !== STATIC_CACHE && name !== PAGE_CACHE) await caches.delete(name);
+      }
       await self.clients.claim();
     })(),
   );
 });
 
-// Page loads only: when the network fails, show the saved offline page. Everything else goes
-// to the network as if there were no service worker.
-self.addEventListener("fetch", (event) => {
-  const { request } = event;
-  if (request.mode !== "navigate" || request.method !== "GET") return;
-  event.respondWith(
-    (async () => {
-      try {
-        return await fetch(request);
-      } catch {
-        const cache = await caches.open(OFFLINE_CACHE);
-        return (await cache.match(OFFLINE_URL)) ?? Response.error();
-      }
-    })(),
-  );
+// The page's "Reload" button: the waiting version takes over, and the page reloads.
+self.addEventListener("message", (event) => {
+  if (event.data?.type === "SKIP_WAITING") self.skipWaiting();
 });
 
-// The offline page's icon, when there is no network.
+/** Hashed build files, fonts, icons and game pictures: they never change under the same name. */
+const isStatic = (url) =>
+  url.pathname.startsWith("/_next/static/") ||
+  url.pathname.startsWith("/games/") ||
+  /^\/(icon[\w-]*\.(png|svg)|badge-96\.png|apple-icon\.png)$/.test(url.pathname);
+
+/** Pages that must always come fresh: sign-in links carry one-time codes. */
+const neverSaved = (url) => url.pathname.startsWith("/api/") || url.pathname.startsWith("/auth/") || url.pathname === "/sw.js";
+
 self.addEventListener("fetch", (event) => {
-  const url = new URL(event.request.url);
-  if (event.request.method !== "GET" || url.origin !== self.location.origin || url.pathname !== "/icon.svg") return;
-  event.respondWith(fetch(event.request).catch(async () => (await caches.match("/icon.svg")) ?? Response.error()));
+  const { request } = event;
+  if (request.method !== "GET") return;
+  const url = new URL(request.url);
+  if (url.origin !== self.location.origin || neverSaved(url)) return;
+
+  if (request.mode === "navigate") {
+    event.respondWith(page(event));
+  } else if (url.searchParams.has("_rsc")) {
+    // Next.js page data. A page opened directly is only a shell that fetches this to finish
+    // (partial prerendering), so without it a saved page would load forever offline. It's the
+    // same for everyone: the server can't tell who is signed in (the session is in the browser).
+    event.respondWith(pageData(event));
+  } else if (isStatic(url)) {
+    event.respondWith(staticFile(request));
+  }
+  // Anything else (data from Supabase, the share API) goes to the network as usual.
 });
+
+/** Saves a fresh response for later, dropping the oldest entries past MAX_PAGES. */
+function save(event, cache, response) {
+  if (!response.ok || response.type !== "basic") return;
+  event.waitUntil(
+    (async () => {
+      await cache.put(event.request, response.clone());
+      const keys = await cache.keys();
+      for (const old of keys.slice(0, Math.max(0, keys.length - MAX_PAGES))) await cache.delete(old);
+    })(),
+  );
+}
+
+/** Network first, so a new version of the site shows at once; the saved copy when offline. */
+async function page(event) {
+  const { request } = event;
+  const cache = await caches.open(PAGE_CACHE);
+  try {
+    const response = await fetch(request);
+    save(event, cache, response);
+    return response;
+  } catch {
+    // The same page saved earlier; a group page saved with another ?tab= is the same app shell.
+    const saved = (await cache.match(request)) ?? (await cache.match(request, { ignoreSearch: true }));
+    if (saved) return saved;
+    return (await caches.match(OFFLINE_URL)) ?? Response.error();
+  }
+}
+
+/** Next.js page data, network first. Offline, the saved copy for this URL, whatever headers it was asked with. */
+async function pageData(event) {
+  const { request } = event;
+  const cache = await caches.open(PAGE_CACHE);
+  try {
+    const response = await fetch(request);
+    save(event, cache, response);
+    return response;
+  } catch {
+    return (await cache.match(request)) ?? (await cache.match(request, { ignoreVary: true })) ?? Response.error();
+  }
+}
+
+/** Saved once and served from the cache from then on. */
+async function staticFile(request) {
+  const cache = await caches.open(STATIC_CACHE);
+  const saved = await cache.match(request);
+  if (saved) return saved;
+  const response = await fetch(request);
+  if (response.ok && response.type === "basic") await cache.put(request, response.clone()).catch(() => {});
+  return response;
+}
 
 self.addEventListener("push", (event) => {
   let data = {};
