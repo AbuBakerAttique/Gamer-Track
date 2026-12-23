@@ -44,12 +44,13 @@ npm run lint
 npm run typecheck
 npm test               # game logic: ratings, queue, streaks, badges
 npm run test:db        # the rules in the database, as real signed-in users (needs `supabase start`)
+npm run test:smoke     # every page in a browser, computer and phone (needs `supabase start` and `npm run build`)
 npm run build
 ```
 
-GitHub Actions runs all of these, `test:db` included, on every pull request and every push to `main` ([.github/workflows/ci.yml](.github/workflows/ci.yml)). Work on a branch and open a pull request; merge once the checks are green.
+GitHub Actions runs all of these, `test:db` and `test:smoke` included, on every pull request and every push to `main` ([.github/workflows/ci.yml](.github/workflows/ci.yml)). Work on a branch and open a pull request; merge once the checks are green.
 
-`npm run test:db` needs `frontend/.env.test.local` with `SUPABASE_SECRET_KEY` (the local secret key from `supabase start`), used only to create test users.
+`npm run test:db` and `npm run test:smoke` need `frontend/.env.test.local` with `SUPABASE_SECRET_KEY` (the local secret key from `supabase start`), used only to create test users.
 
 ## Environment variables
 
