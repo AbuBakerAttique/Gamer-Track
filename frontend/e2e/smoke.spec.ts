@@ -109,5 +109,5 @@ test.describe("visitor", () => {
   test("welcome", async ({ page }) => visit(page, "/welcome", /./));
   test("rules", async ({ page }) => visit(page, "/rules", "How points work"));
   test("invite link", async ({ page }) => visit(page, `/join/${seed.invite}`, "Smoke FC"));
-  test("public profile", async ({ page }) => visit(page, `/u/${seed.username}`, seed.username));
+  test("global table", async ({ page }) => visit(page, "/global", seed.username));
 });

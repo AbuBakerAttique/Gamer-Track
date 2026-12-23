@@ -331,7 +331,7 @@ Players find opponents outside their own group, anywhere in the world, and play 
 - **Card games, next steps:** turn queue, badges, share cards and confirm/dispute for card games (first version, 23 December 2026: games per group, finishing-order results, one rating table per game)
 - **Other games**, and leaderboards between groups
 - Photo entry, inviting by username
-- Email and password login, push notifications for "your turn"
+- Push notifications for "your turn" (first version, 23 December 2026: install as an app, and push for friend requests, challenges, challenge scores to confirm, and disputes and join requests for admins)
 
 ## Open decisions
 

@@ -60,6 +60,13 @@ body {
   .field {
     @apply min-h-11 w-full min-w-0 rounded-2xl border border-foreground/15 bg-surface px-4 py-2.5 text-base outline-none placeholder:text-muted focus:border-accent focus:ring-2 focus:ring-accent/20;
   }
+  /* A dropdown that looks like the other fields, with its own arrow. */
+  .select {
+    @apply cursor-pointer appearance-none pr-11;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%235f544a' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-position: right 1rem center;
+    background-repeat: no-repeat;
+  }
   /* One per screen. */
   .btn-primary {
     @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-full px-6 font-bold text-white transition hover:brightness-110 active:scale-[0.97] disabled:opacity-40;

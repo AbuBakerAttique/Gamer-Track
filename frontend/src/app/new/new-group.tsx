@@ -5,6 +5,8 @@ import { useState } from "react";
 import { SignedIn } from "@/components/signed-in";
 import { ErrorNote, Icon, Screen, TopBar, useAction } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
+import type { GameFormat } from "@/lib/game/card-games";
+import { GAME_LIST, gameEmoji } from "@/lib/game/game-list";
 import { db } from "@/lib/supabase";
 
 export default function NewGroup() {
@@ -17,7 +19,19 @@ function Form() {
   const router = useRouter();
   const [name, setName] = useState("");
   const [guests, setGuests] = useState<string[]>([""]);
+  /** Other games to add with the group, besides football. */
+  const [games, setGames] = useState<{ name: string; format: GameFormat }[]>([]);
+  const [other, setOther] = useState("");
   const { busy, error, run } = useAction();
+
+  const picked = (n: string) => games.some((g) => g.name.toLowerCase() === n.trim().toLowerCase());
+  const toggleGame = (n: string, format: GameFormat) =>
+    setGames((list) => (picked(n) ? list.filter((g) => g.name.toLowerCase() !== n.toLowerCase()) : [...list, { name: n.trim(), format }]));
+  const addOther = () => {
+    if (other.trim() && !picked(other)) toggleGame(other, "ffa");
+    setOther("");
+  };
+  const custom = games.filter((g) => !GAME_LIST.some((group) => group.games.some((p) => p.name.toLowerCase() === g.name.toLowerCase())));
 
   const setGuest = (i: number, value: string) => {
     const next = guests.map((g, j) => (j === i ? value : g));
@@ -35,6 +49,8 @@ function Form() {
           e.preventDefault();
           run(async () => {
             const id = await db().createGroup(name, guests.map((g) => g.trim()).filter(Boolean));
+            // The group exists now; a game that fails to add can still be added in Settings.
+            for (const g of games) await db().addGame(id, g.name, g.format).catch(() => {});
             router.replace(`/groups/${id}?tab=tonight`);
           });
         }}
@@ -62,6 +78,71 @@ function Form() {
             />
           ))}
           <p className="text-xs text-muted">Friends can claim their name later with the invite link.</p>
+        </fieldset>
+
+        <fieldset className="flex flex-col gap-3">
+          <legend className="label mb-2">What do you play? Tap to add</legend>
+          <div className="flex flex-wrap gap-2">
+            <span className="tag tag-live min-h-10 px-4 text-sm normal-case tracking-normal" aria-label="FIFA / EA FC, always included">
+              ⚽ FIFA / EA FC
+              <Icon name="check" size={14} />
+            </span>
+          </div>
+          {GAME_LIST.map((group) => (
+            <div key={group.group} className="flex flex-col gap-2">
+              <span className="text-xs font-semibold text-muted">{group.group}</span>
+              <div className="flex flex-wrap gap-2">
+                {group.games.map((g) => {
+                  const on = picked(g.name);
+                  return (
+                    <button
+                      key={g.name}
+                      type="button"
+                      aria-pressed={on}
+                      onClick={() => toggleGame(g.name, g.format)}
+                      className={`tag min-h-10 px-4 text-sm normal-case tracking-normal transition ${on ? "border-accent bg-accent text-white" : "bg-surface"}`}
+                    >
+                      {g.emoji} {g.name}
+                      {on && <Icon name="check" size={14} />}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          ))}
+          {custom.length > 0 && (
+            <div className="flex flex-wrap gap-2">
+              {custom.map((g) => (
+                <button key={g.name} type="button" aria-pressed onClick={() => toggleGame(g.name, g.format)} className="tag min-h-10 border-accent bg-accent px-4 text-sm normal-case tracking-normal text-white">
+                  {gameEmoji(g.name)} {g.name}
+                  <Icon name="close" size={14} />
+                </button>
+              ))}
+            </div>
+          )}
+          <div className="flex gap-2">
+            <input
+              className="field"
+              value={other}
+              onChange={(e) => setOther(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") {
+                  e.preventDefault();
+                  addOther();
+                }
+              }}
+              placeholder="Something else? Type its name"
+              maxLength={30}
+              aria-label="Another game"
+            />
+            <button type="button" className="btn shrink-0" disabled={!other.trim()} onClick={addOther}>
+              <Icon name="plus" size={18} />
+              Add
+            </button>
+          </div>
+          <p className="text-xs text-muted">
+            {games.length ? `${games.length} more ${games.length === 1 ? "game" : "games"}, each with its own table.` : "Football only for now."} You can change this later in Settings.
+          </p>
         </fieldset>
 
         {error && <ErrorNote message={error} />}

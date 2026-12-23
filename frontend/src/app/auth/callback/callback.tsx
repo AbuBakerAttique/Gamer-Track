@@ -11,7 +11,7 @@ import { takeNext, useAuth } from "@/lib/auth";
  * session by itself; then they go where they were heading, or pick a username first.
  */
 export default function Callback() {
-  const { ready, userId, profile } = useAuth();
+  const { ready, userId, profile, profileError } = useAuth();
   const router = useRouter();
   const error = useSyncExternalStore(
     () => () => {},
@@ -20,11 +20,26 @@ export default function Callback() {
   );
 
   useEffect(() => {
-    if (!ready || !userId) return;
+    if (!ready || !userId || profileError) return;
     const next = takeNext();
     router.replace(profile ? next : `/welcome?next=${encodeURIComponent(next)}`);
-  }, [ready, userId, profile, router]);
+  }, [ready, userId, profile, profileError, router]);
 
+  // Opened somewhere without the sign-in in progress (another phone, or the mail app's browser):
+  // the email is confirmed all the same, so they only need to sign in.
+  if (ready && !userId && !error) {
+    return (
+      <Screen className="justify-center">
+        <h1 className="display text-4xl">
+          Email <span className="glow text-accent">confirmed</span>
+        </h1>
+        <p className="text-muted">Your account is ready. Sign in with your email and password.</p>
+        <Link className="btn-primary" href="/#start">
+          Sign in
+        </Link>
+      </Screen>
+    );
+  }
   if (error) {
     return (
       <Screen className="justify-center">

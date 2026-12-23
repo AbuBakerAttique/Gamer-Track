@@ -38,9 +38,10 @@ function PasswordForm({ next }: { next: string }) {
   const [password, setPassword] = useState("");
   const [confirmEmail, setConfirmEmail] = useState(false);
 
-  if (confirmEmail) {
-    return <p className="card text-center">Account made. Open the email we sent to {email} to confirm it, then sign in.</p>;
-  }
+  const [forgot, setForgot] = useState(false);
+
+  if (confirmEmail) return <CheckEmail email={email.trim()} onBack={() => setConfirmEmail(false)} />;
+  if (forgot) return <ForgotPassword initialEmail={email.trim()} onBack={() => setForgot(false)} />;
 
   return (
     <form
@@ -53,28 +54,105 @@ function PasswordForm({ next }: { next: string }) {
         });
       }}
     >
-      <div className="segmented" role="group" aria-label="Account">
-        <button type="button" aria-pressed={mode === "up"} onClick={() => setMode("up")}>New here</button>
-        <button type="button" aria-pressed={mode === "in"} onClick={() => setMode("in")}>I have an account</button>
+      <div className="segmented !bg-raised" role="group" aria-label="Account">
+        <button type="button" aria-pressed={mode === "up"} onClick={() => setMode("up")}>Create account</button>
+        <button type="button" aria-pressed={mode === "in"} onClick={() => setMode("in")}>Sign in</button>
       </div>
-      <input className="field" type="email" required placeholder="you@example.com" aria-label="Email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" />
+      <input className="field" type="email" required placeholder="Email address" aria-label="Email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" />
       <input
         className="field"
         type="password"
         required
         minLength={6}
-        placeholder={mode === "up" ? "Choose a password (6 or more characters)" : "Password"}
+        placeholder={mode === "up" ? "Password (at least 6 characters)" : "Password"}
         aria-label="Password"
         value={password}
         onChange={(e) => setPassword(e.target.value)}
         autoComplete={mode === "up" ? "new-password" : "current-password"}
       />
       <button className="btn-primary w-full" disabled={busy}>
-        {mode === "up" ? "Create account" : "Sign in"}
+        {mode === "up" ? "Create free account" : "Sign in"}
+        <Icon name="arrow" />
+      </button>
+      {mode === "in" && (
+        <button type="button" className="btn-quiet self-center text-sm" onClick={() => setForgot(true)}>
+          Forgot password?
+        </button>
+      )}
+      {error && <ErrorNote message={error} />}
+    </form>
+  );
+}
+
+/** Forgot password: emails a link that opens /auth/reset to choose a new one. */
+function ForgotPassword({ initialEmail, onBack }: { initialEmail: string; onBack: () => void }) {
+  const { sendPasswordReset } = useAuth();
+  const { busy, error, run } = useAction();
+  const [email, setEmail] = useState(initialEmail);
+  const [sent, setSent] = useState(false);
+  if (sent) {
+    return (
+      <div className="flex flex-col gap-3" role="status">
+        <span className="text-lg font-bold">Check your email</span>
+        <span className="text-sm text-muted">
+          If <b className="text-foreground">{email}</b> has an account, we sent it a link to choose a new password. Open it on this phone. Check spam if it is not there in a minute.
+        </span>
+        <button type="button" className="btn w-full" onClick={onBack}>
+          Back to sign in
+        </button>
+      </div>
+    );
+  }
+  return (
+    <form
+      className="flex flex-col gap-3"
+      onSubmit={(e) => {
+        e.preventDefault();
+        run(async () => {
+          await sendPasswordReset(email.trim());
+          setSent(true);
+        });
+      }}
+    >
+      <div className="flex flex-col gap-1">
+        <span className="text-lg font-bold">Forgot your password?</span>
+        <span className="text-sm text-muted">Enter your email and we will send you a link to choose a new one.</span>
+      </div>
+      <input className="field" type="email" required placeholder="Email address" aria-label="Email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" autoFocus />
+      <button className="btn-primary w-full" disabled={busy}>
+        Send reset link
         <Icon name="arrow" />
       </button>
       {error && <ErrorNote message={error} />}
+      <button type="button" className="btn-quiet self-center text-sm" onClick={onBack}>
+        Back to sign in
+      </button>
     </form>
+  );
+}
+
+/** After Create account, when Supabase wants the email confirmed first. */
+function CheckEmail({ email, onBack }: { email: string; onBack: () => void }) {
+  const { resendConfirmation } = useAuth();
+  const { busy, error, run } = useAction();
+  const [resent, setResent] = useState(false);
+  return (
+    <div className="flex flex-col gap-3" role="status">
+      <span className="grid size-12 place-items-center rounded-2xl bg-accent/10 text-accent">
+        <Icon name="check" />
+      </span>
+      <span className="text-lg font-bold">Check your email</span>
+      <span className="text-sm text-muted">
+        We sent a link to <b className="text-foreground">{email}</b>. Tap it to confirm your email, then come back and sign in. Check spam if it is not there in a minute.
+      </span>
+      <button className="btn w-full" disabled={busy || resent} onClick={() => run(async () => (await resendConfirmation(email), setResent(true)))}>
+        {resent ? "Email sent again" : "Send the email again"}
+      </button>
+      {error && <ErrorNote message={error} />}
+      <button type="button" className="btn-quiet self-center text-sm" onClick={onBack}>
+        Back to sign in
+      </button>
+    </div>
   );
 }
 

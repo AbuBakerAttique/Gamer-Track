@@ -12,12 +12,20 @@ type Auth = {
   userId: string | null;
   /** null when signed in without a username yet. */
   profile: Profile | null;
+  /** The profile could not be loaded (a network error), so it is not known whether there is a username. */
+  profileError: boolean;
   refreshProfile: () => Promise<void>;
   signInWithGoogle: (next?: string) => Promise<void>;
   /** Resolves to false when the account was made but Supabase wants the email confirmed first. */
   signUpWithPassword: (email: string, password: string, next?: string) => Promise<boolean>;
   signInWithPassword: (email: string, password: string, next?: string) => Promise<void>;
   sendEmailCode: (email: string, next?: string) => Promise<void>;
+  /** Emails a link to choose a new password. */
+  sendPasswordReset: (email: string) => Promise<void>;
+  /** Sets a new password for the signed-in user (after opening the reset link). */
+  setNewPassword: (password: string) => Promise<void>;
+  /** Sends the confirm-your-email message again. */
+  resendConfirmation: (email: string) => Promise<void>;
   verifyEmailCode: (email: string, code: string) => Promise<void>;
   signOut: () => Promise<void>;
 };
@@ -30,6 +38,15 @@ const NEXT_KEY = "gamenight-next";
 export function rememberNext(path: string) {
   localStorage.setItem(NEXT_KEY, path);
 }
+/** Supabase's email limits, in words a player understands. */
+function emailError(message: string): string {
+  // The whole site can only send a few emails an hour on the free email service.
+  if (/email rate limit/i.test(message)) return "Too many emails were sent in the last hour. Try again in an hour.";
+  // One address asking again too quickly.
+  if (/seconds/i.test(message)) return "Wait a minute before asking for another email.";
+  return message;
+}
+
 export function takeNext(): string {
   const next = localStorage.getItem(NEXT_KEY);
   localStorage.removeItem(NEXT_KEY);
@@ -41,12 +58,35 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [ready, setReady] = useState(!supabaseConfigured);
   const [session, setSession] = useState<Session | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
+  const [profileError, setProfileError] = useState(false);
+  /** Each load's number, so an older, slower load never overwrites a newer one. */
+  const loads = useRef(0);
 
   /** The user whose profile is loaded, so a new sign-in waits for its own profile. */
   const loadedFor = useRef<string | null>(null);
 
   const loadProfile = useCallback(async (s: Session | null) => {
-    setProfile(s ? await db().myProfile(s.user.id).catch(() => null) : null);
+    const load = ++loads.current;
+    let found: Profile | null = null;
+    let failed = false;
+    if (s) {
+      // A failed request is not "no username": try again a few times before giving up, so a slow
+      // or dropped connection never sends someone to pick a username they already have.
+      for (let attempt = 0; ; attempt++) {
+        try {
+          found = await db().myProfile(s.user.id);
+          failed = false;
+          break;
+        } catch {
+          failed = true;
+          if (attempt === 3) break;
+          await new Promise((r) => setTimeout(r, 400 * 2 ** attempt));
+        }
+      }
+    }
+    if (load !== loads.current) return;
+    setProfile(found);
+    setProfileError(failed);
     loadedFor.current = s?.user.id ?? null;
   }, []);
 
@@ -77,6 +117,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       session,
       userId: session?.user.id ?? null,
       profile,
+      profileError,
       refreshProfile: () => loadProfile(session),
       async signInWithGoogle(next = "/") {
         rememberNext(next);
@@ -94,28 +135,46 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           password,
           options: { emailRedirectTo: `${location.origin}/auth/callback` },
         });
-        if (error) throw new Error(error.message);
+        if (error) throw new Error(emailError(error.message));
         return data.session !== null;
       },
       async signInWithPassword(email, password, next = "/") {
         rememberNext(next);
         const { error } = await supabase().auth.signInWithPassword({ email, password });
-        if (error) throw new Error(error.message === "Invalid login credentials" ? "Wrong email or password." : error.message);
+        if (error) {
+          if (error.message === "Invalid login credentials") throw new Error("Wrong email or password.");
+          if (/not confirmed/i.test(error.message)) throw new Error("Confirm your email first: open the link we emailed you.");
+          throw new Error(error.message);
+        }
       },
       async sendEmailCode(email, next = "/") {
         rememberNext(next);
         const { error } = await supabase().auth.signInWithOtp({ email, options: { shouldCreateUser: true } });
         if (error) throw new Error(error.message);
       },
+      async sendPasswordReset(email) {
+        const { error } = await supabase().auth.resetPasswordForEmail(email, { redirectTo: `${location.origin}/auth/reset` });
+        if (error) throw new Error(emailError(error.message));
+      },
+      async setNewPassword(password) {
+        const { error } = await supabase().auth.updateUser({ password });
+        if (error) throw new Error(/different from the old/i.test(error.message) ? "Pick a password different from your old one." : error.message);
+      },
+      async resendConfirmation(email) {
+        const { error } = await supabase().auth.resend({ type: "signup", email, options: { emailRedirectTo: `${location.origin}/auth/callback` } });
+        if (error) throw new Error(emailError(error.message));
+      },
       async verifyEmailCode(email, code) {
         const { error } = await supabase().auth.verifyOtp({ email, token: code, type: "email" });
         if (error) throw new Error(error.message);
       },
       async signOut() {
+        // This phone stops getting the signed-out user's notifications.
+        await import("./push").then((m) => m.disablePush()).catch(() => {});
         await supabase().auth.signOut();
       },
     }),
-    [ready, session, profile, loadProfile],
+    [ready, session, profile, profileError, loadProfile],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

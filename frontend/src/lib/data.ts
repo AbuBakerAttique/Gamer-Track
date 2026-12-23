@@ -161,8 +161,23 @@ function check<T>(result: { data: T; error: { code?: string; message: string } |
 
 const GROUP_COLUMNS = "id, name, created_by, default_half_length, win_limit, join_approval, banter_badges, public_requested, created_at";
 
-export function gameData(db: SupabaseClient) {
-  const rpc = async <T = null>(fn: string, args: Record<string, unknown> = {}) => check(await db.rpc(fn, args)) as T;
+/** Calls that may queue a push notification for someone (see 20261223220000_push_notifications.sql). */
+const NOTIFIES = new Set([
+  "send_friend_request",
+  "respond_friend_request",
+  "send_challenge",
+  "respond_challenge",
+  "enter_challenge_result",
+  "dispute_match",
+  "join_group",
+]);
+
+export function gameData(db: SupabaseClient, options: { afterNotify?: () => void } = {}) {
+  const rpc = async <T = null>(fn: string, args: Record<string, unknown> = {}) => {
+    const result = check(await db.rpc(fn, args)) as T;
+    if (NOTIFIES.has(fn)) options.afterNotify?.();
+    return result;
+  };
 
   async function myProfile(userId: string): Promise<Profile | null> {
     const row = check(await db.from("profiles").select("*").eq("id", userId).maybeSingle());

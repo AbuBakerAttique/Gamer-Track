@@ -21,7 +21,10 @@ export function supabase(): SupabaseClient {
   return client;
 }
 
-export const db = () => gameData(supabase());
+/** After an action that may notify someone, the server sends the queued push notifications. */
+const afterNotify = () => void import("./push").then((m) => m.sendQueuedPush());
+
+export const db = () => gameData(supabase(), { afterNotify });
 
 /** A server-side client with no session, for public reads such as the invite preview. */
 export const publicClient = () => createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });

@@ -18,7 +18,7 @@ type ClaimState = Awaited<ReturnType<ReturnType<typeof db>["claimable"]>>;
  */
 export default function JoinFlow() {
   const { code } = useParams<{ code: string }>();
-  const { ready, userId, profile } = useAuth();
+  const { ready, userId, profile, profileError } = useAuth();
   const router = useRouter();
   const [preview, setPreview] = useState<InvitePreview | null>(null);
   const [error, setError] = useState("");
@@ -30,11 +30,11 @@ export default function JoinFlow() {
   }, [code]);
 
   useEffect(() => {
-    if (ready && userId && !profile) {
+    if (ready && userId && !profile && !profileError) {
       rememberNext(`/join/${code}`);
       router.replace(`/welcome?next=${encodeURIComponent(`/join/${code}`)}`);
     }
-  }, [ready, userId, profile, code, router]);
+  }, [ready, userId, profile, profileError, code, router]);
 
   if (error) {
     return (

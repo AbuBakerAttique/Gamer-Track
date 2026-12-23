@@ -1,8 +1,11 @@
 "use client";
 
+import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
+import { FriendQr } from "@/components/friend-qr";
 import { SignedIn } from "@/components/signed-in";
 import { Confirm, Empty, ErrorNote, Icon, Screen, Spinner, TopBar, useAction } from "@/components/ui";
+import { useAuth } from "@/lib/auth";
 import type { Friend } from "@/lib/data";
 import { db } from "@/lib/supabase";
 
@@ -37,6 +40,7 @@ function FriendsScreen() {
     <Screen wide>
       <TopBar back="/?all=1" title="Friends" />
       <h1 className="display text-4xl">Friends</h1>
+      {list && <FromCode known={list} onDone={reload} />}
       <AddFriend onDone={reload} known={list ?? []} />
       {loadError && <ErrorNote message={loadError} onRetry={reload} />}
       {!list && !loadError && <Spinner />}
@@ -83,6 +87,7 @@ function FriendsScreen() {
 }
 
 function AddFriend({ onDone, known }: { onDone: () => Promise<void>; known: Friend[] }) {
+  const { profile } = useAuth();
   const [text, setText] = useState("");
   const [matches, setMatches] = useState<string[]>([]);
   const [message, setMessage] = useState("");
@@ -117,7 +122,8 @@ function AddFriend({ onDone, known }: { onDone: () => Promise<void>; known: Frie
   return (
     <section className="card flex flex-col gap-3 p-5">
       <h2 className="text-lg font-bold">Add a friend</h2>
-      <p className="text-sm text-muted">Type their username. They get a friend request and become your friend when they accept.</p>
+      <p className="text-sm text-muted">Scan their QR code, or type their username. They get a friend request and become your friend when they accept.</p>
+      {profile && <FriendQr username={profile.username} />}
       <form
         className="flex gap-2"
         onSubmit={(e) => {
@@ -165,6 +171,56 @@ function AddFriend({ onDone, known }: { onDone: () => Promise<void>; known: Frie
       )}
       {message && <p className="text-sm font-semibold text-gain">{message}</p>}
       {error && <ErrorNote message={error} />}
+    </section>
+  );
+}
+
+/** Opened from a friend's QR code or link: /friends?add=<username>. */
+function FromCode({ known, onDone }: { known: Friend[]; onDone: () => Promise<void> }) {
+  const params = useSearchParams();
+  const router = useRouter();
+  const { profile } = useAuth();
+  const { busy, error, run } = useAction();
+  const [done, setDone] = useState("");
+  const username = (params.get("add") ?? "").toLowerCase();
+  if (!/^[a-z0-9_]{3,20}$/.test(username)) return null;
+  const close = () => router.replace("/friends", { scroll: false });
+  const status = known.find((f) => f.username === username)?.status;
+  const own = username === profile?.username;
+
+  return (
+    <section className="card flex flex-col gap-3 border-accent/40 p-5">
+      <div className="flex items-center gap-3">
+        <Avatar name={username} />
+        <span className="flex min-w-0 flex-1 flex-col">
+          <span className="truncate text-lg font-bold">@{username}</span>
+          <span className="text-sm text-muted">
+            {own
+              ? "This is your own code. Show it to a friend so they can add you."
+              : done || (status === "friend" ? "You are already friends." : status === "sent" ? "Your request is waiting for an answer." : status === "received" ? "They already sent you a request." : "Add them as a friend?")}
+          </span>
+        </span>
+      </div>
+      {!own && !done && status !== "friend" && status !== "sent" && (
+        <button
+          className="btn-primary"
+          disabled={busy}
+          onClick={() =>
+            run(async () => {
+              const result = await db().sendFriendRequest(username);
+              setDone(result === "accepted" ? `You and @${username} are now friends.` : `Friend request sent to @${username}.`);
+              await onDone();
+            })
+          }
+        >
+          <Icon name={status === "received" ? "check" : "plus"} size={18} />
+          {status === "received" ? "Accept request" : "Send friend request"}
+        </button>
+      )}
+      {error && <ErrorNote message={error} />}
+      <button className="btn-quiet self-center text-sm" onClick={close}>
+        {done || own || status ? "Done" : "Not now"}
+      </button>
     </section>
   );
 }

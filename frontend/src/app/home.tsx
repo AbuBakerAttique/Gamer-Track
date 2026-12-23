@@ -4,12 +4,13 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
+import { AppSetup } from "@/components/app-setup";
+import { GlobalRank } from "@/components/global-rank";
+import { Landing } from "./landing";
 import { FRIENDS_CHANGED } from "@/components/friend-alerts";
 import { ScanQr } from "@/components/scan-qr";
-import { SignInButtons } from "@/components/sign-in";
 import { Empty, ErrorNote, Icon, Screen, Spinner } from "@/components/ui";
 import { takeNext, useAuth } from "@/lib/auth";
-import { APP_NAME } from "@/lib/brand";
 import { ordinal } from "@/lib/format";
 import type { GroupSummary } from "@/lib/game/types";
 import { groupSummary } from "@/lib/game/views";
@@ -17,50 +18,31 @@ import { db } from "@/lib/supabase";
 
 /** `publicGroups` is rendered on the server and shown under the main content. */
 export default function Home({ publicGroups }: { publicGroups?: React.ReactNode }) {
-  const { ready, userId, profile } = useAuth();
+  const { ready, userId, profile, profileError, refreshProfile } = useAuth();
   const router = useRouter();
 
   // Back from sign-in: go where the person was heading, such as an invite link.
   useEffect(() => {
-    if (!ready || !userId) return;
+    if (!ready || !userId || profileError) return;
     if (!profile) {
       router.replace("/welcome");
       return;
     }
     const next = takeNext();
     if (next !== "/") router.replace(next);
-  }, [ready, userId, profile, router]);
+  }, [ready, userId, profile, profileError, router]);
 
   if (!ready) return <Spinner />;
-  if (!userId) return <Landing publicGroups={publicGroups} />;
+  if (!userId) return <Landing />;
+  if (profileError) {
+    return (
+      <Screen className="justify-center">
+        <ErrorNote message="Your account could not be loaded. Check your connection and try again." onRetry={refreshProfile} />
+      </Screen>
+    );
+  }
   if (!profile) return <Spinner />;
   return <MyGroups userId={userId} publicGroups={publicGroups} />;
-}
-
-function Landing({ publicGroups }: { publicGroups?: React.ReactNode }) {
-  return (
-    <main className="relative flex flex-1 flex-col overflow-hidden">
-      <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden>
-        <div className="hero-bg" />
-      </div>
-      {/* Phones: one column. Wide screens: sign-in on the left, global table and public groups on the right. */}
-      <div className="relative mx-auto grid w-full max-w-md flex-1 content-center gap-10 px-5 py-10 lg:max-w-5xl lg:grid-cols-2 lg:items-center lg:gap-16">
-        <div className="flex w-full max-w-md flex-col gap-8">
-          <div className="flex items-center gap-2 text-sm font-bold">
-            <Image src="/icon.svg" alt="" width={28} height={28} />
-            {APP_NAME}
-          </div>
-          <h1 className="display text-[clamp(2.75rem,14vw,3.5rem)]">
-            Bragging <span className="italic">rights,</span>
-            <br />
-            <span className="glow text-accent">settled.</span>
-          </h1>
-          <SignInButtons />
-        </div>
-        <div className="flex w-full max-w-md flex-col gap-8 empty:hidden">{publicGroups}</div>
-      </div>
-    </main>
-  );
 }
 
 function MyGroups({ userId, publicGroups }: { userId: string; publicGroups?: React.ReactNode }) {
@@ -121,6 +103,7 @@ function MyGroups({ userId, publicGroups }: { userId: string; publicGroups?: Rea
       {/* Wide screens: your groups and buttons on the left, the global table and public groups on the right. */}
       <div className="grid gap-6 lg:grid-cols-2 lg:items-start lg:gap-10">
         <div className="flex flex-col gap-5">
+          <GlobalRank />
           {error && <ErrorNote message={error} onRetry={() => setAttempt((n) => n + 1)} />}
           {!groups && !error && <Spinner />}
           {groups?.length === 0 && (
@@ -153,6 +136,8 @@ function MyGroups({ userId, publicGroups }: { userId: string; publicGroups?: Rea
               </li>
             ))}
           </ul>
+
+          <AppSetup />
 
           <div className="flex flex-col gap-3">
             <Link href="/new" className="btn-primary">
