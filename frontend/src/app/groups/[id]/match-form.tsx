@@ -41,6 +41,114 @@ export function Stepper({ value, onChange, label }: { value: number; onChange: (
   );
 }
 
+/** One dropdown per player slot, home and away. Empty slots are "". */
+function SlotPickers({
+  size,
+  pickedA,
+  pickedB,
+  onPick,
+}: {
+  size: Size;
+  pickedA: string[];
+  pickedB: string[];
+  onPick: (side: "a" | "b", slot: number, id: string) => void;
+}) {
+  const { view } = useGroupContext();
+  const choices = view.players.filter((p) => !p.removed);
+  return (
+    <div className="flex flex-col gap-3">
+      {(["a", "b"] as const).map((side) => (
+        <fieldset key={side} className="flex flex-col gap-2">
+          <legend className="label mb-1">{side === "a" ? "Home side" : "Away side"}</legend>
+          {Array.from({ length: size }, (_, slot) => (
+            <select
+              key={slot}
+              className="field"
+              value={(side === "a" ? pickedA : pickedB)[slot] ?? ""}
+              onChange={(e) => onPick(side, slot, e.target.value)}
+              aria-label={`${side === "a" ? "Home" : "Away"} player ${slot + 1}`}
+            >
+              <option value="">Pick a player</option>
+              {choices.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.name}
+                </option>
+              ))}
+            </select>
+          ))}
+        </fieldset>
+      ))}
+    </div>
+  );
+}
+
+/**
+ * Admins: choose who plays next instead of the suggestion. Saves nothing: the chosen
+ * players go into "Up next", and a result is only saved from "Enter result".
+ */
+export function PickPlayersSheet({
+  open,
+  size,
+  current,
+  onPick,
+  onClose,
+}: {
+  open: boolean;
+  size: Size;
+  current: { sideA: string[]; sideB: string[] };
+  onPick: (sides: { sideA: string[]; sideB: string[] }) => void;
+  onClose: () => void;
+}) {
+  return (
+    <Sheet open={open} onClose={onClose} title="Who plays next?">
+      {open && <PickPlayersForm key={current.sideA.join() + current.sideB.join()} size={size} current={current} onPick={onPick} onClose={onClose} />}
+    </Sheet>
+  );
+}
+
+function PickPlayersForm({
+  size,
+  current,
+  onPick,
+  onClose,
+}: {
+  size: Size;
+  current: { sideA: string[]; sideB: string[] };
+  onPick: (sides: { sideA: string[]; sideB: string[] }) => void;
+  onClose: () => void;
+}) {
+  const slots = (ids: string[]) => Array.from({ length: size }, (_, i) => ids[i] ?? "");
+  const [pickedA, setPickedA] = useState(() => slots(current.sideA));
+  const [pickedB, setPickedB] = useState(() => slots(current.sideB));
+  const sideA = pickedA.filter(Boolean);
+  const sideB = pickedB.filter(Boolean);
+  const ready = sideA.length === size && sideB.length === size && new Set([...sideA, ...sideB]).size === size * 2;
+  const pick = (side: "a" | "b", slot: number, id: string) => {
+    const next = [...(side === "a" ? pickedA : pickedB)];
+    next[slot] = id;
+    (side === "a" ? setPickedA : setPickedB)(next);
+  };
+  return (
+    <div className="flex flex-col gap-4">
+      <SlotPickers size={size} pickedA={pickedA} pickedB={pickedB} onPick={pick} />
+      {!ready && sideA.length === size && sideB.length === size && <p className="text-sm text-muted">Pick a different player for each place.</p>}
+      <button
+        type="button"
+        className="btn-primary"
+        disabled={!ready}
+        onClick={() => {
+          onPick({ sideA, sideB });
+          onClose();
+        }}
+      >
+        <Icon name="check" />
+        Play these next
+      </button>
+      <p className="text-center text-xs text-muted">Nothing is saved yet. Enter the result after the match.</p>
+    </div>
+  );
+}
+
 function MatchForm({ draft, onDone }: { draft: MatchDraft; onDone: () => void }) {
   const { view, name, admin, reload } = useGroupContext();
   const edit = draft.edit;
@@ -61,7 +169,6 @@ function MatchForm({ draft, onDone }: { draft: MatchDraft; onDone: () => void })
   const [confirmDelete, setConfirmDelete] = useState(false);
   const { busy, error, run } = useAction();
   const size = draft.size;
-  const choices = view.players.filter((p) => !p.removed);
   const level = goalsA === goalsB;
 
   const sideName = (ids: string[]) => ids.map(name).join(" & ") || "Pick players";
@@ -97,29 +204,7 @@ function MatchForm({ draft, onDone }: { draft: MatchDraft; onDone: () => void })
       }}
     >
       {picking ? (
-        <div className="flex flex-col gap-3">
-          {(["a", "b"] as const).map((side) => (
-            <fieldset key={side} className="flex flex-col gap-2">
-              <legend className="label mb-1">{side === "a" ? "Home side" : "Away side"}</legend>
-              {Array.from({ length: size }, (_, slot) => (
-                <select
-                  key={slot}
-                  className="field"
-                  value={(side === "a" ? pickedA : pickedB)[slot]}
-                  onChange={(e) => pickFor(side, slot, e.target.value)}
-                  aria-label={`${side === "a" ? "Home" : "Away"} player ${slot + 1}`}
-                >
-                  <option value="">Pick a player</option>
-                  {choices.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.name}
-                    </option>
-                  ))}
-                </select>
-              ))}
-            </fieldset>
-          ))}
-        </div>
+        <SlotPickers size={size} pickedA={pickedA} pickedB={pickedB} onPick={pickFor} />
       ) : (
         admin &&
         !edit && (

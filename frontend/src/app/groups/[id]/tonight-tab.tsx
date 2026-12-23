@@ -11,7 +11,7 @@ import { openTournament } from "@/lib/game/tournament";
 import type { Mode, Size } from "@/lib/game/types";
 import { db } from "@/lib/supabase";
 import { StreakChip, useGroupContext } from "./context";
-import { MatchSheet, type MatchDraft } from "./match-form";
+import { MatchSheet, PickPlayersSheet, type MatchDraft } from "./match-form";
 import { ReadyToPlay } from "./ready-panel";
 import { TournamentSection } from "./tournament";
 import { useFlip } from "./use-flip";
@@ -63,12 +63,23 @@ function LiveSession() {
   const [draft, setDraft] = useState<MatchDraft | null>(null);
   const [ending, setEnding] = useState(false);
   const { busy, error, run } = useAction();
-  const s = view.suggestion;
   const me = view.me;
+  const sessionMatches = data.matches.filter((m) => m.sessionId === session.id);
+  // Players an admin chose by hand replace the suggestion on this screen until the next
+  // result is saved (or someone they chose leaves). Choosing saves nothing.
+  const [choosing, setChoosing] = useState(false);
+  const [chosen, setChosen] = useState<{ sideA: string[]; sideB: string[]; matches: number; size: Size } | null>(null);
+  const chosenNow =
+    chosen && chosen.matches === sessionMatches.length && chosen.size === session.size && [...chosen.sideA, ...chosen.sideB].every((id) => session.present.includes(id))
+      ? chosen
+      : null;
+  const suggested = view.suggestion;
+  const s = chosenNow
+    ? { sideA: chosenNow.sideA, sideB: chosenNow.sideB, reason: "Chosen by an admin instead of the suggestion.", teamRatings: undefined }
+    : suggested;
   const inSuggestion = !!s && [...s.sideA, ...s.sideB].includes(me);
   const myPlace = view.waiting.findIndex((w) => w.playerId === me);
   const flip = useFlip(view.waiting.map((w) => w.playerId).join());
-  const sessionMatches = data.matches.filter((m) => m.sessionId === session.id);
   const team = (ids: string[]) => ids.map(name).join(" + ");
   const streak = s && session.mode === "winner" ? view.streaks[s.sideA[0]]?.[session.size === 1 ? "1v1" : "2v2"]?.win ?? 0 : 0;
   // While a tournament is on, its bracket decides who plays; the queue waits until it is over.
@@ -81,7 +92,7 @@ function LiveSession() {
       {s ? (
         <section key={[...s.sideA, ...s.sideB].join()} className="card animate-slide-in flex flex-col gap-3 p-5">
           <div className="flex items-center justify-between">
-            <span className="label">Up next · {session.size === 1 ? "1v1" : "2v2"}</span>
+            <span className="label">Up next · {session.size === 1 ? "1v1" : "2v2"}{chosenNow && " · chosen"}</span>
             <span className="tag tag-live">Live now</span>
           </div>
           <h2 className="display text-[40px]">
@@ -104,11 +115,18 @@ function LiveSession() {
           )}
           {admin && (
             <div className="flex gap-2">
-              <button className="btn flex-1" disabled={busy} onClick={() => run(async () => (await db().skip(view.id, [...s.sideA, ...s.sideB]), await reload()))}>
-                <Icon name="skip" size={18} />
-                Skip
-              </button>
-              <button className="btn flex-1" onClick={() => setDraft({ sideA: [], sideB: [], size: session.size })}>
+              {chosenNow ? (
+                <button className="btn flex-1" onClick={() => setChosen(null)}>
+                  <Icon name="skip" size={18} />
+                  Use suggestion
+                </button>
+              ) : (
+                <button className="btn flex-1" disabled={busy} onClick={() => run(async () => (await db().skip(view.id, [...s.sideA, ...s.sideB]), await reload()))}>
+                  <Icon name="skip" size={18} />
+                  Skip
+                </button>
+              )}
+              <button className="btn flex-1" onClick={() => setChoosing(true)}>
                 <Icon name="swap" size={18} />
                 Change players
               </button>
@@ -189,6 +207,13 @@ function LiveSession() {
       )}
 
       <MatchSheet draft={draft} onClose={() => setDraft(null)} />
+      <PickPlayersSheet
+        open={choosing}
+        size={session.size}
+        current={s ?? { sideA: [], sideB: [] }}
+        onPick={(sides) => setChosen({ ...sides, matches: sessionMatches.length, size: session.size })}
+        onClose={() => setChoosing(false)}
+      />
       <Confirm
         open={ending}
         title="End tonight's session?"

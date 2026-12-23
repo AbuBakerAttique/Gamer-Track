@@ -1,0 +1,76 @@
+// A live session's admin buttons change the screen straight away, even with the realtime
+// connection down (the app must not wait for a broadcast), and choosing players by hand
+// saves nothing. Run with the smoke tests: npm run build, then npm run test:smoke.
+import { expect, test, type Page } from "@playwright/test";
+import { createClient } from "@supabase/supabase-js";
+
+const url = process.env.NEXT_PUBLIC_SUPABASE_URL!;
+const publishable = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!;
+const admin = createClient(url, process.env.SUPABASE_SECRET_KEY!, { auth: { persistSession: false } });
+
+let userId = "";
+let group = "";
+let page: Page;
+
+test.beforeAll(async ({ browser }, info) => {
+  const username = `sess${Date.now().toString(36)}${Math.floor(Math.random() * 1000)}`;
+  const email = `${username}@example.test`;
+  const password = `pw-${username}`;
+  const made = await admin.auth.admin.createUser({ email, password, email_confirm: true });
+  if (made.error) throw made.error;
+  userId = made.data.user.id;
+  const db = createClient(url, publishable, { auth: { persistSession: false, autoRefreshToken: false } });
+  const signedIn = await db.auth.signInWithPassword({ email, password });
+  if (signedIn.error) throw signedIn.error;
+  const rpc = async <T>(fn: string, args: Record<string, unknown> = {}) => {
+    const r = await db.rpc(fn, args);
+    if (r.error) throw new Error(`${fn}: ${r.error.message}`);
+    return r.data as T;
+  };
+  await rpc("set_username", { username });
+  group = await rpc<string>("create_group", { name: "Session FC", guests: ["Hamza", "Bilal", "Usman"] });
+  const { data: players } = await db.from("players").select("id").eq("group_id", group);
+  await rpc("set_session", { g: group, mode: "fair", size: 1, present: players!.map((p) => p.id) });
+
+  const context = await browser.newContext(info.project.use);
+  const key = `sb-${new URL(url).hostname.split(".")[0]}-auth-token`;
+  await context.addInitScript(([k, v]) => localStorage.setItem(k, v), [key, JSON.stringify(signedIn.data.session)] as const);
+  page = await context.newPage();
+  // No realtime: every change has to show without a broadcast.
+  await page.routeWebSocket(/realtime/, (ws) => ws.close());
+  await page.goto(`/groups/${group}?tab=tonight`);
+});
+
+test.afterAll(async () => {
+  await page?.context().close();
+  if (userId) await admin.auth.admin.deleteUser(userId);
+});
+
+const upNext = () => page.locator("section", { hasText: "Up next" }).locator("h2").filter({ visible: true }).first();
+
+test("skip shows the next pairing straight away", async () => {
+  await expect(upNext()).toBeVisible({ timeout: 20_000 });
+  const before = await upNext().innerText();
+  await page.getByRole("button", { name: "Skip" }).filter({ visible: true }).click();
+  await expect(upNext()).not.toHaveText(before, { timeout: 10_000 });
+});
+
+test("change players picks who is up next and saves no result", async () => {
+  await page.getByRole("button", { name: "Change players" }).filter({ visible: true }).click();
+  await page.getByLabel("Home player 1").selectOption({ label: "Usman" });
+  await page.getByLabel("Away player 1").selectOption({ label: "Hamza" });
+  await page.getByRole("button", { name: "Play these next" }).click();
+  await expect(upNext()).toHaveText(/Usman\s+v\s+Hamza/);
+  await expect(page.getByText("Chosen by an admin").filter({ visible: true }).first()).toBeVisible();
+  const { count } = await admin.from("matches").select("id", { count: "exact", head: true }).eq("group_id", group);
+  expect(count).toBe(0);
+  await page.getByRole("button", { name: "Use suggestion" }).filter({ visible: true }).click();
+  await expect(upNext()).not.toHaveText(/Usman\s+v\s+Hamza/);
+});
+
+test("unticking a player in who is here shows straight away", async () => {
+  await expect(page.getByText(/Who is here · 4/).filter({ visible: true }).first()).toBeVisible();
+  await page.getByText(/Who is here · 4/).filter({ visible: true }).first().click();
+  await page.getByRole("checkbox", { name: "Bilal" }).filter({ visible: true }).uncheck();
+  await expect(page.getByText(/Who is here · 3/).filter({ visible: true }).first()).toBeVisible({ timeout: 10_000 });
+});
