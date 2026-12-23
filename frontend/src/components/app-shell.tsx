@@ -15,6 +15,8 @@ import { Icon } from "./ui";
 
 /** Pages that are a step of signing in, where the rail would only distract. */
 const BARE = ["/welcome", "/auth/callback"];
+/** A group's TV mode fills the screen. */
+const TV = /^\/groups\/[^/]+\/tv$/;
 
 /**
  * The app's frame. Phones: just the page, as before. Computers (1024 px and up), once signed
@@ -36,7 +38,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 function RailWhenSignedIn() {
   const { userId, profile } = useAuth();
   const pathname = usePathname();
-  if (!userId || !profile || BARE.some((p) => pathname.startsWith(p))) return null;
+  if (!userId || !profile || BARE.some((p) => pathname.startsWith(p)) || TV.test(pathname)) return null;
   return <Rail />;
 }
 

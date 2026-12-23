@@ -130,6 +130,10 @@ function Tabs() {
               Invite friends
             </Link>
           )}
+          <Link href={`/groups/${id}/tv`} className="btn mx-1" title="A big screen for game night: who is on, who is next and the table">
+            <Icon name="tv" size={18} />
+            TV mode
+          </Link>
         </aside>
 
         <div className="flex min-w-0 flex-col gap-5">
