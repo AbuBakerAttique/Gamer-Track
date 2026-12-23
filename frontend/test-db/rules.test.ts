@@ -358,8 +358,11 @@ describe("live updates", () => {
     const { ali, v, id, pid } = await hostel();
     const hamza = await hamzaJoins(v.inviteCode!, pid("Hamza"));
     let sentAt = 0;
+    // Waits up to 20 s for the connection (realtime can still be starting, as in CI), then
+    // checks the signal itself arrived within 2 s. The channel is always closed, otherwise
+    // the open connection keeps the test process running forever.
     const arrived = await new Promise<number>((resolve, reject) => {
-      const timer = setTimeout(() => reject(new Error("no change signal within 5 seconds")), 5000);
+      const timer = setTimeout(() => reject(new Error(sentAt ? "no change signal within 20 seconds" : "realtime did not connect within 20 seconds")), 20_000);
       hamza.db
         .channel(`group:${id}`)
         .on("broadcast", { event: "changed" }, () => {
@@ -370,11 +373,10 @@ describe("live updates", () => {
         .subscribe(async (status) => {
           if (status !== "SUBSCRIBED") return;
           sentAt = Date.now();
-          await ali.data.saveMatch(id, null, { sideA: [v.me], sideB: [pid("Hamza")], goalsA: 2, goalsB: 0, halfLength: 4, clubA: "", clubB: "", penaltyWinner: null });
+          await ali.data.saveMatch(id, null, { sideA: [v.me], sideB: [pid("Hamza")], goalsA: 2, goalsB: 0, halfLength: 4, clubA: "", clubB: "", penaltyWinner: null }).catch(reject);
         });
-    });
+    }).finally(() => hamza.db.removeAllChannels());
     assert.ok(arrived - sentAt < 2000, `took ${arrived - sentAt} ms`);
-    await hamza.db.removeAllChannels();
   });
 });
 
