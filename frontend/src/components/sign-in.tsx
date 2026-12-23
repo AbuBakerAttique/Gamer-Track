@@ -53,24 +53,24 @@ function PasswordForm({ next }: { next: string }) {
         });
       }}
     >
-      <div className="segmented" role="group" aria-label="Account">
-        <button type="button" aria-pressed={mode === "up"} onClick={() => setMode("up")}>New here</button>
-        <button type="button" aria-pressed={mode === "in"} onClick={() => setMode("in")}>I have an account</button>
+      <div className="segmented !bg-raised" role="group" aria-label="Account">
+        <button type="button" aria-pressed={mode === "up"} onClick={() => setMode("up")}>Create account</button>
+        <button type="button" aria-pressed={mode === "in"} onClick={() => setMode("in")}>Sign in</button>
       </div>
-      <input className="field" type="email" required placeholder="you@example.com" aria-label="Email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" />
+      <input className="field" type="email" required placeholder="Email address" aria-label="Email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" />
       <input
         className="field"
         type="password"
         required
         minLength={6}
-        placeholder={mode === "up" ? "Choose a password (6 or more characters)" : "Password"}
+        placeholder={mode === "up" ? "Password (at least 6 characters)" : "Password"}
         aria-label="Password"
         value={password}
         onChange={(e) => setPassword(e.target.value)}
         autoComplete={mode === "up" ? "new-password" : "current-password"}
       />
       <button className="btn-primary w-full" disabled={busy}>
-        {mode === "up" ? "Create account" : "Sign in"}
+        {mode === "up" ? "Create free account" : "Sign in"}
         <Icon name="arrow" />
       </button>
       {error && <ErrorNote message={error} />}

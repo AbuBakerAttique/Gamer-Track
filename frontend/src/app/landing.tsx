@@ -30,24 +30,45 @@ export function Landing({ publicGroups }: { publicGroups?: React.ReactNode }) {
         </nav>
       </header>
 
-      {/* Phones: one column. Wide screens: the pitch and sign-in on the left, what it does on the right. */}
-      <section className="relative mx-auto grid w-full max-w-md gap-14 px-5 pt-14 pb-20 lg:max-w-6xl lg:grid-cols-[1fr_0.95fr] lg:items-center lg:gap-20 lg:pt-20 lg:pb-28">
-        <div className="flex w-full max-w-md flex-col gap-8" id="start">
-          <div className="flex flex-col gap-5">
-            <span className="label text-accent">For FC game nights with friends</span>
-            <h1 className="display text-[clamp(2.75rem,13vw,4.25rem)]">
-              Bragging <span className="italic">rights,</span>
-              <br />
-              <span className="glow text-accent">settled.</span>
-            </h1>
-            <p className="max-w-[34ch] text-lg leading-relaxed text-muted">
-              The turns, the scores and the table for your game night, on everyone&apos;s phone. So the argument about who&apos;s best ends with a number.
-            </p>
-          </div>
-          <SignInButtons />
-          <p className="text-sm text-muted">Free · Works in any phone browser · No app store needed</p>
+      {/* Phones: one column. Wide screens: the pitch on the left, the sign-in card on the right. */}
+      <section className="relative mx-auto grid w-full max-w-md gap-12 px-5 pt-12 pb-16 lg:max-w-6xl lg:grid-cols-[1.1fr_0.9fr] lg:items-center lg:gap-20 lg:pt-20 lg:pb-24">
+        <div className="flex flex-col gap-7">
+          <span className="flex items-center gap-2 text-sm font-semibold text-muted">
+            <span className="size-2 rounded-full bg-accent" aria-hidden />
+            For FIFA and EA FC nights with friends
+          </span>
+          <h1 className="text-[clamp(3rem,11vw,5.25rem)] leading-[0.92] font-black tracking-[-0.045em]">
+            Settle it
+            <br />
+            on the <span className="glow">pitch.</span>
+          </h1>
+          <p className="max-w-[38ch] text-lg leading-relaxed text-muted lg:text-xl">
+            GameNight keeps the turns, the scores and a live table for your group. Everyone follows on their own phone, and the numbers decide who&apos;s best.
+          </p>
+          <dl className="grid max-w-md grid-cols-3 gap-4 border-t border-foreground/10 pt-6">
+            {[
+              ["Free", "no ads, no trial"],
+              ["1 minute", "to set up a group"],
+              ["Any phone", "no app store"],
+            ].map(([big, small]) => (
+              <div key={big} className="flex flex-col gap-0.5">
+                <dt className="font-black tracking-tight">{big}</dt>
+                <dd className="text-sm text-muted">{small}</dd>
+              </div>
+            ))}
+          </dl>
         </div>
 
+        <div id="start" className="card flex w-full flex-col gap-5 !p-6 shadow-xl shadow-[#7c4a1e]/10 sm:!p-8 lg:justify-self-end lg:max-w-md">
+          <div className="flex flex-col gap-1">
+            <h2 className="text-2xl font-black tracking-tight">Start your group</h2>
+            <p className="text-sm text-muted">Make an account with your email. Friends join later with your invite link.</p>
+          </div>
+          <SignInButtons />
+        </div>
+      </section>
+
+      <section className="relative mx-auto w-full max-w-md px-5 pb-24 lg:max-w-6xl">
         <Overview />
       </section>
 
@@ -73,7 +94,7 @@ export function Landing({ publicGroups }: { publicGroups?: React.ReactNode }) {
         )}
 
         <section className="flex flex-col items-start gap-6 border-t border-foreground/15 pt-12 lg:flex-row lg:items-end lg:justify-between">
-          <h2 className="display max-w-[16ch] text-[clamp(2rem,7vw,3.25rem)]">
+          <h2 className="max-w-[16ch] text-[clamp(2.25rem,7vw,3.75rem)] leading-[0.95] font-black tracking-[-0.045em]">
             Your next game night, <span className="glow text-accent">sorted.</span>
           </h2>
           <a href="#start" className="btn-primary shrink-0">
@@ -114,18 +135,20 @@ const OVERVIEW = [
   { title: "Big screen", text: "TV mode shows the match, the queue and the table for the room." },
 ];
 
-/** What the app does, in four lines: a quiet panel beside the sign-in. */
+/** What the app does, in four parts: a quiet dark band under the sign-in. */
 function Overview() {
   return (
-    <div className="relative w-full overflow-hidden rounded-[28px] bg-[#1c1612] p-7 text-white sm:p-9">
+    <div className="relative overflow-hidden rounded-[28px] bg-[#1c1612] p-7 text-white sm:p-10">
       <div className="pointer-events-none absolute -top-32 -right-32 size-80 rounded-full bg-accent/25 blur-3xl" aria-hidden />
       <div className="relative flex flex-col gap-8">
         <p className="text-sm font-semibold text-white/60">One app for the whole night</p>
-        <dl className="flex flex-col">
+        <dl className="grid gap-x-10 gap-y-7 sm:grid-cols-2 lg:grid-cols-4">
           {OVERVIEW.map((o, i) => (
-            <div key={o.title} className="grid grid-cols-[2.5rem_1fr] gap-x-3 border-t border-white/10 py-5 first:border-t-0 first:pt-0 last:pb-0">
-              <dt className="row-span-2 pt-0.5 text-sm font-bold text-orange-400 tabular-nums">0{i + 1}</dt>
-              <dt className="font-bold tracking-tight">{o.title}</dt>
+            <div key={o.title} className="flex flex-col gap-2 border-t border-white/10 pt-5">
+              <dt className="flex items-baseline gap-3">
+                <span className="text-sm font-bold text-orange-400 tabular-nums">0{i + 1}</span>
+                <span className="font-bold tracking-tight">{o.title}</span>
+              </dt>
               <dd className="text-sm leading-relaxed text-white/60">{o.text}</dd>
             </div>
           ))}
@@ -139,7 +162,7 @@ function Heading({ id, kicker, title }: { id: string; kicker: string; title: str
   return (
     <div className="flex flex-col gap-3">
       <span className="label text-accent">{kicker}</span>
-      <h2 id={id} className="display text-[clamp(1.875rem,7vw,2.75rem)]">
+      <h2 id={id} className="text-[clamp(2rem,7vw,3rem)] leading-[1] font-black tracking-[-0.04em]">
         {title}
       </h2>
     </div>
