@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
+import { OfflineBar } from "@/components/offline-bar";
 import { ShareCardButton } from "@/components/share-card";
 import { SignedIn } from "@/components/signed-in";
 import { Empty, ErrorNote, Icon, Screen, Spinner, TopBar, useAction } from "@/components/ui";
@@ -50,6 +51,7 @@ function Global() {
   return (
     <Screen wide>
       <TopBar back="/?all=1" title="Global" />
+      <OfflineBar savedAt={g.savedAt} />
       <h1 className="display text-5xl">
         Play the <span className="glow text-accent">world</span>
       </h1>

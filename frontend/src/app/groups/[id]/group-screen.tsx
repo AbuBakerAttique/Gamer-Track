@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useParams, useSearchParams } from "next/navigation";
 import { useMemo } from "react";
+import { OfflineBar } from "@/components/offline-bar";
 import { SignedIn } from "@/components/signed-in";
 import { ErrorNote, Icon, Screen, Spinner, TopBar, type IconName } from "@/components/ui";
 import { useGroup } from "@/lib/use-group";
@@ -32,7 +33,7 @@ export default function GroupScreen() {
 /** Loads the group, then renders its tabs. Also used by the player and invite pages. */
 export function GroupLoader({ userId, children }: { userId: string; children: React.ReactNode }) {
   const { id } = useParams<{ id: string }>();
-  const { view, data, profiles, error, missing, reload } = useGroup(id, userId);
+  const { view, data, profiles, error, missing, savedAt, reload } = useGroup(id, userId);
   const group = useMemo<Group | null>(() => {
     if (!view || !data) return null;
     const names = new Map(data.players.map((p) => [p.id, p.name]));
@@ -61,9 +62,9 @@ export function GroupLoader({ userId, children }: { userId: string; children: Re
   }
   return (
     <GroupContext.Provider value={group}>
-      {error && (
+      {(error || savedAt) && (
         <div className="mx-auto w-full max-w-md px-4 pt-3 md:max-w-3xl md:px-8 lg:max-w-5xl">
-          <ErrorNote message={error.message} onRetry={reload} />
+          {error ? <ErrorNote message={error.message} onRetry={reload} /> : <OfflineBar savedAt={savedAt} />}
         </div>
       )}
       {children}

@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
+import { OfflineBar } from "@/components/offline-bar";
 import { AppSetup } from "@/components/app-setup";
 import { GlobalRank } from "@/components/global-rank";
 import { Landing } from "./landing";
@@ -14,6 +15,7 @@ import { takeNext, useAuth } from "@/lib/auth";
 import { ordinal } from "@/lib/format";
 import type { GroupSummary } from "@/lib/game/types";
 import { groupSummary } from "@/lib/game/views";
+import { loadOffline, offline, saveOffline } from "@/lib/offline-store";
 import { db } from "@/lib/supabase";
 
 /** `publicGroups` is rendered on the server and shown under the main content. */
@@ -51,12 +53,20 @@ function MyGroups({ userId, publicGroups }: { userId: string; publicGroups?: Rea
   const params = useSearchParams();
   const [groups, setGroups] = useState<GroupSummary[] | null>(null);
   const [error, setError] = useState("");
+  const [savedAt, setSavedAt] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
   const waiting = useFriendRequestCount();
 
   useEffect(() => {
     let live = true;
     (async () => {
+      // Known to be offline: the list saved last time, marked as such.
+      const saved = offline() ? loadOffline<GroupSummary[]>(userId, "groups") : null;
+      if (saved) {
+        setGroups(saved.value);
+        setSavedAt(saved.savedAt);
+        return;
+      }
       try {
         const ids = await db().myGroupIds(userId);
         const all = await Promise.all(ids.map((id) => db().group(id, userId)));
@@ -65,17 +75,29 @@ function MyGroups({ userId, publicGroups }: { userId: string; publicGroups?: Rea
         if (!live) return;
         setGroups(list);
         setError("");
+        setSavedAt(null);
+        saveOffline(userId, "groups", list);
         // With only one group, open it directly (once per visit, so My groups stays reachable).
         if (list.length === 1 && !params.has("all") && !sessionStorage.getItem("gamenight-opened")) {
           sessionStorage.setItem("gamenight-opened", "1");
           router.replace(`/groups/${list[0].id}`);
         }
       } catch (e) {
-        if (live) setError((e as Error).message);
+        if (!live) return;
+        // No connection: the list saved last time, marked as such.
+        const saved = offline() ? loadOffline<GroupSummary[]>(userId, "groups") : null;
+        if (saved) {
+          setGroups(saved.value);
+          setSavedAt(saved.savedAt);
+        } else setError((e as Error).message);
       }
     })();
+    // Back online: load the live list again.
+    const again = () => setAttempt((a) => a + 1);
+    window.addEventListener("online", again);
     return () => {
       live = false;
+      window.removeEventListener("online", again);
     };
   }, [userId, attempt, params, router]);
 
@@ -99,6 +121,7 @@ function MyGroups({ userId, publicGroups }: { userId: string; publicGroups?: Rea
           <Icon name="signout" />
         </button>
       </header>
+      <OfflineBar savedAt={savedAt} />
 
       {/* Wide screens: your groups and buttons on the left, the global table and public groups on the right. */}
       <div className="grid gap-6 lg:grid-cols-2 lg:items-start lg:gap-10">

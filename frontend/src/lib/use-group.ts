@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { DataError } from "./data";
 import type { GroupData, GroupView, Profile } from "./game/types";
 import { groupView } from "./game/views";
+import { loadOffline, offline, saveOffline } from "./offline-store";
 import { db, supabase } from "./supabase";
 
 /**
@@ -18,8 +19,25 @@ export function useGroup(groupId: string, userId: string | null) {
   const [profiles, setProfiles] = useState<Map<string, Profile>>(new Map());
   const [error, setError] = useState<DataError | null>(null);
   const [missing, setMissing] = useState(false);
+  /** When the shown data was saved, while showing saved data offline; null when it is live. */
+  const [savedAt, setSavedAt] = useState<string | null>(null);
+  const shown = useRef(false);
   const loading = useRef(false);
   const again = useRef(false);
+
+  /** Puts the last saved copy on screen; false when there is none. */
+  const showSaved = useCallback(() => {
+    if (!userId) return false;
+    const saved = loadOffline<{ data: GroupData; profiles: [string, Profile][] }>(userId, `group:${groupId}`);
+    if (!saved) return false;
+    const map = new Map(saved.value.profiles);
+    setData(saved.value.data);
+    setProfiles(map);
+    setView(groupView(saved.value.data, userId, map, new Date().toISOString()));
+    setSavedAt(saved.savedAt);
+    shown.current = true;
+    return true;
+  }, [groupId, userId]);
 
   const reload = useCallback(async () => {
     if (!userId) return;
@@ -30,6 +48,8 @@ export function useGroup(groupId: string, userId: string | null) {
     }
     loading.current = true;
     try {
+      // Known to be offline: show the saved copy now rather than after Supabase's retries fail.
+      if (offline() && !shown.current && showSaved()) return;
       do {
         again.current = false;
         const d = await db().group(groupId, userId);
@@ -46,13 +66,17 @@ export function useGroup(groupId: string, userId: string | null) {
         setView(groupView(d, userId, profiles, new Date().toISOString()));
         setMissing(false);
         setError(null);
+        setSavedAt(null);
+        shown.current = true;
+        saveOffline(userId, `group:${groupId}`, { data: d, profiles: [...profiles] });
       } while (again.current);
     } catch (e) {
-      setError(e instanceof DataError ? e : new DataError((e as Error).message, 500));
+      // No connection and nothing on screen yet: the last saved copy, marked as such.
+      if (!(offline() && !shown.current && showSaved())) setError(e instanceof DataError ? e : new DataError((e as Error).message, 500));
     } finally {
       loading.current = false;
     }
-  }, [groupId, userId]);
+  }, [groupId, userId, showSaved]);
 
   useEffect(() => {
     if (!userId) return;
@@ -68,11 +92,14 @@ export function useGroup(groupId: string, userId: string | null) {
       });
     const onFocus = () => document.visibilityState === "visible" && reload();
     document.addEventListener("visibilitychange", onFocus);
+    // Back online: live data again.
+    window.addEventListener("online", reload);
     return () => {
       document.removeEventListener("visibilitychange", onFocus);
+      window.removeEventListener("online", reload);
       supabase().removeChannel(channel);
     };
   }, [groupId, userId, reload]);
 
-  return { view, data, profiles, error, missing, reload };
+  return { view, data, profiles, error, missing, savedAt, reload };
 }
