@@ -47,14 +47,17 @@ function SlotPickers({
   pickedA,
   pickedB,
   onPick,
+  only,
 }: {
   size: Size;
   pickedA: string[];
   pickedB: string[];
   onPick: (side: "a" | "b", slot: number, id: string) => void;
+  /** Offer only these players (tonight: who is here). */
+  only?: string[];
 }) {
   const { view } = useGroupContext();
-  const choices = view.players.filter((p) => !p.removed);
+  const choices = view.players.filter((p) => !p.removed && (!only || only.includes(p.id)));
   return (
     <div className="flex flex-col gap-3">
       {(["a", "b"] as const).map((side) => (
@@ -83,26 +86,28 @@ function SlotPickers({
 }
 
 /**
- * Admins: choose who plays next instead of the suggestion. Saves nothing: the chosen
- * players go into "Up next", and a result is only saved from "Enter result".
+ * Admins: choose who plays now instead of the suggestion, for everyone (phones and the TV).
+ * Saves no result: that is entered after the match from "Enter result".
  */
 export function PickPlayersSheet({
   open,
   size,
   current,
+  only,
   onPick,
   onClose,
 }: {
   open: boolean;
   size: Size;
   current: { sideA: string[]; sideB: string[] };
-  onPick: (sides: { sideA: string[]; sideB: string[] }) => void;
+  only: string[];
+  onPick: (sides: { sideA: string[]; sideB: string[] }) => Promise<void>;
   onClose: () => void;
 }) {
   return (
-    <Sheet open={open} onClose={onClose} title="Who plays next?">
+    <Sheet open={open} onClose={onClose} title="Who is playing now?">
       {/* Mounted fresh each time it opens, so a refresh while picking keeps the picks. */}
-      {open && <PickPlayersForm size={size} current={current} onPick={onPick} onClose={onClose} />}
+      {open && <PickPlayersForm size={size} current={current} only={only} onPick={onPick} onClose={onClose} />}
     </Sheet>
   );
 }
@@ -110,14 +115,17 @@ export function PickPlayersSheet({
 function PickPlayersForm({
   size,
   current,
+  only,
   onPick,
   onClose,
 }: {
   size: Size;
   current: { sideA: string[]; sideB: string[] };
-  onPick: (sides: { sideA: string[]; sideB: string[] }) => void;
+  only: string[];
+  onPick: (sides: { sideA: string[]; sideB: string[] }) => Promise<void>;
   onClose: () => void;
 }) {
+  const { busy, error, run } = useAction();
   const slots = (ids: string[]) => Array.from({ length: size }, (_, i) => ids[i] ?? "");
   const [pickedA, setPickedA] = useState(() => slots(current.sideA));
   const [pickedB, setPickedB] = useState(() => slots(current.sideB));
@@ -131,21 +139,24 @@ function PickPlayersForm({
   };
   return (
     <div className="flex flex-col gap-4">
-      <SlotPickers size={size} pickedA={pickedA} pickedB={pickedB} onPick={pick} />
+      <SlotPickers size={size} pickedA={pickedA} pickedB={pickedB} onPick={pick} only={only} />
       {!ready && sideA.length === size && sideB.length === size && <p className="text-sm text-muted">Pick a different player for each place.</p>}
       <button
         type="button"
         className="btn-primary"
-        disabled={!ready}
-        onClick={() => {
-          onPick({ sideA, sideB });
-          onClose();
-        }}
+        disabled={!ready || busy}
+        onClick={() =>
+          run(async () => {
+            await onPick({ sideA, sideB });
+            onClose();
+          })
+        }
       >
         <Icon name="check" />
-        Play these next
+        Play this match
       </button>
-      <p className="text-center text-xs text-muted">Nothing is saved yet. Enter the result after the match.</p>
+      {error && <ErrorNote message={error} />}
+      <p className="text-center text-xs text-muted">Shows on every phone and the TV. No result is saved: enter it after the match.</p>
     </div>
   );
 }

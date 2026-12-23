@@ -72,7 +72,7 @@ function LiveSession() {
       : null;
   const suggested = view.suggestion;
   const s = chosenNow
-    ? { sideA: chosenNow.sideA, sideB: chosenNow.sideB, reason: "Chosen by an admin instead of the suggestion.", teamRatings: undefined }
+    ? { sideA: chosenNow.sideA, sideB: chosenNow.sideB, reason: "Chosen by an admin.", teamRatings: undefined }
     : suggested;
   const inSuggestion = !!s && [...s.sideA, ...s.sideB].includes(me);
   const myPlace = view.waiting.findIndex((w) => w.playerId === me);
@@ -85,7 +85,7 @@ function LiveSession() {
       {s ? (
         <section key={[...s.sideA, ...s.sideB].join()} className="card animate-slide-in flex flex-col gap-3 p-5">
           <div className="flex items-center justify-between">
-            <span className="label">Up next · {session.size === 1 ? "1v1" : "2v2"}{chosenNow && " · chosen"}</span>
+            <span className="label">Now playing · {session.size === 1 ? "1v1" : "2v2"}{chosenNow && " · chosen"}</span>
             <span className="tag tag-live">Live now</span>
           </div>
           <h2 className="display text-[40px]">
@@ -108,17 +108,20 @@ function LiveSession() {
           )}
           {admin && (
             <div className="flex gap-2">
-              {chosenNow ? (
-                <button className="btn flex-1" onClick={() => setChosen(null)}>
-                  <Icon name="skip" size={18} />
-                  Use suggestion
-                </button>
-              ) : (
-                <button className="btn flex-1" disabled={busy} onClick={() => run(async () => (await db().skip(view.id, [...s.sideA, ...s.sideB]), await reload()))}>
-                  <Icon name="skip" size={18} />
-                  Skip
-                </button>
-              )}
+              <button
+                className="btn flex-1"
+                disabled={busy}
+                onClick={() =>
+                  run(async () => {
+                    setChosen(null);
+                    await db().skip(view.id, [...s.sideA, ...s.sideB]);
+                    await reload();
+                  })
+                }
+              >
+                <Icon name="skip" size={18} />
+                Skip
+              </button>
               <button className="btn flex-1" onClick={() => setChoosing(true)}>
                 <Icon name="swap" size={18} />
                 Change players
@@ -205,7 +208,22 @@ function LiveSession() {
         open={choosing}
         size={session.size}
         current={s ?? { sideA: [], sideB: [] }}
-        onPick={(sides) => setChosen({ ...sides, matches: sessionMatches.length, size: session.size })}
+        only={session.present}
+        onPick={async (sides) => {
+          // Everyone else who is here sits this one out, so every phone and the TV suggest
+          // exactly these players. Saving the result clears it, as with any skip.
+          const picked = [...sides.sideA, ...sides.sideB];
+          const stillSkipped = picked.filter((id) => session.skipped.includes(id));
+          if (stillSkipped.length) {
+            // A skip cannot be undone directly: leaving and coming back clears it.
+            await db().setSession(view.id, session.mode, session.size, session.present.filter((id) => !stillSkipped.includes(id)));
+            await db().setSession(view.id, session.mode, session.size, session.present);
+          }
+          const others = session.present.filter((id) => !picked.includes(id));
+          if (others.length) await db().skip(view.id, others);
+          setChosen({ ...sides, matches: sessionMatches.length, size: session.size });
+          await reload();
+        }}
         onClose={() => setChoosing(false)}
       />
       <Confirm
