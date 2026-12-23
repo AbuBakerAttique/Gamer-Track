@@ -27,6 +27,11 @@ const paths = {
   swap: "M7 4 3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7",
   live: "M12 12h.01M8.5 8.5a5 5 0 0 0 0 7M15.5 8.5a5 5 0 0 1 0 7M5.6 5.6a9 9 0 0 0 0 12.8M18.4 5.6a9 9 0 0 1 0 12.8",
   signout: "M15 12H3M7 8l-4 4 4 4M13 4h6a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-6",
+  home: "M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1v-9Z",
+  globe: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18",
+  table: "M3 5h18v14H3zM3 10h18M3 15h18M9 5v14",
+  list: "M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01",
+  medal: "M12 22a6 6 0 1 0 0-12 6 6 0 0 0 0 12ZM8 11 5 2h4l3 6 3-6h4l-3 9",
   google: "",
 } as const;
 
@@ -52,9 +57,17 @@ export function Icon({ name, size = 20, className = "" }: { name: IconName; size
 
 // ---------- layout ----------
 
-/** A page. Phone width everywhere; "wide" pages grow on tablets and computers. */
-export function Screen({ children, className = "", wide = false }: { children: React.ReactNode; className?: string; wide?: boolean }) {
-  const width = wide ? "max-w-md md:max-w-3xl lg:max-w-5xl md:px-8" : "max-w-md";
+/**
+ * A page. Phone width everywhere; "wide" pages grow on tablets and computers, and "full"
+ * pages (a group, with its own sidebar) use the width of a computer screen.
+ */
+export function Screen({ children, className = "", wide = false, full = false }: { children: React.ReactNode; className?: string; wide?: boolean; full?: boolean }) {
+  // Narrow pages (a form, a sign-in step) sit in a panel on computers instead of a phone-wide strip.
+  const width = full
+    ? "max-w-md md:max-w-3xl lg:max-w-7xl md:px-8 lg:px-10"
+    : wide
+      ? "max-w-md md:max-w-3xl lg:max-w-5xl md:px-8"
+      : "max-w-md lg:my-12 lg:max-w-xl lg:flex-none lg:rounded-[32px] lg:border lg:border-foreground/[0.08] lg:bg-surface/80 lg:p-10 lg:shadow-xl lg:shadow-[#7c4a1e]/10";
   return <main className={`mx-auto flex w-full flex-1 flex-col gap-5 px-4 pt-4 pb-28 ${width} ${className}`}>{children}</main>;
 }
 

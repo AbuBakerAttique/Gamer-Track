@@ -24,6 +24,14 @@ import type { CardResult, Game, GameFormat } from "./game/card-games";
 export type Friend = { id: string; username: string; status: "friend" | "received" | "sent"; since: string };
 
 type Row = Record<string, unknown>;
+/** Fired after a change that the group list in the desktop rail shows: a name, or a session starting or ending. */
+export const GROUPS_CHANGED = "gamenight:groups-changed";
+const groupsChanged = <T>(done: Promise<T>) =>
+  done.then((v) => {
+    if (typeof window !== "undefined") window.dispatchEvent(new Event(GROUPS_CHANGED));
+    return v;
+  });
+
 const iso = (v: unknown) => new Date(v as string).toISOString();
 const isoOrNull = (v: unknown) => (v ? iso(v) : null);
 
@@ -187,8 +195,18 @@ export function gameData(db: SupabaseClient) {
     };
   }
 
+  /** The user's groups for the desktop sidebar: names and whether a night is live. Light: no matches. */
+  async function myGroupsBrief(): Promise<{ id: string; name: string; live: boolean }[]> {
+    const [groups, live] = await Promise.all([db.from("groups").select("id, name"), db.from("sessions").select("group_id").is("ended_at", null)]);
+    const liveIds = new Set((check(live) as Row[]).map((r) => r.group_id as string));
+    return (check(groups) as Row[])
+      .map((r) => ({ id: r.id as string, name: r.name as string, live: liveIds.has(r.id as string) }))
+      .sort((x, y) => x.name.localeCompare(y.name));
+  }
+
   return {
     myProfile,
+    myGroupsBrief,
     profiles,
     myGroupIds,
     group,
@@ -197,14 +215,14 @@ export function gameData(db: SupabaseClient) {
 
     createGroup: (name: string, guests: string[]) => rpc<string>("create_group", { name, guests }),
     updateGroup: (g: GroupRow) =>
-      rpc("update_group", {
+      groupsChanged(rpc("update_group", {
         g: g.id,
         name: g.name,
         default_half_length: g.defaultHalfLength,
         win_limit: g.winLimit,
         join_approval: g.joinApproval,
         banter_badges: g.banterBadges,
-      }),
+      })),
     deleteGroup: (g: string) => rpc("delete_group", { g }),
     leaveGroup: (g: string) => rpc("leave_group", { g }),
     resetInvite: (g: string) => rpc<string>("reset_invite", { g }),
@@ -235,10 +253,10 @@ export function gameData(db: SupabaseClient) {
       }),
     deleteMatch: (id: string) => rpc("delete_match", { match_id: id }),
 
-    setSession: (g: string, mode: Mode, size: 1 | 2, present: string[]) => rpc("set_session", { g, mode, size, present }),
+    setSession: (g: string, mode: Mode, size: 1 | 2, present: string[]) => groupsChanged(rpc("set_session", { g, mode, size, present })),
     setPresence: (g: string, here: boolean) => rpc("set_presence", { g, here }),
     skip: (g: string, players: string[]) => rpc("skip_players", { g, players }),
-    endSession: (g: string) => rpc("end_session", { g }),
+    endSession: (g: string) => groupsChanged(rpc("end_session", { g })),
 
     invitePreview: (code: string) => rpc<InvitePreview>("invite_preview", { code }),
     claimable: (code: string) =>

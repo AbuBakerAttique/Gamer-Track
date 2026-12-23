@@ -101,19 +101,19 @@ function MyGroups({ userId, publicGroups }: { userId: string; publicGroups?: Rea
     <Screen wide>
       <header className="flex items-center gap-1 pt-2 sm:gap-2">
         <h1 className="display min-w-0 flex-1 text-[clamp(1.625rem,8vw,2.25rem)]">My groups</h1>
-        <Link href="/friends" className="btn-quiet relative shrink-0" aria-label={waiting ? `Friends: ${waiting} new requests` : "Friends"}>
+        <Link href="/friends" className="btn-quiet relative shrink-0 lg:hidden" aria-label={waiting ? `Friends: ${waiting} new requests` : "Friends"}>
           <Icon name="bell" />
           {waiting > 0 && (
             <span className="absolute top-1 right-1 inline-grid min-w-5 place-items-center rounded-full bg-accent px-1 text-[11px] font-bold text-white">{waiting}</span>
           )}
         </Link>
         {profile && (
-          <Link href="/global" className="flex min-h-11 shrink-0 items-center gap-2 rounded-full bg-surface p-1 shadow-sm min-[400px]:pr-4" title="My profile" aria-label={`My profile: @${profile.username}`}>
+          <Link href="/global" className="flex min-h-11 shrink-0 items-center gap-2 rounded-full bg-surface p-1 shadow-sm min-[400px]:pr-4 lg:hidden" title="My profile" aria-label={`My profile: @${profile.username}`}>
             <span className="grid size-9 place-items-center rounded-full bg-accent font-black text-white uppercase">{profile.username[0]}</span>
             <span className="hidden max-w-32 truncate text-sm font-bold min-[400px]:inline">@{profile.username}</span>
           </Link>
         )}
-        <button className="btn-quiet shrink-0" onClick={() => signOut()} aria-label="Sign out">
+        <button className="btn-quiet shrink-0 lg:hidden" onClick={() => signOut()} aria-label="Sign out">
           <Icon name="signout" />
         </button>
       </header>
