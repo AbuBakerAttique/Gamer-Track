@@ -63,7 +63,9 @@ jobs:
       - uses: supabase/setup-cli@v1
         if: steps.secrets.outputs.ready == 'true'
         with:
-          version: latest
+          # Pinned: "latest" asks the GitHub API without a token and fails when the runner hits its rate limit.
+          # 3.8.0 was the latest release on 23 Dec 2026, which CI had been using. Raise it on purpose.
+          version: 3.8.0
 
       - name: Link the production project
         if: steps.secrets.outputs.ready == 'true'

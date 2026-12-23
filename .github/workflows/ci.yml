@@ -48,7 +48,9 @@ jobs:
           cache-dependency-path: frontend/package-lock.json
       - uses: supabase/setup-cli@v1
         with:
-          version: latest
+          # Pinned: "latest" asks the GitHub API without a token and fails when the runner hits its rate limit.
+          # 3.8.0 was the latest release on 23 Dec 2026, which CI had been using. Raise it on purpose.
+          version: 3.8.0
       - name: Start Supabase and apply the migrations
         run: supabase start -x studio,imgproxy,vector,logflare,supavisor,edge-runtime
       - name: Point the tests at the local Supabase
@@ -77,7 +79,9 @@ jobs:
           cache-dependency-path: frontend/package-lock.json
       - uses: supabase/setup-cli@v1
         with:
-          version: latest
+          # Pinned: "latest" asks the GitHub API without a token and fails when the runner hits its rate limit.
+          # 3.8.0 was the latest release on 23 Dec 2026, which CI had been using. Raise it on purpose.
+          version: 3.8.0
       - name: Start Supabase and apply the migrations
         run: supabase start -x studio,imgproxy,vector,logflare,supavisor,edge-runtime,inbucket
       - name: Point the app at the local Supabase
