@@ -38,7 +38,10 @@ function PasswordForm({ next }: { next: string }) {
   const [password, setPassword] = useState("");
   const [confirmEmail, setConfirmEmail] = useState(false);
 
+  const [forgot, setForgot] = useState(false);
+
   if (confirmEmail) return <CheckEmail email={email.trim()} onBack={() => setConfirmEmail(false)} />;
+  if (forgot) return <ForgotPassword initialEmail={email.trim()} onBack={() => setForgot(false)} />;
 
   return (
     <form
@@ -71,7 +74,59 @@ function PasswordForm({ next }: { next: string }) {
         {mode === "up" ? "Create free account" : "Sign in"}
         <Icon name="arrow" />
       </button>
+      {mode === "in" && (
+        <button type="button" className="btn-quiet self-center text-sm" onClick={() => setForgot(true)}>
+          Forgot password?
+        </button>
+      )}
       {error && <ErrorNote message={error} />}
+    </form>
+  );
+}
+
+/** Forgot password: emails a link that opens /auth/reset to choose a new one. */
+function ForgotPassword({ initialEmail, onBack }: { initialEmail: string; onBack: () => void }) {
+  const { sendPasswordReset } = useAuth();
+  const { busy, error, run } = useAction();
+  const [email, setEmail] = useState(initialEmail);
+  const [sent, setSent] = useState(false);
+  if (sent) {
+    return (
+      <div className="flex flex-col gap-3" role="status">
+        <span className="text-lg font-bold">Check your email</span>
+        <span className="text-sm text-muted">
+          If <b className="text-foreground">{email}</b> has an account, we sent it a link to choose a new password. Open it on this phone. Check spam if it is not there in a minute.
+        </span>
+        <button type="button" className="btn w-full" onClick={onBack}>
+          Back to sign in
+        </button>
+      </div>
+    );
+  }
+  return (
+    <form
+      className="flex flex-col gap-3"
+      onSubmit={(e) => {
+        e.preventDefault();
+        run(async () => {
+          await sendPasswordReset(email.trim());
+          setSent(true);
+        });
+      }}
+    >
+      <div className="flex flex-col gap-1">
+        <span className="text-lg font-bold">Forgot your password?</span>
+        <span className="text-sm text-muted">Enter your email and we will send you a link to choose a new one.</span>
+      </div>
+      <input className="field" type="email" required placeholder="Email address" aria-label="Email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" autoFocus />
+      <button className="btn-primary w-full" disabled={busy}>
+        Send reset link
+        <Icon name="arrow" />
+      </button>
+      {error && <ErrorNote message={error} />}
+      <button type="button" className="btn-quiet self-center text-sm" onClick={onBack}>
+        Back to sign in
+      </button>
     </form>
   );
 }

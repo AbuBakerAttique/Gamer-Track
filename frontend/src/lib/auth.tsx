@@ -20,6 +20,10 @@ type Auth = {
   signUpWithPassword: (email: string, password: string, next?: string) => Promise<boolean>;
   signInWithPassword: (email: string, password: string, next?: string) => Promise<void>;
   sendEmailCode: (email: string, next?: string) => Promise<void>;
+  /** Emails a link to choose a new password. */
+  sendPasswordReset: (email: string) => Promise<void>;
+  /** Sets a new password for the signed-in user (after opening the reset link). */
+  setNewPassword: (password: string) => Promise<void>;
   /** Sends the confirm-your-email message again. */
   resendConfirmation: (email: string) => Promise<void>;
   verifyEmailCode: (email: string, code: string) => Promise<void>;
@@ -138,6 +142,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         rememberNext(next);
         const { error } = await supabase().auth.signInWithOtp({ email, options: { shouldCreateUser: true } });
         if (error) throw new Error(error.message);
+      },
+      async sendPasswordReset(email) {
+        const { error } = await supabase().auth.resetPasswordForEmail(email, { redirectTo: `${location.origin}/auth/reset` });
+        if (error) throw new Error(/seconds|rate/i.test(error.message) ? "Wait a minute before asking for another email." : error.message);
+      },
+      async setNewPassword(password) {
+        const { error } = await supabase().auth.updateUser({ password });
+        if (error) throw new Error(/different from the old/i.test(error.message) ? "Pick a password different from your old one." : error.message);
       },
       async resendConfirmation(email) {
         const { error } = await supabase().auth.resend({ type: "signup", email, options: { emailRedirectTo: `${location.origin}/auth/callback` } });

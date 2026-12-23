@@ -14,7 +14,7 @@ import { Icon } from "./ui";
 /** Sent on window when the user's groups change here (created, left, deleted), so the rail reloads. */
 
 /** Pages that are a step of signing in, where the rail would only distract. */
-const BARE = ["/welcome", "/auth/callback"];
+const BARE = ["/welcome", "/auth/callback", "/auth/reset"];
 /** A group's TV mode fills the screen. */
 const TV = /^\/groups\/[^/]+\/tv$/;
 
