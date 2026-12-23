@@ -207,8 +207,7 @@ function MatchForm({ draft, onDone }: { draft: MatchDraft; onDone: () => void })
       {picking ? (
         <SlotPickers size={size} pickedA={pickedA} pickedB={pickedB} onPick={pickFor} />
       ) : (
-        admin &&
-        !edit && (
+        admin && (
           <button type="button" className="btn-quiet self-start -ml-3" onClick={() => setPicking(true)}>
             <Icon name="swap" size={18} />
             Change players

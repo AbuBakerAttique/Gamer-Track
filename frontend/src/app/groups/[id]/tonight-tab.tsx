@@ -7,7 +7,7 @@ import { Confirm, Empty, ErrorNote, Icon, Segmented, useAction } from "@/compone
 import { monthName, ordinal, plural, shortDate } from "@/lib/format";
 import { seasonsPlayed } from "@/lib/game/cards";
 import { seasonOf } from "@/lib/game/rankings";
-import type { Mode, Size } from "@/lib/game/types";
+import type { Match, Mode, Size } from "@/lib/game/types";
 import { db } from "@/lib/supabase";
 import { StreakChip, useGroupContext } from "./context";
 import { MatchSheet, PickPlayersSheet, type MatchDraft } from "./match-form";
@@ -181,7 +181,11 @@ function LiveSession() {
               }}
             />
           </div>
-          <ResultList ids={sessionMatches.map((m) => m.id).reverse()} />
+          {admin && <p className="text-xs text-muted">Tap a result to fix the score or who played.</p>}
+          <ResultList
+            ids={sessionMatches.map((m) => m.id).reverse()}
+            onEdit={admin ? (m) => setDraft({ sideA: m.sideA, sideB: m.sideB, size: m.sideA.length === 2 ? 2 : 1, edit: m }) : undefined}
+          />
         </section>
       )}
 
@@ -381,7 +385,7 @@ function LastSessionNotes({ sessionId, matchCount }: { sessionId: string; matchC
 }
 
 /** Compact list of results by match id. */
-export function ResultList({ ids }: { ids: string[] }) {
+export function ResultList({ ids, onEdit }: { ids: string[]; onEdit?: (match: Match) => void }) {
   const { view, name } = useGroupContext();
   const byId = new Map(view.matches.map((m) => [m.id, m]));
   return (
@@ -389,13 +393,30 @@ export function ResultList({ ids }: { ids: string[] }) {
       {ids.map((id) => {
         const m = byId.get(id);
         if (!m) return null;
-        return (
-          <li key={id} className="flex min-h-11 items-center gap-2 rounded-2xl bg-surface px-4 text-sm">
+        const row = (
+          <>
             <span className="flex-1 truncate">{m.sideA.map(name).join(" & ")}</span>
             <span className="font-black tabular-nums">
               {m.goalsA}-{m.goalsB}
             </span>
             <span className="flex-1 truncate text-right">{m.sideB.map(name).join(" & ")}</span>
+          </>
+        );
+        return (
+          <li key={id}>
+            {onEdit ? (
+              <button
+                type="button"
+                className="flex min-h-11 w-full items-center gap-2 rounded-2xl bg-surface px-4 text-left text-sm hover:bg-raised"
+                onClick={() => onEdit(m)}
+                aria-label={`Edit ${m.sideA.map(name).join(" & ")} ${m.goalsA}-${m.goalsB} ${m.sideB.map(name).join(" & ")}`}
+              >
+                {row}
+                <Icon name="edit" size={16} className="text-muted" />
+              </button>
+            ) : (
+              <div className="flex min-h-11 items-center gap-2 rounded-2xl bg-surface px-4 text-sm">{row}</div>
+            )}
           </li>
         );
       })}
