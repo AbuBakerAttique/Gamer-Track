@@ -17,7 +17,8 @@ export function SignedIn({ children }: { children: (userId: string) => React.Rea
   useEffect(() => {
     if (!ready) return;
     if (!userId) {
-      rememberNext(path);
+      // Keep the query too, so /friends?add=… still adds the friend after signing in.
+      rememberNext(path + location.search);
       router.replace("/");
     } else if (!profile) {
       router.replace(`/welcome?next=${encodeURIComponent(path)}`);

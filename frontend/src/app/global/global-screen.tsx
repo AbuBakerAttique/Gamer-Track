@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { ShareCardButton } from "@/components/share-card";
 import { SignedIn } from "@/components/signed-in";
 import { Empty, ErrorNote, Icon, Screen, Spinner, TopBar, useAction } from "@/components/ui";
@@ -293,6 +293,18 @@ function GlobalTable({ rows, me }: { rows: GlobalRow[]; me: string }) {
   const [country, setCountry] = useState("");
   const present = useMemo(() => [...new Set(rows.map((r) => r.country).filter(Boolean))].map((code) => ({ code, name: countryName(code) })).sort((x, y) => x.name.localeCompare(y.name)), [rows]);
   const shown = country ? rows.filter((r) => r.country === country) : rows;
+  // From the home page's ranking: /global#me jumps to your row and marks it for a moment.
+  const [flash, setFlash] = useState(false);
+  const hasMe = rows.some((r) => r.username === me);
+  useEffect(() => {
+    if (!hasMe || location.hash !== "#me") return;
+    document.getElementById("me")?.scrollIntoView({ behavior: "smooth", block: "center" });
+    // Marking the row once it is on screen, after the jump.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setFlash(true);
+    const t = setTimeout(() => setFlash(false), 2500);
+    return () => clearTimeout(t);
+  }, [hasMe]);
   return (
     <section className="flex flex-col gap-2">
       <div className="flex items-center justify-between gap-2">
@@ -320,8 +332,11 @@ function GlobalTable({ rows, me }: { rows: GlobalRow[]; me: string }) {
             <span className="hidden w-3.5 sm:inline" />
           </li>
           {shown.map((r, i) => (
-            <li key={r.id}>
-              <Link href={`/u/${r.username}`} className={`flex min-h-11 items-center gap-2 rounded-2xl px-3 py-1.5 text-sm sm:gap-3 sm:px-4 ${r.username === me ? "bg-foreground/10" : "bg-surface"}`}>
+            <li key={r.id} id={r.username === me ? "me" : undefined} className="scroll-mt-24">
+              <Link
+                href={`/u/${r.username}`}
+                className={`flex min-h-11 items-center gap-2 rounded-2xl px-3 py-1.5 text-sm transition-shadow duration-500 sm:gap-3 sm:px-4 ${r.username === me ? "bg-foreground/10" : "bg-surface"} ${r.username === me && flash ? "ring-2 ring-accent" : ""}`}
+              >
                 <span className={`w-6 font-black tabular-nums ${i === 0 && !r.provisional ? "text-gold" : "text-muted"}`}>{r.provisional ? "–" : i + 1}</span>
                 {/* Phones: W-D-L sits under the name, so the name keeps its room. */}
                 <span className="flex min-w-0 flex-1 flex-col">

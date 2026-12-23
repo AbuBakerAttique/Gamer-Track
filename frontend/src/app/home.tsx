@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { AppSetup } from "@/components/app-setup";
+import { GlobalRank } from "@/components/global-rank";
 import { Landing } from "./landing";
 import { FRIENDS_CHANGED } from "@/components/friend-alerts";
 import { ScanQr } from "@/components/scan-qr";
@@ -95,6 +96,7 @@ function MyGroups({ userId, publicGroups }: { userId: string; publicGroups?: Rea
       {/* Wide screens: your groups and buttons on the left, the global table and public groups on the right. */}
       <div className="grid gap-6 lg:grid-cols-2 lg:items-start lg:gap-10">
         <div className="flex flex-col gap-5">
+          <GlobalRank />
           {error && <ErrorNote message={error} onRetry={() => setAttempt((n) => n + 1)} />}
           {!groups && !error && <Spinner />}
           {groups?.length === 0 && (
