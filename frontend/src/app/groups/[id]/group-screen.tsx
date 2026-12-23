@@ -35,7 +35,6 @@ export default function GroupScreen() {
 export function GroupLoader({ userId, children }: { userId: string; children: React.ReactNode }) {
   const { id } = useParams<{ id: string }>();
   const { view, data, profiles, error, missing, reload } = useGroup(id, userId);
-  const outbox = useOutbox(id, userId, reload);
   const group = useMemo<Group | null>(() => {
     if (!view || !data) return null;
     const names = new Map(data.players.map((p) => [p.id, p.name]));
@@ -64,14 +63,26 @@ export function GroupLoader({ userId, children }: { userId: string; children: Re
   }
   return (
     <GroupContext.Provider value={group}>
-      {(error || outbox.items.length > 0) && (
-        <div className="mx-auto flex w-full max-w-md flex-col gap-3 px-4 pt-3 md:max-w-3xl md:px-8 lg:max-w-5xl">
-          {error && <ErrorNote message={error.message} onRetry={reload} />}
-          <OutboxCard items={outbox.items} onDismiss={outbox.dismiss} />
+      {error && (
+        <div className="mx-auto w-full max-w-md px-4 pt-3 md:max-w-3xl md:px-8 lg:max-w-5xl">
+          <ErrorNote message={error.message} onRetry={reload} />
         </div>
       )}
+      <GroupOutbox />
       {children}
     </GroupContext.Provider>
+  );
+}
+
+/** Results entered offline on this phone: what is waiting to send, or was refused. */
+function GroupOutbox() {
+  const { view, userId, reload } = useGroupContext();
+  const { items, dismiss } = useOutbox(view.id, userId, reload);
+  if (!items.length) return null;
+  return (
+    <div className="mx-auto w-full max-w-md px-4 pt-3 md:max-w-3xl md:px-8 lg:max-w-5xl">
+      <OutboxCard items={items} onDismiss={dismiss} />
+    </div>
   );
 }
 
