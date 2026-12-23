@@ -46,7 +46,7 @@ test.afterAll(async () => {
   if (userId) await admin.auth.admin.deleteUser(userId);
 });
 
-const upNext = () => page.locator("section", { hasText: "Up next" }).locator("h2").filter({ visible: true }).first();
+const upNext = () => page.locator("section", { hasText: "Now playing" }).locator("h2").filter({ visible: true }).first();
 
 test("skip shows the next pairing straight away", async () => {
   await expect(upNext()).toBeVisible({ timeout: 20_000 });
@@ -55,17 +55,21 @@ test("skip shows the next pairing straight away", async () => {
   await expect(upNext()).not.toHaveText(before, { timeout: 10_000 });
 });
 
-test("change players picks who is up next and saves no result", async () => {
+test("change players changes the match being played, for everyone, and saves no result", async () => {
   await page.getByRole("button", { name: "Change players" }).filter({ visible: true }).click();
   await page.getByLabel("Home player 1").selectOption({ label: "Usman" });
   await page.getByLabel("Away player 1").selectOption({ label: "Hamza" });
-  await page.getByRole("button", { name: "Play these next" }).click();
-  await expect(upNext()).toHaveText(/Usman\s+v\s+Hamza/);
-  await expect(page.getByText("Chosen by an admin").filter({ visible: true }).first()).toBeVisible();
+  await page.getByRole("button", { name: "Play this match" }).click();
+  await expect(upNext()).toHaveText(/Usman\s+v\s+Hamza/, { timeout: 10_000 });
   const { count } = await admin.from("matches").select("id", { count: "exact", head: true }).eq("group_id", group);
   expect(count).toBe(0);
-  await page.getByRole("button", { name: "Use suggestion" }).filter({ visible: true }).click();
-  await expect(upNext()).not.toHaveText(/Usman\s+v\s+Hamza/);
+  // Another screen (the TV) shows the same two players.
+  const tv = await page.context().newPage();
+  await tv.goto(`/groups/${group}/tv`);
+  const now = tv.locator("section", { hasText: "Now playing" }).locator("p.display").first();
+  await expect(now).toContainText("Usman", { timeout: 20_000 });
+  await expect(now).toContainText("Hamza");
+  await tv.close();
 });
 
 test("unticking a player in who is here shows straight away", async () => {
