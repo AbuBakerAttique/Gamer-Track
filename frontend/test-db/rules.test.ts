@@ -653,6 +653,17 @@ describe("confirmation and disputes", () => {
     assert.deepEqual((await view(hamza, id)).toConfirm, []);
   });
 
+  test("a match can only be disputed for 7 days", async () => {
+    const { ali, v, id, pid } = await hostel();
+    const hamza = await hamzaJoins(v.inviteCode!, pid("Hamza"));
+    const m = await ali.data.saveMatch(id, null, { ...r, sideA: [v.me], sideB: [pid("Hamza")], goalsA: 4, goalsB: 1 });
+    const daysAgo = (d: number) => new Date(Date.now() - d * 24 * 60 * 60 * 1000).toISOString();
+    await admin.from("matches").update({ played_at: daysAgo(8) }).eq("id", m);
+    await refused(hamza.data.disputeMatch(m, 2, 1, ""), 400, /7 days/);
+    await admin.from("matches").update({ played_at: daysAgo(6) }).eq("id", m);
+    await hamza.data.disputeMatch(m, 2, 1, "");
+  });
+
   test("a dispute takes the match out of the ratings; an admin settles it three ways", async () => {
     const { ali, v, id, pid } = await hostel();
     const hamza = await hamzaJoins(v.inviteCode!, pid("Hamza"));
