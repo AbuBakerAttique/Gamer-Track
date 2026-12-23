@@ -3,6 +3,7 @@ import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import { Suspense } from "react";
 import { AppShell } from "@/components/app-shell";
+import { PwaBoot } from "@/components/app-setup";
 import { FriendAlerts } from "@/components/friend-alerts";
 import { AuthProvider } from "@/lib/auth";
 import { APP_NAME } from "@/lib/brand";
@@ -42,6 +43,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             <Suspense>
               <FriendAlerts />
             </Suspense>
+            <PwaBoot />
             {children}
           </AppShell>
         </AuthProvider>

@@ -112,6 +112,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         if (error) throw new Error(error.message);
       },
       async signOut() {
+        // This phone stops getting the signed-out user's notifications.
+        await import("./push").then((m) => m.disablePush()).catch(() => {});
         await supabase().auth.signOut();
       },
     }),

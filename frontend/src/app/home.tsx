@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
+import { AppSetup } from "@/components/app-setup";
 import { FRIENDS_CHANGED } from "@/components/friend-alerts";
 import { ScanQr } from "@/components/scan-qr";
 import { SignInButtons } from "@/components/sign-in";
@@ -153,6 +154,8 @@ function MyGroups({ userId, publicGroups }: { userId: string; publicGroups?: Rea
               </li>
             ))}
           </ul>
+
+          <AppSetup />
 
           <div className="flex flex-col gap-3">
             <Link href="/new" className="btn-primary">

@@ -5,6 +5,7 @@ import { createHash } from "node:crypto";
 import { after, describe, test } from "node:test";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { DataError, gameData, type GameData } from "../src/lib/data";
+import { flushPush } from "../src/lib/server/push";
 import { createShare, parseShareRequest, type ShareRequest } from "../src/lib/server/share";
 import type { ResultCard } from "../src/lib/game/cards";
 import { groupView } from "../src/lib/game/views";
@@ -1006,5 +1007,101 @@ describe("card games", () => {
     const data = (await ali.data.group(id, ali.id))!;
     assert.deepEqual(data.cardResults.find((r) => r.id === bilals)!.placings, [z, me]);
     assert.ok(!data.players.some((p) => p.id === b), "merged guest still in the group");
+  });
+});
+
+describe("push notifications", () => {
+  const pushConfig = { url, publishableKey: publishable, secretKey: secret, vapidPublic: "unused", vapidPrivate: "unused" };
+  const token = async (u: User) => (await u.db.auth.getSession()).data.session!.access_token;
+  /** Turns notifications on for a made-up phone of this user. */
+  async function phone(u: User, name = "phone") {
+    const endpoint = `https://push.example.test/${u.username}/${name}`;
+    assert.ifError((await u.db.rpc("save_push_subscription", { endpoint, p256dh: "key", auth: "secret" })).error);
+    return endpoint;
+  }
+  /** Sends the queue through the server code, recording what would reach each phone. */
+  async function flush(by: User, gone: string[] = []) {
+    const got: { endpoint: string; title: string; body: string; url: string }[] = [];
+    await flushPush(pushConfig, await token(by), async (sub, payload) => {
+      if (gone.includes(sub.endpoint)) throw Object.assign(new Error("gone"), { statusCode: 410 });
+      got.push({ endpoint: sub.endpoint, ...JSON.parse(payload) });
+    });
+    return got;
+  }
+
+  test("friend requests and challenges reach the other player's phones, never your own", async () => {
+    await flush(await user("pushwarm")); // Empty the queue left by other tests.
+    const a = await user("pa");
+    const b = await user("pb");
+    const bPhone = await phone(b);
+    const bLaptop = await phone(b, "laptop");
+    const aPhone = await phone(a);
+
+    await a.data.sendFriendRequest(b.username);
+    let got = await flush(a);
+    assert.deepEqual(got.map((g) => g.endpoint).sort(), [bLaptop, bPhone].sort());
+    assert.equal(got[0].title, "Friend request");
+    assert.match(got[0].body, new RegExp(`@${a.username}`));
+    assert.equal(got[0].url, "/friends");
+    assert.deepEqual(await flush(a), [], "sent once only");
+
+    const request = (await b.data.myFriends()).find((f) => f.status === "received")!;
+    await b.data.respondFriendRequest(request.id, true);
+    got = await flush(b);
+    assert.deepEqual(got.map((g) => [g.endpoint, g.title]), [[aPhone, "New friend"]]);
+
+    for (const u of [a, b]) {
+      await u.data.confirmAdult();
+      await u.data.setGlobalProfile(true, "PK", `Psn${u.username}`.slice(0, 16));
+    }
+    const c = await a.data.sendChallenge(b.username, 4);
+    got = await flush(a);
+    assert.deepEqual(new Set(got.map((g) => g.title)), new Set(["New challenge"]));
+    await b.data.respondChallenge(c, true);
+    assert.deepEqual((await flush(b)).map((g) => [g.endpoint, g.title]), [[aPhone, "Challenge accepted"]]);
+    await b.data.enterChallengeResult(c, 3, 1);
+    got = await flush(b);
+    assert.deepEqual(got.map((g) => [g.endpoint, g.title]), [[aPhone, "Confirm the score"]]);
+    assert.match(got[0].body, /1–3 \(you first\)/);
+  });
+
+  test("admins hear about disputes and join requests; a phone that is gone is forgotten", async () => {
+    const { ali, v, id, pid } = await hostel();
+    const aliPhone = await phone(ali);
+    const hamza = await hamzaJoins(v.inviteCode!, pid("Hamza"));
+    const m = await ali.data.saveMatch(id, null, { halfLength: 4, clubA: "", clubB: "", penaltyWinner: null, sideA: [v.me], sideB: [pid("Hamza")], goalsA: 2, goalsB: 1 });
+    await hamza.data.disputeMatch(m, 1, 2, "");
+    let got = await flush(hamza);
+    assert.deepEqual(got.map((g) => [g.endpoint, g.title, g.url]), [[aliPhone, "Score disputed", `/groups/${id}?tab=matches`]]);
+
+    await ali.data.updateGroup({ ...(await ali.data.group(id, ali.id))!.group, joinApproval: true });
+    const newbie = await user("newbie");
+    assert.equal((await newbie.data.join(v.inviteCode!, null)).status, "pending");
+    got = await flush(newbie, [aliPhone]);
+    assert.equal(got.length, 0);
+    const { data: left } = await admin.from("push_subscriptions").select("endpoint").eq("user_id", ali.id);
+    assert.deepEqual(left, [], "the gone phone was removed");
+  });
+
+  test("subscriptions and the queue are private; only the server sends", async () => {
+    const a = await user("pc");
+    const b = await user("pd");
+    const endpoint = await phone(a);
+    for (const table of ["push_subscriptions", "push_outbox"]) {
+      const { data } = await a.db.from(table).select("*");
+      assert.equal((data ?? []).length, 0, `${table} readable`);
+    }
+    assert.ok((await a.db.rpc("push_take")).error, "players cannot take the queue");
+    assert.ok((await a.db.rpc("push_forget", { endpoints: [endpoint] })).error, "players cannot forget phones");
+    assert.ok((await a.db.rpc("gn_notify", { uid: b.id, title: "x", body: "x", url: "/", tag: "" })).error, "players cannot queue");
+    // Someone else's endpoint: saving it moves it to you (it is that browser's), removing it does not.
+    assert.ifError((await b.db.rpc("remove_push_subscription", { endpoint })).error);
+    const { data: still } = await admin.from("push_subscriptions").select("user_id").eq("endpoint", endpoint);
+    assert.deepEqual(still, [{ user_id: a.id }]);
+    await assert.rejects(flushPush(pushConfig, "not-a-token"), /unauthorized/);
+    // Turning off removes it.
+    assert.ifError((await a.db.rpc("remove_push_subscription", { endpoint })).error);
+    const { data: none } = await admin.from("push_subscriptions").select("user_id").eq("endpoint", endpoint);
+    assert.deepEqual(none, []);
   });
 });
