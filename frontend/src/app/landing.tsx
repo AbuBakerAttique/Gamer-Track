@@ -1,14 +1,13 @@
 import Image from "next/image";
 import Link from "next/link";
 import { SignInButtons } from "@/components/sign-in";
-import { Icon } from "@/components/ui";
 import { APP_NAME } from "@/lib/brand";
 
-/** For visitors who are not signed in: what GameNight is, a way in, and who is playing. */
-export function Landing({ publicGroups }: { publicGroups?: React.ReactNode }) {
+/** For visitors who are not signed in: one screen with what GameNight is and a way in. */
+export function Landing() {
   return (
-    <main className="relative flex flex-1 flex-col overflow-hidden">
-      <div className="pointer-events-none absolute inset-x-0 top-0 h-[48rem] overflow-hidden opacity-50" aria-hidden>
+    <main className="relative flex min-h-svh flex-1 flex-col overflow-hidden">
+      <div className="pointer-events-none absolute inset-0 overflow-hidden opacity-50" aria-hidden>
         <div className="hero-bg" />
       </div>
 
@@ -18,21 +17,21 @@ export function Landing({ publicGroups }: { publicGroups?: React.ReactNode }) {
           {APP_NAME}
         </span>
         <nav className="flex items-center gap-5 text-sm font-semibold text-muted">
-          <Link href="/rules" className="hidden transition hover:text-foreground sm:inline">
+          <Link href="/rules" className="transition hover:text-foreground">
             How points work
           </Link>
           <Link href="/global" className="hidden transition hover:text-foreground sm:inline">
             Global table
           </Link>
-          <a href="#start" className="text-foreground underline decoration-accent decoration-2 underline-offset-4">
+          <a href="#start" className="hidden text-foreground underline sm:inline decoration-accent decoration-2 underline-offset-4">
             Sign in
           </a>
         </nav>
       </header>
 
       {/* Phones: one column. Wide screens: the pitch on the left, the sign-in card on the right. */}
-      <section className="relative mx-auto grid w-full max-w-md gap-12 px-5 pt-12 pb-16 lg:max-w-6xl lg:grid-cols-[1.1fr_0.9fr] lg:items-center lg:gap-20 lg:pt-20 lg:pb-24">
-        <div className="flex flex-col gap-7">
+      <section className="relative mx-auto grid w-full max-w-md flex-1 content-center gap-7 px-5 py-6 sm:gap-10 sm:py-10 lg:max-w-6xl lg:grid-cols-[1.1fr_0.9fr] lg:items-center lg:gap-20">
+        <div className="flex flex-col gap-4 sm:gap-7">
           <span className="flex items-center gap-2 text-sm font-semibold text-muted">
             <span className="size-2 rounded-full bg-accent" aria-hidden />
             For FIFA and EA FC nights with friends
@@ -42,10 +41,10 @@ export function Landing({ publicGroups }: { publicGroups?: React.ReactNode }) {
             <br />
             on the <span className="glow">pitch.</span>
           </h1>
-          <p className="max-w-[38ch] text-lg leading-relaxed text-muted lg:text-xl">
+          <p className="max-w-[38ch] leading-relaxed text-muted sm:text-lg lg:text-xl">
             GameNight keeps the turns, the scores and a live table for your group. Everyone follows on their own phone, and the numbers decide who&apos;s best.
           </p>
-          <dl className="grid max-w-md grid-cols-3 gap-4 border-t border-foreground/10 pt-6">
+          <dl className="hidden max-w-md grid-cols-3 gap-4 border-t border-foreground/10 pt-6 sm:grid">
             {[
               ["Free", "no ads, no trial"],
               ["1 minute", "to set up a group"],
@@ -59,7 +58,7 @@ export function Landing({ publicGroups }: { publicGroups?: React.ReactNode }) {
           </dl>
         </div>
 
-        <div id="start" className="card flex w-full flex-col gap-5 !p-6 shadow-xl shadow-[#7c4a1e]/10 sm:!p-8 lg:justify-self-end lg:max-w-md">
+        <div id="start" className="card flex w-full flex-col gap-4 !p-5 shadow-xl shadow-[#7c4a1e]/10 sm:!p-8 lg:justify-self-end lg:max-w-md">
           <div className="flex flex-col gap-1">
             <h2 className="text-2xl font-black tracking-tight">Start your group</h2>
             <p className="text-sm text-muted">Make an account with your email. Friends join later with your invite link.</p>
@@ -68,69 +67,9 @@ export function Landing({ publicGroups }: { publicGroups?: React.ReactNode }) {
         </div>
       </section>
 
-      <div className="relative mx-auto flex w-full max-w-md flex-col gap-24 px-5 pb-16 lg:max-w-6xl">
-        <section className="flex flex-col gap-10" aria-labelledby="how">
-          <Heading id="how" kicker="How it works" title="Ready in a minute" />
-          <ol className="grid gap-10 lg:grid-cols-3 lg:gap-12">
-            {STEPS.map((s, i) => (
-              <li key={s.title} className="flex flex-col gap-3 border-t border-foreground/15 pt-5">
-                <span className="text-sm font-bold text-accent tabular-nums">0{i + 1}</span>
-                <span className="text-xl font-bold tracking-tight">{s.title}</span>
-                <span className="leading-relaxed text-muted">{s.text}</span>
-              </li>
-            ))}
-          </ol>
-        </section>
-
-        {publicGroups && (
-          <section className="flex flex-col gap-10" aria-labelledby="playing">
-            <Heading id="playing" kicker="Right now" title="Who's playing" />
-            <div className="grid gap-10 empty:hidden lg:grid-cols-2 lg:items-start">{publicGroups}</div>
-          </section>
-        )}
-
-        <section className="flex flex-col items-start gap-6 border-t border-foreground/15 pt-12 lg:flex-row lg:items-end lg:justify-between">
-          <h2 className="max-w-[16ch] text-[clamp(2.25rem,7vw,3.75rem)] leading-[0.95] font-black tracking-[-0.045em]">
-            Your next game night, <span className="glow text-accent">sorted.</span>
-          </h2>
-          <a href="#start" className="btn-primary shrink-0">
-            Create a free account
-            <Icon name="arrow" size={18} />
-          </a>
-        </section>
-
-        <footer className="flex flex-col gap-3 border-t border-foreground/10 pt-6 text-sm text-muted sm:flex-row sm:items-center sm:justify-between">
-          <span className="flex items-center gap-2 font-semibold text-foreground">
-            <Image src="/icon.svg" alt="" width={20} height={20} />
-            {APP_NAME}
-          </span>
-          <span className="flex gap-5">
-            <Link href="/rules" className="transition hover:text-foreground">
-              How points work
-            </Link>
-            <Link href="/global" className="transition hover:text-foreground">
-              Global table
-            </Link>
-          </span>
-        </footer>
-      </div>
+      <footer className="relative mx-auto hidden w-full max-w-md items-center justify-between gap-4 px-5 pb-6 text-xs text-muted sm:flex lg:max-w-6xl">
+        <span>Free for friends. Works in any phone browser.</span>
+      </footer>
     </main>
-  );
-}
-
-const STEPS = [
-  { title: "Make a group", text: "Name it and add your friends. They don't need an account to be in it." },
-  { title: "Share the link", text: "Friends join from a link or QR code and pick their own name." },
-  { title: "Play, then tap the score", text: "Turns, table, ratings and badges update on everyone's phone." },
-];
-
-function Heading({ id, kicker, title }: { id: string; kicker: string; title: string }) {
-  return (
-    <div className="flex flex-col gap-3">
-      <span className="label text-accent">{kicker}</span>
-      <h2 id={id} className="text-[clamp(2rem,7vw,3rem)] leading-[1] font-black tracking-[-0.04em]">
-        {title}
-      </h2>
-    </div>
   );
 }

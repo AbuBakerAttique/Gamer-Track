@@ -32,7 +32,7 @@ export default function Home({ publicGroups }: { publicGroups?: React.ReactNode 
   }, [ready, userId, profile, router]);
 
   if (!ready) return <Spinner />;
-  if (!userId) return <Landing publicGroups={publicGroups} />;
+  if (!userId) return <Landing />;
   if (!profile) return <Spinner />;
   return <MyGroups userId={userId} publicGroups={publicGroups} />;
 }
