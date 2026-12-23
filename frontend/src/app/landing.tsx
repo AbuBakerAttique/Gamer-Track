@@ -157,7 +157,7 @@ function Preview() {
         <div className="flex flex-col gap-2 rounded-3xl bg-white/[0.06] p-5">
           <span className="label text-white/50">Now playing</span>
           <span className="display text-[clamp(2rem,8vw,3rem)]">
-            Hamza{" "}<span className="text-white/40 italic">v</span>{" "}<span className="text-orange-400">Bilal</span>
+            Hamza <span className="mx-[0.12em] text-white/40 italic">v</span> <span className="text-orange-400">Bilal</span>
           </span>
           <span className="text-sm text-white/60">4 minute halves · Hamza is on 3 wins in a row 🔥</span>
         </div>
