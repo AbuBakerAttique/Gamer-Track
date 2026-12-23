@@ -8,7 +8,7 @@ import { db } from "@/lib/supabase";
 
 /** First sign-in: pick a unique public username. Email addresses are never shown. */
 export default function Welcome() {
-  const { ready, userId, profile, profileError, refreshProfile } = useAuth();
+  const { ready, userId, session, profile, profileError, refreshProfile, signOut } = useAuth();
   const router = useRouter();
   const params = useSearchParams();
   const [username, setUsername] = useState("");
@@ -63,7 +63,9 @@ export default function Welcome() {
             maxLength={20}
             required
             autoCapitalize="none"
-            autoComplete="username"
+            // Not "username": that makes browsers offer the saved email and password here.
+            autoComplete="off"
+            name="gamenight-name"
             autoFocus
           />
           <span className="text-xs text-muted">3 to 20 characters: a to z, 0 to 9 and _</span>
@@ -74,6 +76,15 @@ export default function Welcome() {
           <Icon name="arrow" />
         </button>
       </form>
+      <div className="flex flex-col items-center gap-1 border-t border-foreground/10 pt-4 text-center text-sm text-muted">
+        <span>
+          Signed in as <b className="text-foreground">{session?.user.email ?? "a new account"}</b>
+        </span>
+        <span>This account has no username yet. Wrong account?</span>
+        <button className="font-bold text-accent underline" onClick={() => signOut().then(() => router.replace("/#start"))}>
+          Sign out and sign in with another
+        </button>
+      </div>
     </Screen>
   );
 }
