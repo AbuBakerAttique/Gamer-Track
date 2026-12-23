@@ -9,7 +9,6 @@ Game night tracker for groups of friends: whose turn it is, the scores and the t
 | `supabase/migrations/` | Tables, row-level security, and one database function per change the app can make |
 | `frontend/src/lib/game/cards.ts` | Result cards, session recaps, season cards and the public page, worked out from match history |
 | `frontend/src/lib/card-image.tsx` | Draws a shared card as a PNG on the server (`/s/<code>/image`), with the Geist fonts in `frontend/assets/fonts` |
-
 | `frontend/src/lib/game/confirm.ts`, `ready.ts`, `global.ts`, `scan.ts` | Confirmation and disputes, "Ready to play", the global rating, and reading a full-time photo |
 
 Signed-in pages for global play: `/global` (profile, challenges, global table) and `/u/<username>` (profile, challenge, block, report). Reports are stored in the `reports` table, readable only by the database owner in the Supabase dashboard.
@@ -46,6 +45,8 @@ npm test               # game logic: ratings, queue, streaks, badges
 npm run test:db        # the rules in the database, as real signed-in users (needs `supabase start`)
 npm run build
 ```
+
+GitHub Actions runs all of these, `test:db` included, on every pull request and every push to `main` ([.github/workflows/ci.yml](.github/workflows/ci.yml)). Work on a branch and open a pull request; merge once the checks are green.
 
 `npm run test:db` needs `frontend/.env.test.local` with `SUPABASE_SECRET_KEY` (the local secret key from `supabase start`), used only to create test users.
 
