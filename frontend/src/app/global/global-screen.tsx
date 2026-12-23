@@ -12,8 +12,26 @@ import { db } from "@/lib/supabase";
 import { useGlobal } from "@/lib/use-global";
 
 /** Global play (PLAN.md phase 2): your profile, challenges, and the global table. 18 and over. */
-export default function GlobalScreen() {
+export default function GlobalScreen({ publicTable }: { publicTable?: React.ReactNode }) {
+  const { ready, userId } = useAuth();
+  if (!ready) return <Spinner />;
+  // Signed out: the public top players and a way in, instead of sending them back home.
+  if (!userId) return <PublicGlobal table={publicTable} />;
   return <SignedIn>{() => <Global />}</SignedIn>;
+}
+
+function PublicGlobal({ table }: { table?: React.ReactNode }) {
+  return (
+    <Screen>
+      <TopBar back="/" title="Global table" />
+      <p className="text-muted">Players worldwide who turned on their public profile, ranked by their rating from confirmed 1v1 games.</p>
+      {table}
+      <Link href="/#start" className="btn-primary">
+        Sign in to join the table
+        <Icon name="arrow" />
+      </Link>
+    </Screen>
+  );
 }
 
 function Global() {
