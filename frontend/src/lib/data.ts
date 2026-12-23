@@ -135,6 +135,7 @@ const profileFrom = (r: Row): Profile => ({
   username: r.username as string,
   displayName: (r.display_name as string) ?? "",
   createdAt: iso(r.created_at),
+  publicProfile: !!r.public_profile,
 });
 
 /** An error from Supabase, with the database's own message and a status like the HTTP ones. */

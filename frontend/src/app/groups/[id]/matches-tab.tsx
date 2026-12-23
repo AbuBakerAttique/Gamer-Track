@@ -5,6 +5,7 @@ import { ShareCardButton } from "@/components/share-card";
 import { Empty, Icon, signed } from "@/components/ui";
 import { shortDate } from "@/lib/format";
 import type { CardResult } from "@/lib/game/card-games";
+import { globalHint } from "@/lib/game/global-hint";
 import type { MatchView } from "@/lib/game/types";
 import { AddCardResultButton, CardResultRow, CardResultSheet, type CardDraft } from "./card-games";
 import { DisputeButton, NeedsSettling, StatusTag, ToConfirm } from "./confirm-panel";
@@ -82,7 +83,8 @@ export function MatchesTab() {
 }
 
 function MatchRow({ match: m, onEdit }: { match: MatchView; onEdit?: () => void }) {
-  const { view, name } = useGroupContext();
+  const { view, name, data, profiles, userId } = useGroupContext();
+  const global = globalHint(m, data, profiles, userId, new Date().toISOString());
   const side = (ids: string[]) => ids.map(name).join(" & ");
   const change = Math.round(m.change);
   const body = (
@@ -131,6 +133,12 @@ function MatchRow({ match: m, onEdit }: { match: MatchView; onEdit?: () => void 
         <StatusTag match={m} />
         <DisputeButton match={m} />
       </div>
+      {global && (
+        <p className={`flex items-start gap-1.5 text-xs ${global.counts === "yes" ? "text-gain" : "text-muted"}`}>
+          <Icon name="globe" size={14} className="mt-px shrink-0" />
+          {global.text}
+        </p>
+      )}
     </div>
   );
 }

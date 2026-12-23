@@ -7,7 +7,14 @@ export type Size = 1 | 2;
 export type Role = "admin" | "member";
 export type Side = "a" | "b";
 
-export type Profile = { id: string; username: string; displayName: string; createdAt: string };
+export type Profile = {
+  id: string;
+  username: string;
+  displayName: string;
+  createdAt: string;
+  /** On the global table: their group 1v1 games against other public players count there. */
+  publicProfile: boolean;
+};
 
 export type GroupRow = {
   id: string;
