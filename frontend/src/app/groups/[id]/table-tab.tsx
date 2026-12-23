@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { CountUp, Segmented, signed } from "@/components/ui";
+import { gameEmoji } from "@/lib/game/game-list";
 import { monthName } from "@/lib/format";
 import { byGoalPoints } from "@/lib/game/rankings";
 import type { Row, Size } from "@/lib/game/types";
@@ -25,7 +26,7 @@ export function TableTab() {
     <>
       {games.length > 0 && (
         <div className="-mx-4 flex gap-2 overflow-x-auto px-4" role="group" aria-label="Game">
-          {[{ id: "football", label: "⚽ Football" }, ...games.map((g) => ({ id: g.id, label: `🃏 ${g.name}` }))].map((g) => (
+          {[{ id: "football", label: "⚽ FIFA / EA FC" }, ...games.map((g) => ({ id: g.id, label: `${gameEmoji(g.name)} ${g.name}` }))].map((g) => (
             <button
               key={g.id}
               className={`tag min-h-10 shrink-0 px-4 font-bold ${(game?.id ?? "football") === g.id ? "bg-accent text-background" : ""}`}

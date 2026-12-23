@@ -16,6 +16,7 @@ import {
   type Game,
   type GameFormat,
 } from "@/lib/game/card-games";
+import { GAME_LIST, gameEmoji, gamePreset } from "@/lib/game/game-list";
 import { db } from "@/lib/supabase";
 import { useGroupContext } from "./context";
 
@@ -31,7 +32,7 @@ const teamsPlace = (i: number) => (i < 2 ? "Winner" : "Loser");
 
 export function CardResultSheet({ draft, onClose }: { draft: CardDraft | null; onClose: () => void }) {
   return (
-    <Sheet open={!!draft} onClose={onClose} title={draft?.edit ? "Edit card game" : "Card game result"}>
+    <Sheet open={!!draft} onClose={onClose} title={draft?.edit ? "Edit game result" : "Other game result"}>
       {draft && <CardResultForm key={draft.edit?.id ?? draft.gameId} draft={draft} onDone={onClose} />}
     </Sheet>
   );
@@ -47,7 +48,7 @@ function CardResultForm({ draft, onDone }: { draft: CardDraft; onDone: () => voi
   const [confirmDelete, setConfirmDelete] = useState(false);
   const { busy, error, run } = useAction();
 
-  if (!game) return <Empty title="No card games yet">An admin adds them in Settings.</Empty>;
+  if (!game) return <Empty title="No other games yet">An admin adds them in Settings, like Ludo or UNO.</Empty>;
 
   const teams = game.format === "teams";
   const max = teams ? 4 : 8;
@@ -88,7 +89,7 @@ function CardResultForm({ draft, onDone }: { draft: CardDraft; onDone: () => voi
                   setGameId(g.id);
                 }}
               >
-                {g.name}
+                {gameEmoji(g.name)} {g.name}
               </button>
             ))}
           </div>
@@ -171,7 +172,7 @@ export function AddCardResultButton({ gameId, className = "btn" }: { gameId?: st
     <>
       <button className={className} onClick={() => setDraft({ gameId: gameId ?? games[0].id })}>
         <Icon name="plus" size={18} />
-        Card game result
+        Other game result
       </button>
       <CardResultSheet draft={draft} onClose={() => setDraft(null)} />
     </>
@@ -192,7 +193,7 @@ export function CardResultRow({ result, onEdit }: { result: CardResult; onEdit?:
   const body = (
     <>
       <div className="flex items-center gap-2 text-xs text-muted">
-        <span className="font-bold text-foreground">🃏 {game.name}</span>
+        <span className="font-bold text-foreground">{gameEmoji(game.name)} {game.name}</span>
         <span>· {teams ? "2 vs 2" : `${result.placings.length} players`}</span>
         {onEdit && <Icon name="edit" size={14} className="ml-auto" />}
       </div>
@@ -263,7 +264,7 @@ export function CardTableView({ game }: { game: Game }) {
       {empty ? (
         <div className="card flex flex-col items-center gap-3 px-6 py-10 text-center">
           <span className="text-4xl" aria-hidden>
-            🃏
+            {gameEmoji(game.name)}
           </span>
           <p className="text-lg font-bold">No {game.name} games {season === "current" ? "this month" : "yet"}</p>
           <p className="max-w-sm text-sm text-muted">
@@ -337,12 +338,12 @@ export function CardRecords({ playerId }: { playerId: string }) {
   if (!records.length) return null;
   return (
     <section className="flex flex-col gap-2">
-      <h2 className="label">Card games</h2>
+      <h2 className="label">Other games</h2>
       <ul className="grid gap-2 sm:grid-cols-2">
         {records.map(({ game, row, rank }) => (
           <li key={game.id} className="card flex items-center gap-3 p-4">
             <span className="text-2xl" aria-hidden>
-              🃏
+              {gameEmoji(game.name)}
             </span>
             <span className="flex min-w-0 flex-1 flex-col">
               <span className="truncate font-bold">{game.name}</span>
@@ -366,8 +367,12 @@ export function CardRecords({ playerId }: { playerId: string }) {
 // Settings (admins)
 // ---------------------------------------------------------------------------
 
+const OTHER = "__other__";
+
 export function GamesSettings() {
   const { view, data, reload } = useGroupContext();
+  /** The game picked from the list, OTHER for a name of your own, or "" before choosing. */
+  const [pick, setPick] = useState("");
   const [name, setName] = useState("");
   const [format, setFormat] = useState<GameFormat>("ffa");
   const { busy, error, run } = useAction();
@@ -378,14 +383,16 @@ export function GamesSettings() {
 
   return (
     <section className="card flex flex-col gap-3 p-5">
-      <h2 className="text-lg font-bold">Card games</h2>
-      <p className="-mt-2 text-sm text-muted">Football is always here. Add the card games you play; each gets its own table.</p>
+      <h2 className="text-lg font-bold">Games</h2>
+      <p className="-mt-2 text-sm text-muted">⚽ FIFA / EA FC is always here. Add the other games you play, like Ludo or UNO; each gets its own table.</p>
       {active.length > 0 && (
         <ul className="flex flex-col divide-y divide-foreground/5">
           {active.map((g) => (
             <li key={g.id} className="flex min-h-12 items-center gap-3">
               <span className="flex min-w-0 flex-1 flex-col">
-                <span className="truncate font-semibold">{g.name}</span>
+                <span className="truncate font-semibold">
+                  {gameEmoji(g.name)} {g.name}
+                </span>
                 <span className="text-xs text-muted">
                   {FORMAT_LABEL[g.format]} · {count(g.id)} {count(g.id) === 1 ? "game" : "games"} played
                 </span>
@@ -404,24 +411,63 @@ export function GamesSettings() {
           run(async () => {
             await db().addGame(view.id, name, format);
             setName("");
+            setPick("");
             await reload();
           });
         }}
       >
-        <input className="field" placeholder="Game name, e.g. UNO or Rung" value={name} onChange={(e) => setName(e.target.value)} maxLength={30} aria-label="Game name" />
-        <Segmented<GameFormat>
-          label="How it is played"
-          value={format}
-          onChange={setFormat}
-          options={[
-            { value: "ffa", label: "Everyone for themselves" },
-            { value: "teams", label: "2 vs 2" },
-          ]}
-        />
+        <label className="flex flex-col gap-1.5">
+          <span className="label">Add a game</span>
+          <select
+            className="field select"
+            value={pick}
+            onChange={(e) => {
+              const value = e.target.value;
+              const preset = value === OTHER ? undefined : gamePreset(value);
+              setPick(value);
+              setName(preset?.name ?? "");
+              setFormat(preset?.format ?? "ffa");
+            }}
+          >
+            <option value="" disabled>
+              Choose a game…
+            </option>
+            <option value="football" disabled>
+              ⚽ FIFA / EA FC (always here)
+            </option>
+            {GAME_LIST.map((group) => (
+              <optgroup key={group.group} label={group.group}>
+                {group.games.map((g) => {
+                  const added = active.some((a) => a.name.toLowerCase() === g.name.toLowerCase());
+                  return (
+                    <option key={g.name} value={g.name} disabled={added}>
+                      {`${g.emoji} ${g.name}${added ? " (added)" : ""}`}
+                    </option>
+                  );
+                })}
+              </optgroup>
+            ))}
+            <option value={OTHER}>✏️ Other: type a name</option>
+          </select>
+        </label>
+        {pick === OTHER && (
+          <input className="field" placeholder="Game name, e.g. Jenga" value={name} onChange={(e) => setName(e.target.value)} maxLength={30} aria-label="Game name" autoFocus />
+        )}
+        {pick && (
+          <Segmented<GameFormat>
+            label="How it is played"
+            value={format}
+            onChange={setFormat}
+            options={[
+              { value: "ffa", label: "Everyone for themselves" },
+              { value: "teams", label: "2 vs 2" },
+            ]}
+          />
+        )}
         {error && <ErrorNote message={error} />}
         <button className="btn" disabled={busy || !name.trim()}>
           <Icon name="plus" size={18} />
-          Add game
+          {name.trim() ? `Add ${gameEmoji(name)} ${name.trim()}` : "Add game"}
         </button>
       </form>
       {removed.length > 0 && (
@@ -430,7 +476,9 @@ export function GamesSettings() {
           <ul className="flex flex-col divide-y divide-foreground/5">
             {removed.map((g) => (
               <li key={g.id} className="flex min-h-12 items-center gap-3">
-                <span className="flex-1 truncate text-muted">{g.name}</span>
+                <span className="flex-1 truncate text-muted">
+                  {gameEmoji(g.name)} {g.name}
+                </span>
                 <button className="btn-quiet min-h-10 px-3 text-sm" onClick={() => run(async () => (await db().restoreGame(g.id), await reload()))}>
                   Add back
                 </button>

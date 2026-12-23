@@ -170,9 +170,9 @@ export default function Rules() {
           </P>
         </Section>
 
-        <Section id="cards" title="🃏 Card games">
+        <Section id="cards" title="🎲 Other games (Ludo, UNO…)">
           <P>
-            An admin adds the group&apos;s card games in Settings. Each game has <b className="text-foreground">its own rating table</b>, starting at 1000 every month,
+            An admin picks the group&apos;s other games from the list in Settings (Ludo, Carrom, UNO, Teen Patti, Tekken…) or types any name. Each game has <b className="text-foreground">its own rating table</b>, starting at 1000 every month,
             and only the finishing order is saved, no points.
           </P>
           <P>
@@ -184,7 +184,7 @@ export default function Rules() {
             <b className="text-foreground">2 vs 2</b> (Rung, Spades...): the winning pair gains and the losing pair loses, by the same amount, worked out from the
             pairs&apos; average ratings. Like football, you get a place in the table after 3 games.
           </P>
-          <P>Card games have no streaks, badges or share cards yet, and do not count for the global table.</P>
+          <P>Other games have no streaks, badges or share cards yet, and do not count for the global table.</P>
         </Section>
 
         <Section id="global" title="🌍 Global table">
