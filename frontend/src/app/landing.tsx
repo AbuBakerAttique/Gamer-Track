@@ -1,7 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { SignInButtons } from "@/components/sign-in";
-import { Icon, type IconName } from "@/components/ui";
+import { Icon } from "@/components/ui";
 import { APP_NAME } from "@/lib/brand";
 
 /** For visitors who are not signed in: what GameNight is, a way in, and who is playing. */
@@ -45,21 +45,6 @@ export function Landing({ publicGroups }: { publicGroups?: React.ReactNode }) {
       </section>
 
       <div className="relative mx-auto flex w-full max-w-md flex-col gap-20 px-5 pb-16 lg:max-w-6xl">
-        <section className="flex flex-col gap-6" aria-labelledby="features">
-          <Heading id="features" kicker="What you get" title="Everything a game night needs" />
-          <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {FEATURES.map((f) => (
-              <li key={f.title} className="card flex flex-col gap-3 !p-5">
-                <span className="grid size-11 place-items-center rounded-2xl bg-accent/10 text-accent">
-                  <Icon name={f.icon} />
-                </span>
-                <h3 className="font-bold">{f.title}</h3>
-                <p className="text-sm text-muted">{f.text}</p>
-              </li>
-            ))}
-          </ul>
-        </section>
-
         <section className="flex flex-col gap-6" aria-labelledby="how">
           <Heading id="how" kicker="How it works" title="Ready in a minute" />
           <ol className="grid gap-3 lg:grid-cols-3">
@@ -111,15 +96,6 @@ export function Landing({ publicGroups }: { publicGroups?: React.ReactNode }) {
     </main>
   );
 }
-
-const FEATURES: { icon: IconName; title: string; text: string }[] = [
-  { icon: "swap", title: "Turns, sorted", text: "Winner stays on, fair rotation or round robin. The app says who's up next, so nobody skips the queue." },
-  { icon: "table", title: "A live table", text: "Ratings that reward beating stronger players, Goal Points, and a fresh season every month." },
-  { icon: "flame", title: "Badges and streaks", text: "36 badges, win streaks and monthly titles to brag about, from Hat-trick to Golden Boot." },
-  { icon: "tv", title: "TV mode", text: "Put the table on the big screen. A new result fills it for a few seconds: full time!" },
-  { icon: "globe", title: "Challenge anyone", text: "A global table and online 1v1 challenges against players anywhere. Only if you turn it on." },
-  { icon: "users", title: "Friends and card games", text: "Add friends by username, get told about requests, and keep a table for Uno and card nights too." },
-];
 
 const STEPS = [
   { title: "Make a group", text: "Name it and add your friends, even ones without an account yet." },
