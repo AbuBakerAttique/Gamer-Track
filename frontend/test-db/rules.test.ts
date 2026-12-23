@@ -367,7 +367,7 @@ describe("live updates", () => {
         const timer = setTimeout(() => ((waiting = null), resolve(false)), ms);
         waiting = () => (clearTimeout(timer), (waiting = null), resolve(true));
       });
-    const channel = hamza.db.channel(`group:${id}`).on("broadcast", { event: "changed" }, () => waiting?.());
+    const channel = hamza.db.channel(`group:${id}`, { config: { private: true } }).on("broadcast", { event: "changed" }, () => waiting?.());
 
     // The channel is always closed, otherwise the open connection keeps the process running.
     try {
@@ -391,6 +391,60 @@ describe("live updates", () => {
       assert.ok(await signal, "a saved result took more than 2 seconds to arrive");
     } finally {
       await hamza.db.removeAllChannels();
+    }
+  });
+});
+
+describe("live updates are private", () => {
+  /** Listens on a group's channel and counts the change signals that arrive. */
+  async function listen(db: SupabaseClient, topic: string, isPrivate: boolean) {
+    let signals = 0;
+    const channel = db.channel(topic, { config: { private: isPrivate } }).on("broadcast", { event: "changed" }, () => signals++);
+    const status = await new Promise<string>((resolve) => {
+      const timer = setTimeout(() => resolve("TIMED_OUT"), 10_000);
+      channel.subscribe((s) => s !== "CLOSED" && (clearTimeout(timer), resolve(s)));
+    });
+    return { channel, status, signals: () => signals };
+  }
+
+  test("strangers and visitors receive nothing, on the private or a public channel, and nobody can send", async () => {
+    const { ali, v, id, pid } = await hostel();
+    const hamza = await hamzaJoins(v.inviteCode!, pid("Hamza"));
+    const stranger = await user("rs");
+    const visitorDb = createClient(url, publishable, { auth: { persistSession: false } });
+    const topic = `group:${id}`;
+
+    const member = await listen(hamza.db, topic, true);
+    const others = await Promise.all([
+      listen(stranger.db, topic, true),
+      listen(stranger.db, `${topic}`, false),
+      listen(visitorDb, topic, true),
+      listen(visitorDb, topic, false),
+    ]);
+    try {
+      assert.equal(member.status, "SUBSCRIBED");
+      // Saves until the member has seen a signal (realtime may still be warming up).
+      for (let i = 0; i < 10 && member.signals() === 0; i++) {
+        await ali.data.saveMatch(id, null, { sideA: [v.me], sideB: [pid("Hamza")], goalsA: 1, goalsB: 0, halfLength: 4, clubA: "", clubB: "", penaltyWinner: null });
+        await new Promise((r) => setTimeout(r, 3000));
+      }
+      assert.ok(member.signals() > 0, "the member got no signal");
+      for (const o of others) assert.equal(o.signals(), 0, `an outsider received a signal (status: ${o.status})`);
+      // An outsider is not let into the private channel at all.
+      assert.notEqual(others[0].status, "SUBSCRIBED", "a stranger joined the group's private channel");
+      assert.notEqual(others[2].status, "SUBSCRIBED", "a visitor joined the group's private channel");
+
+      // A stranger, and even a member, cannot send a fake signal: `send` only says the message
+      // left the client, so check that nothing reaches the other members.
+      const admin = await listen(ali.db, topic, true);
+      assert.equal(admin.status, "SUBSCRIBED");
+      const seen = [member.signals(), admin.signals()];
+      await others[0].channel.send({ type: "broadcast", event: "changed", payload: {} });
+      await member.channel.send({ type: "broadcast", event: "changed", payload: {} });
+      await new Promise((r) => setTimeout(r, 3000));
+      assert.deepEqual([member.signals(), admin.signals()], seen, "a fake signal reached a member");
+    } finally {
+      await Promise.all([ali.db, hamza.db, stranger.db, visitorDb].map((db) => db.removeAllChannels()));
     }
   });
 });
