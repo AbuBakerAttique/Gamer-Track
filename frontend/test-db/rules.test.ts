@@ -9,6 +9,7 @@ import { flushPush } from "../src/lib/server/push";
 import { createShare, parseShareRequest, type ShareRequest } from "../src/lib/server/share";
 import type { ResultCard } from "../src/lib/game/cards";
 import { groupView } from "../src/lib/game/views";
+import { flushOutbox, memoryOutbox, type Outgoing } from "../src/lib/outbox";
 import type { GroupView } from "../src/lib/game/types";
 import type { GlobalData } from "../src/lib/game/global";
 
@@ -310,6 +311,37 @@ describe("matches", () => {
     await ali.data.saveMatch(id, null, m);
     await ali.data.saveMatch(id, null, m);
     assert.equal(await count(), before + 4);
+  });
+
+  test("a result queued offline and sent twice (the first answer was lost) is saved once; a refused one is kept (#46)", async () => {
+    const { ali, v, id, pid } = await hostel();
+    const m = { sideA: [v.me], sideB: [pid("Hamza")], goalsA: 3, goalsB: 0, halfLength: 4, clubA: "", clubB: "", penaltyWinner: null };
+    const count = async () => (await ali.data.group(id, ali.id))!.matches.length;
+    const before = await count();
+    const store = memoryOutbox();
+    const item: Outgoing = { kind: "match", id: crypto.randomUUID(), userId: ali.id, groupId: id, createdAt: "2026-12-23T20:00:00Z", label: "3-0", match: m };
+
+    await store.put(item);
+    assert.deepEqual(await flushOutbox(store, ali.data, ali.id, id), { sent: 1, refused: 0 });
+    // The phone never heard back, so the same result is in the queue and sent again.
+    await store.put(item);
+    assert.deepEqual(await flushOutbox(store, ali.data, ali.id, id), { sent: 1, refused: 0 });
+    assert.equal(await count(), before + 1);
+    assert.deepEqual(await store.all(), []);
+
+    // A result the rules refuse is kept, marked with the reason, and the next one still goes.
+    const bad: Outgoing = { ...item, id: crypto.randomUUID(), createdAt: "2026-12-23T20:01:00Z", match: { ...m, sideB: [v.me] } };
+    const good: Outgoing = { ...item, id: crypto.randomUUID(), createdAt: "2026-12-23T20:02:00Z" };
+    await store.put(good);
+    await store.put(bad);
+    assert.deepEqual(await flushOutbox(store, ali.data, ali.id, id), { sent: 1, refused: 1 });
+    const left = await store.all();
+    assert.equal(left.length, 1);
+    assert.equal(left[0].id, bad.id);
+    assert.ok(left[0].refused);
+    assert.equal(await count(), before + 2);
+    // Already refused: not sent again.
+    assert.deepEqual(await flushOutbox(store, ali.data, ali.id, id), { sent: 0, refused: 0 });
   });
 
   test("5-2 with 4 minute halves gives 1024 and 976, Goal Points 8 and 2; edit and delete recalculate", async () => {

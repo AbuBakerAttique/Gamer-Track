@@ -17,6 +17,7 @@ import {
   type GameFormat,
 } from "@/lib/game/card-games";
 import { GAME_LIST, gameEmoji, gamePreset } from "@/lib/game/game-list";
+import { isConnectionProblem, queueResult } from "@/lib/outbox";
 import { db } from "@/lib/supabase";
 import { useGroupContext } from "./context";
 
@@ -39,7 +40,7 @@ export function CardResultSheet({ draft, onClose }: { draft: CardDraft | null; o
 }
 
 function CardResultForm({ draft, onDone }: { draft: CardDraft; onDone: () => void }) {
-  const { view, data, name, admin, reload } = useGroupContext();
+  const { view, data, name, admin, reload, userId } = useGroupContext();
   const edit = draft.edit;
   const pickable = edit ? data.games.filter((g) => !g.archivedAt || g.id === edit.gameId) : activeGames(data.games);
   // The new result's id, chosen once when the form opens: sending it twice saves it once.
@@ -69,7 +70,20 @@ function CardResultForm({ draft, onDone }: { draft: CardDraft; onDone: () => voi
       onSubmit={(e) => {
         e.preventDefault();
         run(async () => {
-          await db().saveCardResult(view.id, edit?.id ?? null, game.id, order, newId);
+          // A new result with no connection waits on this phone and is sent once it's back.
+          const keep = () =>
+            queueResult({ kind: "card", id: newId, userId, groupId: view.id, createdAt: new Date().toISOString(), label: `${game.name}: ${order.map(name).join(", ")}`, gameId: game.id, placings: order });
+          if (!edit && navigator.onLine === false) {
+            await keep();
+            return onDone();
+          }
+          try {
+            await db().saveCardResult(view.id, edit?.id ?? null, game.id, order, newId);
+          } catch (e) {
+            if (edit || !isConnectionProblem(e)) throw e;
+            await keep();
+            return onDone();
+          }
           await reload();
           onDone();
         });

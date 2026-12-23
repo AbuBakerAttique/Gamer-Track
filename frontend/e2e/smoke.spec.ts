@@ -96,6 +96,25 @@ test.describe("signed in", () => {
   }
   test("group: a card game table", async () => visit(page, `/groups/${seed.group}?tab=table`, "UNO"));
   test("player page", async () => visit(page, `/groups/${seed.group}/players/${seed.guest}`, "Hamza"));
+  test("offline: a result entered with no connection waits, then is sent once (#46)", async ({ browser }, info) => {
+    const phone = await signedInPage(browser, info.project.use);
+    const count = async () => (await admin.from("matches").select("id", { count: "exact", head: true }).eq("group_id", seed.group)).count ?? 0;
+    try {
+      await visit(phone, `/groups/${seed.group}?tab=tonight`, "Smoke FC");
+      const before = await count();
+      await phone.context().setOffline(true);
+      await phone.getByRole("button", { name: /Enter result/ }).filter({ visible: true }).first().click();
+      await phone.getByRole("dialog").getByRole("button", { name: "Save", exact: true }).click();
+      const waiting = phone.getByRole("region", { name: "Results on this phone" });
+      await expect(waiting).toContainText("Waiting to send · 1");
+      expect(await count()).toBe(before);
+      await phone.context().setOffline(false);
+      await expect(waiting).toHaveCount(0, { timeout: 15_000 });
+      await expect.poll(count).toBe(before + 1);
+    } finally {
+      await phone.context().close();
+    }
+  });
   test("invite", async () => visit(page, `/groups/${seed.group}/invite`, "Invite players"));
   test("TV mode", async () => visit(page, `/groups/${seed.group}/tv`, "Now playing"));
   test("public profile", async () => visit(page, `/u/${seed.username}`, seed.username));

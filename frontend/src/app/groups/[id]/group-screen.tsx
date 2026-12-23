@@ -3,9 +3,11 @@
 import Link from "next/link";
 import { useParams, useSearchParams } from "next/navigation";
 import { useMemo } from "react";
+import { OutboxCard } from "@/components/outbox-card";
 import { SignedIn } from "@/components/signed-in";
 import { ErrorNote, Icon, Screen, Spinner, TopBar, type IconName } from "@/components/ui";
 import { useGroup } from "@/lib/use-group";
+import { useOutbox } from "@/lib/use-outbox";
 import { BadgesTab } from "./badges-tab";
 import { GroupContext, useGroupContext, type Group } from "./context";
 import { MatchesTab } from "./matches-tab";
@@ -33,6 +35,7 @@ export default function GroupScreen() {
 export function GroupLoader({ userId, children }: { userId: string; children: React.ReactNode }) {
   const { id } = useParams<{ id: string }>();
   const { view, data, profiles, error, missing, reload } = useGroup(id, userId);
+  const outbox = useOutbox(id, userId, reload);
   const group = useMemo<Group | null>(() => {
     if (!view || !data) return null;
     const names = new Map(data.players.map((p) => [p.id, p.name]));
@@ -61,9 +64,10 @@ export function GroupLoader({ userId, children }: { userId: string; children: Re
   }
   return (
     <GroupContext.Provider value={group}>
-      {error && (
-        <div className="mx-auto w-full max-w-md px-4 pt-3 md:max-w-3xl md:px-8 lg:max-w-5xl">
-          <ErrorNote message={error.message} onRetry={reload} />
+      {(error || outbox.items.length > 0) && (
+        <div className="mx-auto flex w-full max-w-md flex-col gap-3 px-4 pt-3 md:max-w-3xl md:px-8 lg:max-w-5xl">
+          {error && <ErrorNote message={error.message} onRetry={reload} />}
+          <OutboxCard items={outbox.items} onDismiss={outbox.dismiss} />
         </div>
       )}
       {children}

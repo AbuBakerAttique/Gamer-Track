@@ -4,6 +4,7 @@ import { useState } from "react";
 import { ScanResultButton } from "@/components/scan-result";
 import { Confirm, ErrorNote, Icon, Segmented, Sheet, useAction } from "@/components/ui";
 import type { Match, Side, Size } from "@/lib/game/types";
+import { isConnectionProblem, queueResult } from "@/lib/outbox";
 import { db } from "@/lib/supabase";
 import { useGroupContext } from "./context";
 
@@ -42,7 +43,7 @@ function Stepper({ value, onChange, label }: { value: number; onChange: (n: numb
 }
 
 function MatchForm({ draft, onDone }: { draft: MatchDraft; onDone: () => void }) {
-  const { view, name, admin, reload } = useGroupContext();
+  const { view, name, admin, reload, userId } = useGroupContext();
   const edit = draft.edit;
   // The new match's id, chosen once when the form opens: sending the same result twice saves it once.
   const [newId] = useState(() => crypto.randomUUID());
@@ -80,16 +81,22 @@ function MatchForm({ draft, onDone }: { draft: MatchDraft; onDone: () => void })
       onSubmit={(e) => {
         e.preventDefault();
         run(async () => {
-          await db().saveMatch(view.id, edit?.id ?? null, {
-            sideA,
-            sideB,
-            goalsA,
-            goalsB,
-            halfLength: half,
-            clubA,
-            clubB,
-            penaltyWinner: level ? penalty : null,
-          }, newId);
+          const match = { sideA, sideB, goalsA, goalsB, halfLength: half, clubA, clubB, penaltyWinner: level ? penalty : null };
+          // A new result with no connection waits on this phone and is sent once it's back
+          // (its id makes a repeated send save it once). Edits need the connection.
+          const keep = () =>
+            queueResult({ kind: "match", id: newId, userId, groupId: view.id, createdAt: new Date().toISOString(), label: `${sideName(sideA)} ${goalsA}-${goalsB} ${sideName(sideB)}`, match });
+          if (!edit && navigator.onLine === false) {
+            await keep();
+            return onDone();
+          }
+          try {
+            await db().saveMatch(view.id, edit?.id ?? null, match, newId);
+          } catch (e) {
+            if (edit || !isConnectionProblem(e)) throw e;
+            await keep();
+            return onDone();
+          }
           await reload();
           onDone();
         });
