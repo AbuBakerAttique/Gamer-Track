@@ -97,6 +97,49 @@ test.describe("signed in", () => {
   test("group: a card game table", async () => visit(page, `/groups/${seed.group}?tab=table`, "UNO"));
   test("player page", async () => visit(page, `/groups/${seed.group}/players/${seed.guest}`, "Hamza"));
   test("invite", async () => visit(page, `/groups/${seed.group}/invite`, "Invite players"));
+  // Service worker tests: each uses its own fresh page, not the signed-in one.
+  test("offline: a page opened before opens from the saved copy", async ({ page, context }) => {
+    await page.goto("/rules");
+    await page.waitForFunction(() => navigator.serviceWorker?.controller !== null, null, { timeout: 20_000 });
+    // Opened again now that the service worker is in charge: the page and its files are saved.
+    await visit(page, "/rules", "How points work");
+    await context.setOffline(true);
+    try {
+      await page.reload();
+      await expect(page.getByRole("heading", { name: /how points work/i }).first()).toBeVisible({ timeout: 10_000 });
+      // Styled from the saved CSS, not a bare page.
+      expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).not.toBe("rgba(0, 0, 0, 0)");
+    } finally {
+      await context.setOffline(false);
+    }
+  });
+  test("offline: a saved group page says to check the connection instead of loading forever", async ({ browser }, info) => {
+    const saved = await signedInPage(browser, info.project.use);
+    try {
+      await saved.goto(`/groups/${seed.group}`);
+      await saved.waitForFunction(() => navigator.serviceWorker?.controller !== null, null, { timeout: 20_000 });
+      await visit(saved, `/groups/${seed.group}`, "Smoke FC");
+      await saved.context().setOffline(true);
+      await saved.reload();
+      await expect(saved.getByText("Check your connection").first()).toBeVisible({ timeout: 8_000 });
+    } finally {
+      await saved.context().close();
+    }
+  });
+  test("update: a new version waits until Reload is tapped", async ({ page }) => {
+    await page.goto("/rules");
+    await page.waitForFunction(() => navigator.serviceWorker?.controller !== null, null, { timeout: 20_000 });
+    // A "new version": the worker under another script URL counts as an update, like a changed sw.js.
+    // (Playwright can't intercept the browser's own fetch of sw.js to change its bytes.)
+    await page.evaluate(() => navigator.serviceWorker.register("/sw.js?v=next", { scope: "/" }));
+    const banner = page.getByRole("status").filter({ hasText: "A new version of GameNight is ready" });
+    await expect(banner).toBeVisible({ timeout: 20_000 });
+    // It waits: the page is still run by the old version until the tap.
+    const active = () => page.evaluate(async () => (await navigator.serviceWorker.getRegistration("/"))?.active?.scriptURL ?? "");
+    expect(await active()).not.toContain("v=next");
+    await Promise.all([page.waitForEvent("load"), banner.getByRole("button", { name: "Reload" }).click()]);
+    await expect.poll(active).toContain("v=next");
+  });
   test("TV mode", async () => visit(page, `/groups/${seed.group}/tv`, "Now playing"));
   test("public profile", async () => visit(page, `/u/${seed.username}`, seed.username));
 });
