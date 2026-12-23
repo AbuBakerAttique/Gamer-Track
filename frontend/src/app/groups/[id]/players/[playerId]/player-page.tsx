@@ -11,6 +11,7 @@ import { playerPage } from "@/lib/game/views";
 import { GroupLoader } from "../../group-screen";
 import { BadgeCard } from "@/components/badge-card";
 import { BADGES } from "@/lib/game/badge-info";
+import { CardRecords } from "../../card-games";
 import { useGroupContext } from "../../context";
 
 
@@ -73,6 +74,8 @@ function Profile() {
           </section>
         );
       })}
+
+      <CardRecords playerId={player.id} />
 
       {page.titles.length > 0 && (
         <section className="flex flex-col gap-2">

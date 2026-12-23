@@ -38,6 +38,8 @@ const group = (matches: Match[], players = ["a", "b", "c", "d"].map((id) => play
   sessions: [],
   matches,
   joinRequests: [],
+  games: [],
+  cardResults: [],
 });
 
 describe("confirmation and disputes", () => {

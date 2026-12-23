@@ -7,6 +7,7 @@ Game night tracker for groups of friends: whose turn it is, the scores and the t
 | `frontend/` | Next.js app. Talks to Supabase directly with the Supabase SDK. |
 | `frontend/src/lib/game/` | Ratings, Goal Points, the turn queue, streaks and badges, worked out from match history |
 | `supabase/migrations/` | Tables, row-level security, and one database function per change the app can make |
+| `frontend/src/lib/game/card-games.ts` | Card games (UNO, Rung...): finishing-order results and one rating table per game |
 | `frontend/src/lib/game/cards.ts` | Result cards, session recaps, season cards and the public page, worked out from match history |
 | `frontend/src/lib/card-image.tsx` | Draws a shared card as a PNG on the server (`/s/<code>/image`), with the Geist fonts in `frontend/assets/fonts` |
 | `frontend/src/lib/game/confirm.ts`, `ready.ts`, `global.ts`, `scan.ts` | Confirmation and disputes, "Ready to play", the global rating, and reading a full-time photo |

@@ -47,6 +47,8 @@ const group = (matches: Match[], sessions: Session[] = [night("s")], ids = ["a",
   sessions,
   matches,
   joinRequests: [],
+  games: [],
+  cardResults: [],
 });
 
 describe("result card", () => {

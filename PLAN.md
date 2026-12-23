@@ -328,6 +328,7 @@ Players find opponents outside their own group, anywhere in the world, and play 
 - **AI extras:** rivalry write-ups, plain-language questions about the stats, typing a result as a sentence, flagging odd results for the leader
 - **WhatsApp bot** that takes results and answers "who's next?"
 - **Gaming lounges:** a public queue and house leaderboard for a venue
+- **Card games, next steps:** turn queue, badges, share cards and confirm/dispute for card games (first version, 23 December 2026: games per group, finishing-order results, one rating table per game)
 - **Other games**, and leaderboards between groups
 - Photo entry, inviting by username
 - Email and password login, push notifications for "your turn"

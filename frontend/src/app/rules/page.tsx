@@ -170,6 +170,23 @@ export default function Rules() {
           </P>
         </Section>
 
+        <Section id="cards" title="🃏 Card games">
+          <P>
+            An admin adds the group&apos;s card games in Settings. Each game has <b className="text-foreground">its own rating table</b>, starting at 1000 every month,
+            and only the finishing order is saved, no points.
+          </P>
+          <P>
+            <b className="text-foreground">Everyone for themselves</b> (UNO, Bluff, Rummy...): you are compared with every other player in the game. Finishing ahead of
+            someone counts as beating them, and behind them as losing to them. Beating a higher-rated player earns more. A game with many players moves your rating
+            about as much as a 1v1, because the points are shared out over your opponents.
+          </P>
+          <P>
+            <b className="text-foreground">2 vs 2</b> (Rung, Spades...): the winning pair gains and the losing pair loses, by the same amount, worked out from the
+            pairs&apos; average ratings. Like football, you get a place in the table after 3 games.
+          </P>
+          <P>Card games have no streaks, badges or share cards yet, and do not count for the global table.</P>
+        </Section>
+
         <Section id="global" title="🌍 Global table">
           <P>
             A separate rating for players who turn on their public profile. It counts <b className="text-foreground">1v1 games</b> only: online challenges, and group

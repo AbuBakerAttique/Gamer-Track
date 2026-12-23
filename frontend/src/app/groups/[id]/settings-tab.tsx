@@ -7,6 +7,7 @@ import { Confirm, ErrorNote, Icon, Segmented, Sheet, useAction } from "@/compone
 import type { PlayerView } from "@/lib/game/types";
 import { db } from "@/lib/supabase";
 import { useGroupContext } from "./context";
+import { GamesSettings } from "./card-games";
 import { PublicPageSettings } from "./public-page";
 
 /** Admins only: the group, its players, the invite link and join requests. */
@@ -14,6 +15,7 @@ export function SettingsTab() {
   return (
     <>
       <GroupSettings />
+      <GamesSettings />
       <JoinRequests />
       <PublicPageSettings />
       <ManagePlayers />

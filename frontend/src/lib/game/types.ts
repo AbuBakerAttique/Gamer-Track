@@ -1,4 +1,5 @@
 // Types for GameNight's data (as read from Supabase) and for what the screens show.
+import type { CardResult, Game } from "./card-games";
 
 export type Mode = "fair" | "winner" | "round_robin";
 export type Size = 1 | 2;
@@ -94,6 +95,9 @@ export type GroupData = {
   matches: Match[];
   /** Admins only; empty for members. */
   joinRequests: JoinRequest[];
+  /** The group's card games (football is built in and not listed), including removed ones. */
+  games: Game[];
+  cardResults: CardResult[];
 };
 
 /** A table row. Ratings start at 1000 each season. */
