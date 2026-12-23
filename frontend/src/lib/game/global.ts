@@ -26,7 +26,7 @@ export type Challenge = {
   /** The caller sent it. */
   mine: boolean;
   other: string;
-  status: "pending" | "accepted" | "declined" | "cancelled" | "done";
+  status: "pending" | "accepted" | "declined" | "cancelled" | "expired" | "done";
   halfLength: number;
   createdAt: string;
   /** The other player's PSN ID, once accepted. */
@@ -35,7 +35,21 @@ export type Challenge = {
   theirGoals: number | null;
   enteredByMe: boolean;
   confirmedAt: string | null;
+  /**
+   * When the open stage ends by itself: an unanswered or unplayed challenge expires 7 days on,
+   * and an entered score counts 48 hours on unless it is sent back. Null once closed.
+   */
+  deadline: string | null;
 };
+
+/** "3 days", "5 hours", "less than an hour": how long until a challenge deadline. */
+export function timeLeft(deadline: string, now: string): string {
+  const hours = Math.floor((Date.parse(deadline) - Date.parse(now)) / 3_600_000);
+  if (hours >= 48) return `${Math.floor(hours / 24)} days`;
+  if (hours >= 2) return `${hours} hours`;
+  if (hours >= 1) return "1 hour";
+  return "less than an hour";
+}
 
 export const PAIR_LIMIT = 3;
 export const PROVISIONAL_UNTIL = 10;

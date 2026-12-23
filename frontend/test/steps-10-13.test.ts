@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import { canConfirm, canDispute, matchStatus } from "../src/lib/game/confirm";
-import { countedMatches, globalTable, type GlobalMatch } from "../src/lib/game/global";
+import { countedMatches, globalTable, timeLeft, type GlobalMatch } from "../src/lib/game/global";
 import { readyOpponent, readyPlayers } from "../src/lib/game/ready";
 import { parseFullTime } from "../src/lib/game/scan";
 import type { GroupData, Match, Player } from "../src/lib/game/types";
@@ -164,5 +164,15 @@ describe("photo entry", () => {
   test("nothing that looks like a score gives nothing", () => {
     assert.equal(parseFullTime("Match facts\nPossession 55% 45%"), null);
     assert.equal(parseFullTime("Attendance 45:00"), null);
+  });
+});
+
+describe("challenge deadlines", () => {
+  test("time left reads in days, then hours", () => {
+    const now = "2026-12-20T12:00:00.000Z";
+    assert.equal(timeLeft("2026-12-27T12:00:00.000Z", now), "7 days");
+    assert.equal(timeLeft("2026-12-22T11:00:00.000Z", now), "47 hours");
+    assert.equal(timeLeft("2026-12-20T13:30:00.000Z", now), "1 hour");
+    assert.equal(timeLeft("2026-12-20T12:20:00.000Z", now), "less than an hour");
   });
 });

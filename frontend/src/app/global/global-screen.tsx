@@ -7,7 +7,7 @@ import { SignedIn } from "@/components/signed-in";
 import { Empty, ErrorNote, Icon, Screen, Spinner, TopBar, useAction } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
 import { countries, countryFlag, countryName } from "@/lib/countries";
-import { globalTable, PROVISIONAL_UNTIL, type Challenge, type GlobalRow, type MyGlobal } from "@/lib/game/global";
+import { globalTable, PROVISIONAL_UNTIL, timeLeft, type Challenge, type GlobalRow, type MyGlobal } from "@/lib/game/global";
 import { db } from "@/lib/supabase";
 import { useGlobal } from "@/lib/use-global";
 
@@ -169,6 +169,16 @@ function ChallengeCard({ c, onDone }: { c: Challenge; onDone: () => Promise<void
   const [theirs, setTheirs] = useState(0);
   const act = (fn: () => Promise<unknown>) => run(async () => (await fn(), await onDone()));
   const waitingForMe = c.status === "accepted" && c.myGoals !== null && !c.enteredByMe;
+  const left = c.deadline ? timeLeft(c.deadline, new Date().toISOString()) : null;
+  const hint = !left
+    ? null
+    : c.status === "pending"
+      ? `Expires in ${left} if not answered.`
+      : c.myGoals === null
+        ? `Play within ${left}, or the challenge expires.`
+        : waitingForMe
+          ? `This score counts in ${left} unless you send it back.`
+          : `It counts in ${left} if @${c.other} does not answer.`;
   return (
     <div className="card flex flex-col gap-3 p-4">
       <div className="flex items-center justify-between gap-2">
@@ -241,6 +251,7 @@ function ChallengeCard({ c, onDone }: { c: Challenge; onDone: () => Promise<void
           )}
         </>
       )}
+      {hint && <p className="text-xs text-muted">{hint}</p>}
       {error && <ErrorNote message={error} />}
     </div>
   );
