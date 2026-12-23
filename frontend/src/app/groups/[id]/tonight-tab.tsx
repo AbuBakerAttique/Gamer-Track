@@ -7,11 +7,13 @@ import { Confirm, Empty, ErrorNote, Icon, Segmented, useAction } from "@/compone
 import { monthName, ordinal, plural, shortDate } from "@/lib/format";
 import { seasonsPlayed } from "@/lib/game/cards";
 import { seasonOf } from "@/lib/game/rankings";
+import { openTournament } from "@/lib/game/tournament";
 import type { Mode, Size } from "@/lib/game/types";
 import { db } from "@/lib/supabase";
 import { StreakChip, useGroupContext } from "./context";
 import { MatchSheet, type MatchDraft } from "./match-form";
 import { ReadyToPlay } from "./ready-panel";
+import { TournamentSection } from "./tournament";
 import { useFlip } from "./use-flip";
 
 const MODES: { value: Mode; label: string; hint: string }[] = [
@@ -26,6 +28,7 @@ export function TonightTab() {
   return (
     <div className="flex flex-col gap-5 lg:grid lg:grid-cols-2 lg:items-start">
       <SeasonCardReady />
+      <TournamentSection />
       {view.session ? <LiveSession /> : <NoSession />}
       {!view.session && <ReadyToPlay />}
     </div>
@@ -68,9 +71,13 @@ function LiveSession() {
   const sessionMatches = data.matches.filter((m) => m.sessionId === session.id);
   const team = (ids: string[]) => ids.map(name).join(" + ");
   const streak = s && session.mode === "winner" ? view.streaks[s.sideA[0]]?.[session.size === 1 ? "1v1" : "2v2"]?.win ?? 0 : 0;
+  // While a tournament is on, its bracket decides who plays; the queue waits until it is over.
+  const tournamentOn = !!openTournament(data.tournaments);
 
   return (
     <>
+      {!tournamentOn && (
+        <>
       {s ? (
         <section key={[...s.sideA, ...s.sideB].join()} className="card animate-slide-in flex flex-col gap-3 p-5">
           <div className="flex items-center justify-between">
@@ -144,6 +151,9 @@ function LiveSession() {
             ))}
           </ol>
         </section>
+      )}
+
+        </>
       )}
 
       {admin ? <SessionControls /> : <MyPresence />}

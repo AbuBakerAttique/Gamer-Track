@@ -42,6 +42,9 @@ test.beforeAll(async () => {
   await rpc("save_card_result", { g: group, result_id: null, game_id: uno, placings: [me, id("Hamza"), id("Bilal")] });
   await rpc("set_session", { g: group, mode: "winner", size: 1, present: [me, id("Hamza"), id("Bilal"), id("Usman")] });
   await save(me, id("Usman"), 3, 0);
+  // A knockout going on: one semi-final played, the other next.
+  const cup = await rpc<string>("start_tournament", { g: group, name: "Smoke Cup", seeds: [me, id("Hamza"), id("Bilal"), id("Usman")], half_length: 4 });
+  await rpc("record_tournament_match", { tournament_id: cup, round: 0, pos: 0, player_a: me, player_b: id("Usman"), goals_a: 2, goals_b: 2, penalty_winner: "a" });
   const invite = await rpc<string>("invite_code", { g: group });
   seed = { session: signedIn.data.session, userId: made.data.user.id, username, group, guest: id("Hamza"), invite };
 });
@@ -97,7 +100,8 @@ test.describe("signed in", () => {
   test("group: a card game table", async () => visit(page, `/groups/${seed.group}?tab=table`, "UNO"));
   test("player page", async () => visit(page, `/groups/${seed.group}/players/${seed.guest}`, "Hamza"));
   test("invite", async () => visit(page, `/groups/${seed.group}/invite`, "Invite players"));
-  test("TV mode", async () => visit(page, `/groups/${seed.group}/tv`, "Now playing"));
+  test("tournament on the Tonight tab", async () => visit(page, `/groups/${seed.group}?tab=tonight`, "Smoke Cup"));
+  test("TV mode", async () => visit(page, `/groups/${seed.group}/tv`, /Semi-final/));
   test("public profile", async () => visit(page, `/u/${seed.username}`, seed.username));
 });
 

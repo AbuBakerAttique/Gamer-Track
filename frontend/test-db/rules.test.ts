@@ -1008,3 +1008,77 @@ describe("card games", () => {
     assert.ok(!data.players.some((p) => p.id === b), "merged guest still in the group");
   });
 });
+
+describe("tournaments", () => {
+  const r = { halfLength: 4, clubA: "", clubB: "", penaltyWinner: null };
+
+  test("an admin starts a knockout; players enter their own results; the final ends it", async () => {
+    const { ali, v, id, pid } = await hostel();
+    const hamza = await hamzaJoins(v.inviteCode!, pid("Hamza"));
+    const [me, h, b, u] = [v.me, pid("Hamza"), pid("Bilal"), pid("Usman")];
+    // Seeds 1..4: semi-finals 1 v 4 (me v Usman) and 2 v 3 (Hamza v Bilal).
+    await refused(hamza.data.startTournament(id, "Cup", [me, h, b, u], 4), 403);
+    await refused(ali.data.startTournament(id, "Cup", [me], 4), 400, /2 to 32/);
+    await refused(ali.data.startTournament(id, "Cup", [me, me], 4), 400, /once/);
+    const t = await ali.data.startTournament(id, "Cup", [me, h, b, u], 4);
+    await refused(ali.data.startTournament(id, "Another", [me, h], 4), 409, /already/);
+
+    // Hamza enters his own semi-final; a level score needs a penalty winner.
+    await refused(hamza.data.recordTournamentMatch(t, 0, 0, me, u, 2, 0, null), 403, /played in/);
+    await refused(hamza.data.recordTournamentMatch(t, 0, 1, h, b, 1, 1, null), 400, /penalties/);
+    const semi = await hamza.data.recordTournamentMatch(t, 0, 1, h, b, 1, 1, "b");
+    await refused(ali.data.recordTournamentMatch(t, 0, 1, h, b, 2, 0, null), 409, /already been played/);
+    await refused(ali.data.recordTournamentMatch(t, 1, 0, me, h, 2, 0, null), 400, /already out/);
+    await refused(ali.data.recordTournamentMatch(t, 2, 0, me, b, 2, 0, null), 400, /not a place/);
+    await ali.data.recordTournamentMatch(t, 0, 0, me, u, 3, 0, null);
+
+    // It is a normal match: it counts in the table and is in the bracket's place.
+    let data = (await ali.data.group(id, ali.id))!;
+    assert.ok(data.matches.some((m) => m.id === semi && m.penaltyWinner === "b"));
+    assert.deepEqual(
+      data.tournaments[0].slots.map((s) => [s.round, s.pos]).sort(),
+      [
+        [0, 0],
+        [0, 1],
+      ],
+    );
+    assert.equal((await view(ali, id)).tables.season["1v1"].unranked.find((x) => x.playerId === b)?.played, 1);
+
+    // The winner of a semi-final cannot change once the final is played; deleting the final reopens it.
+    const final = await ali.data.recordTournamentMatch(t, 1, 0, me, b, 2, 1, null);
+    data = (await ali.data.group(id, ali.id))!;
+    assert.ok(data.tournaments[0].endedAt, "the final ends the tournament");
+    await refused(ali.data.recordTournamentMatch(t, 1, 0, me, b, 2, 1, null), 400, /over/);
+    await refused(ali.data.saveMatch(id, semi, { ...r, sideA: [h], sideB: [b], goalsA: 2, goalsB: 0 }), 400, /winner cannot change/);
+    await ali.data.saveMatch(id, semi, { ...r, sideA: [h], sideB: [b], goalsA: 0, goalsB: 1 });
+    await refused(ali.data.deleteMatch(semi), 400, /later round/);
+    await ali.data.deleteMatch(final);
+    data = (await ali.data.group(id, ali.id))!;
+    assert.equal(data.tournaments[0].endedAt, null, "deleting the final reopens the tournament");
+    await refused(ali.data.saveMatch(id, semi, { ...r, sideA: [h], sideB: [u], goalsA: 0, goalsB: 1 }), 400, /players/);
+  });
+
+  test("members read it, others do not; cancelling keeps the matches; a seed cannot be merged away", async () => {
+    const { ali, v, id, pid } = await hostel();
+    const hamza = await hamzaJoins(v.inviteCode!, pid("Hamza"));
+    const stranger = await user("stranger");
+    const t = await ali.data.startTournament(id, "Cup", [v.me, pid("Bilal"), pid("Usman")], 5);
+    await ali.data.recordTournamentMatch(t, 0, 1, pid("Bilal"), pid("Usman"), 1, 0, null);
+    assert.equal((await hamza.data.group(id, hamza.id))!.tournaments.length, 1);
+    const { data: seen } = await stranger.db.from("tournaments").select("id").eq("id", t);
+    assert.equal(seen?.length, 0);
+    await refused(stranger.data.recordTournamentMatch(t, 1, 0, v.me, pid("Bilal"), 1, 0, null), 404, /Group not found/);
+
+    await refused(ali.data.mergePlayers(pid("Usman"), pid("Saad")), 400, /tournament/);
+    await refused(hamza.data.cancelTournament(t), 403);
+    await ali.data.cancelTournament(t);
+    const data = (await ali.data.group(id, ali.id))!;
+    assert.ok(data.tournaments[0].cancelledAt);
+    assert.equal(data.matches.length, 1, "matches stay");
+    assert.equal(data.matches[0].halfLength, 5, "the tournament's half length");
+    // Over now, so the guest can be merged.
+    await ali.data.mergePlayers(pid("Usman"), pid("Saad"));
+    // The group can still be deleted with a tournament in it.
+    await ali.data.deleteGroup(id);
+  });
+});

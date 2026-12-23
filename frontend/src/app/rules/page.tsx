@@ -162,6 +162,15 @@ export default function Rules() {
           </P>
         </Section>
 
+        <Section id="tournament" title="🏆 Tournament night">
+          <P>
+            An admin can start a <b className="text-foreground">knockout</b> for the evening, seeded by this month&apos;s 1v1 rating or by a random draw. When the
+            numbers are uneven, the top seeds go straight to round two. A level match goes to <b className="text-foreground">penalties</b>: whoever wins the shootout
+            goes through. Tournament matches are normal matches, so they count for the table, streaks and badges. Once a later round has been played, an earlier
+            result can still be corrected, but its winner cannot change.
+          </P>
+        </Section>
+
         <Section id="streaks" title="🔥 Streaks, badges and titles">
           <P>
             These are for bragging and give <b className="text-foreground">no rating points</b>. Streaks: wins in a row, matches unbeaten, and weeks in a row with a match.
