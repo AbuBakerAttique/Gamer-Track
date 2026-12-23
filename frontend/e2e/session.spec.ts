@@ -75,3 +75,21 @@ test("unticking a player in who is here shows straight away", async () => {
   await page.getByRole("checkbox", { name: "Bilal" }).filter({ visible: true }).click();
   await expect(page.getByText(/Who is here · 3/).filter({ visible: true }).first()).toBeVisible({ timeout: 10_000 });
 });
+
+test("a saved match can have its players changed from tonight so far", async () => {
+  await page.getByRole("button", { name: "Enter result" }).filter({ visible: true }).click();
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  const edit = page.getByRole("button", { name: /^Edit / }).filter({ visible: true }).first();
+  await expect(edit).toBeVisible({ timeout: 10_000 });
+  await edit.click();
+  await page.getByRole("button", { name: "Change players" }).filter({ visible: true }).last().click();
+  await page.getByLabel("Home player 1").selectOption({ label: "Usman" });
+  await page.getByLabel("Away player 1").selectOption({ label: "Hamza" });
+  await page.getByRole("button", { name: "Save changes" }).click();
+  await expect(page.getByRole("button", { name: /^Edit Usman 0-0 Hamza$/ }).filter({ visible: true }).first()).toBeVisible({ timeout: 10_000 });
+  const { data } = await admin.from("matches").select("side_a, side_b").eq("group_id", group);
+  expect(data).toHaveLength(1);
+  const { data: named } = await admin.from("players").select("id, name").eq("group_id", group);
+  const nameOf = (id: string) => named!.find((p) => p.id === id)!.name;
+  expect([nameOf(data![0].side_a[0]), nameOf(data![0].side_b[0])]).toEqual(["Usman", "Hamza"]);
+});
