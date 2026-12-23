@@ -20,6 +20,10 @@ type Auth = {
   signUpWithPassword: (email: string, password: string, next?: string) => Promise<boolean>;
   signInWithPassword: (email: string, password: string, next?: string) => Promise<void>;
   sendEmailCode: (email: string, next?: string) => Promise<void>;
+  /** The 6-digit code emailed when an account is made. Signs in once it matches. */
+  verifySignupCode: (email: string, code: string) => Promise<void>;
+  /** Emails a new sign-up code (the old one stops working). */
+  resendSignupCode: (email: string) => Promise<void>;
   verifyEmailCode: (email: string, code: string) => Promise<void>;
   signOut: () => Promise<void>;
 };
@@ -132,6 +136,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         rememberNext(next);
         const { error } = await supabase().auth.signInWithOtp({ email, options: { shouldCreateUser: true } });
         if (error) throw new Error(error.message);
+      },
+      async verifySignupCode(email, code) {
+        const { error } = await supabase().auth.verifyOtp({ email, token: code, type: "signup" });
+        if (error) throw new Error(/expired|invalid/i.test(error.message) ? "That code is wrong or has expired. Send a new one." : error.message);
+      },
+      async resendSignupCode(email) {
+        const { error } = await supabase().auth.resend({ type: "signup", email });
+        if (error) throw new Error(/seconds|rate/i.test(error.message) ? "Wait a minute before asking for another code." : error.message);
       },
       async verifyEmailCode(email, code) {
         const { error } = await supabase().auth.verifyOtp({ email, token: code, type: "email" });
