@@ -3,7 +3,6 @@
 import { useState } from "react";
 import { ShareCardButton } from "@/components/share-card";
 import { Empty, Icon, signed } from "@/components/ui";
-import { resultCard } from "@/lib/game/cards";
 import { shortDate } from "@/lib/format";
 import type { CardResult } from "@/lib/game/card-games";
 import type { MatchView } from "@/lib/game/types";
@@ -83,7 +82,7 @@ export function MatchesTab() {
 }
 
 function MatchRow({ match: m, onEdit }: { match: MatchView; onEdit?: () => void }) {
-  const { view, data, name } = useGroupContext();
+  const { view, name } = useGroupContext();
   const side = (ids: string[]) => ids.map(name).join(" & ");
   const change = Math.round(m.change);
   const body = (
@@ -119,15 +118,11 @@ function MatchRow({ match: m, onEdit }: { match: MatchView; onEdit?: () => void 
         <span className="flex items-center gap-1">
           {onEdit && <Icon name="edit" size={14} className="text-muted" />}
           <ShareCardButton
-            groupId={view.id}
             title="Result card"
             label="Share"
             className="btn-quiet min-h-9 px-2 text-xs"
             iconSize={14}
-            make={() => {
-              const card = resultCard(data, m.id);
-              return card && { kind: "result", ref: m.id, card };
-            }}
+            request={() => ({ kind: "result", groupId: view.id, ref: m.id })}
           />
         </span>
         <span className={-change >= 0 ? "text-gain" : "text-danger"}>{signed(-change)}</span>

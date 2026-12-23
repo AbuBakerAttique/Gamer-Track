@@ -5,6 +5,8 @@ import { createHash } from "node:crypto";
 import { after, describe, test } from "node:test";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { DataError, gameData, type GameData } from "../src/lib/data";
+import { createShare, parseShareRequest, type ShareRequest } from "../src/lib/server/share";
+import type { ResultCard } from "../src/lib/game/cards";
 import { groupView } from "../src/lib/game/views";
 import type { GroupView } from "../src/lib/game/types";
 import type { GlobalData } from "../src/lib/game/global";
@@ -53,6 +55,12 @@ async function refused(promise: Promise<unknown>, status: number, message?: RegE
     if (message) assert.match(e.message, message);
     return true;
   });
+}
+
+/** Shares a card the way the app does: through the server, with the user's access token. */
+async function share(u: User | null, request: ShareRequest) {
+  const token = u ? (await u.db.auth.getSession()).data.session!.access_token : "not-a-token";
+  return createShare({ url, publishableKey: publishable, secretKey: secret }, token, request);
 }
 
 async function hostel() {
@@ -546,60 +554,82 @@ describe("cards", () => {
     return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() - 1, 15)).toISOString().slice(0, 7);
   };
 
-  test("a member shares a result; anyone with the link sees that card and nothing else", async () => {
+  test("a member shares a result; the server builds the card from the real match; anyone with the link sees it", async () => {
     const { ali, v, id, pid } = await hostel();
     const matchId = await ali.data.saveMatch(id, null, { ...result, sideA: [v.me], sideB: [pid("Hamza")], goalsA: 3, goalsB: 1 });
     const hamza = await hamzaJoins(v.inviteCode!, pid("Hamza"));
-    const card = { kind: "result" as const, note: "first" };
-    const code = await hamza.data.share(id, { kind: "result", ref: matchId, card: card as never });
+    const code = await share(hamza, { kind: "result", groupId: id, ref: matchId });
     assert.match(code, /^[a-z0-9]{12}$/);
 
     const seen = await visitor().sharedCard(code);
-    assert.deepEqual(seen.card, card);
-    assert.equal(seen.kind, "result");
+    const card = seen.card as ResultCard;
+    assert.deepEqual([card.kind, card.goalsA, card.goalsB], ["result", 3, 1]);
+    assert.deepEqual([card.sideA.map((p) => p.name), card.sideB.map((p) => p.name)], [[ali.username], ["Hamza"]]);
     assert.equal(seen.groupName, "Hostel 4B");
     assert.equal(seen.groupId, id);
     assert.equal(seen.publicPage, false);
     const { data } = await createClient(url, publishable, { auth: { persistSession: false } }).from("shares").select("*");
     assert.equal((data ?? []).length, 0, "shares table readable signed out");
 
-    // Sharing again keeps the link and updates the card.
-    assert.equal(await ali.data.share(id, { kind: "result", ref: matchId, card: { kind: "result", note: "edited" } as never }), code);
-    assert.equal(((await visitor().sharedCard(code)).card as unknown as { note: string }).note, "edited");
+    // Sharing again keeps the link and shows the corrected result.
+    await ali.data.saveMatch(id, matchId, { ...result, sideA: [v.me], sideB: [pid("Hamza")], goalsA: 4, goalsB: 1 });
+    assert.equal(await share(hamza, { kind: "result", groupId: id, ref: matchId }), code);
+    assert.equal(((await visitor().sharedCard(code)).card as ResultCard).goalsA, 4);
 
     // A deleted match takes its card with it.
     await ali.data.deleteMatch(matchId);
     await refused(visitor().sharedCard(code), 404, /no longer exists/);
   });
 
-  test("only members share, only their own group's matches, sessions and finished seasons", async () => {
+  test("phones cannot save card content: create_share and the server-only functions are refused", async () => {
+    const { ali, v, id, pid } = await hostel();
+    const matchId = await ali.data.saveMatch(id, null, { ...result, sideA: [v.me], sideB: [pid("Hamza")], goalsA: 1, goalsB: 0 });
+    const fake = { kind: "result", goalsA: 99, goalsB: 0 };
+    for (const [fn, args] of [
+      ["create_share", { g: id, kind: "result", ref: matchId, card: fake }],
+      ["create_global_share", { kind: "player", card: fake }],
+      ["create_share_for", { uid: ali.id, g: id, kind: "result", ref: matchId, card: fake }],
+      ["create_global_share_for", { uid: ali.id, kind: "player", card: fake }],
+      ["gn_act_as", { uid: ali.id }],
+    ] as const) {
+      const { error } = await ali.db.rpc(fn, args);
+      assert.ok(error, `${fn} is callable from a phone`);
+    }
+    const { data } = await admin.from("shares").select("id").eq("group_id", id);
+    assert.equal((data ?? []).length, 0, "a phone saved a card");
+  });
+
+  test("only members share, only their own group's matches, nights and finished seasons", async () => {
     const { ali, v, id, pid } = await hostel();
     const other = await hostel();
     const matchId = await ali.data.saveMatch(id, null, { ...result, sideA: [v.me], sideB: [pid("Hamza")], goalsA: 1, goalsB: 0 });
-    const card = { kind: "result" } as never;
     const stranger = await user("stranger");
-    await refused(stranger.data.share(id, { kind: "result", ref: matchId, card }), 404);
-    await refused(visitor().share(id, { kind: "result", ref: matchId, card }), 403);
-    await refused(other.ali.data.share(other.id, { kind: "result", ref: matchId, card }), 404, /Match not found/);
-    await refused(ali.data.share(id, { kind: "result", ref: "not-a-uuid", card }), 404);
-    await refused(ali.data.share(id, { kind: "bogus" as never, ref: matchId, card }), 400);
-    await refused(ali.data.share(id, { kind: "result", ref: matchId, card: { kind: "result", pad: "x".repeat(9000) } as never }), 400, /too big/);
+    await refused(share(stranger, { kind: "result", groupId: id, ref: matchId }), 404);
+    await refused(share(null, { kind: "result", groupId: id, ref: matchId }), 401);
+    await refused(share(other.ali, { kind: "result", groupId: other.id, ref: matchId }), 404);
+    assert.throws(() => parseShareRequest({ kind: "result", groupId: id, ref: "not-a-uuid" }), /Unknown card/);
+    assert.throws(() => parseShareRequest({ kind: "bogus", groupId: id, ref: matchId }), /Unknown card/);
+    assert.throws(() => parseShareRequest({ kind: "season", groupId: id, season: "2026-1", playerId: v.me }), /Unknown card/);
 
+    // A season card is ready once its month is over.
     const thisMonth = new Date().toISOString().slice(0, 7);
-    await refused(ali.data.share(id, { kind: "season", ref: `${thisMonth}:${v.me}`, card: { kind: "season" } as never }), 400, /month is over/);
-    assert.match(await ali.data.share(id, { kind: "season", ref: `${lastMonth()}:${v.me}`, card: { kind: "season" } as never }), /^[a-z0-9]{12}$/);
+    await refused(share(ali, { kind: "season", groupId: id, season: thisMonth, playerId: v.me }), 400, /month is over/);
+    const old = await ali.data.saveMatch(id, null, { ...result, sideA: [v.me], sideB: [pid("Bilal")], goalsA: 2, goalsB: 0 });
+    await admin.from("matches").update({ played_at: `${lastMonth()}-15T20:00:00Z` }).eq("id", old);
+    assert.match(await share(ali, { kind: "season", groupId: id, season: lastMonth(), playerId: v.me }), /^[a-z0-9]{12}$/);
 
     await ali.data.setSession(id, "winner", 1, [v.me, pid("Hamza")]);
     const sessionId = (await view(ali, id)).session!.id;
-    assert.match(await ali.data.share(id, { kind: "recap", ref: sessionId, card: { kind: "recap" } as never }), /^[a-z0-9]{12}$/);
-    await refused(other.ali.data.share(other.id, { kind: "recap", ref: sessionId, card: { kind: "recap" } as never }), 404);
+    await ali.data.saveMatch(id, null, { ...result, sideA: [v.me], sideB: [pid("Hamza")], goalsA: 1, goalsB: 1 });
+    assert.match(await share(ali, { kind: "recap", groupId: id, ref: sessionId }), /^[a-z0-9]{12}$/);
+    await refused(share(other.ali, { kind: "recap", groupId: other.id, ref: sessionId }), 404);
   });
 
   test("a card from a public group links to its public page", async () => {
     const { ali, v, id, pid } = await hostel();
     const matchId = await ali.data.saveMatch(id, null, { ...result, sideA: [v.me], sideB: [pid("Hamza")], goalsA: 1, goalsB: 0 });
     await ali.data.setPublicPage(id, true);
-    const code = await ali.data.share(id, { kind: "result", ref: matchId, card: { kind: "result" } as never });
+    const code = await share(ali, { kind: "result", groupId: id, ref: matchId });
     assert.equal((await visitor().sharedCard(code)).publicPage, true);
   });
 });
@@ -832,13 +862,15 @@ describe("global", () => {
   test("global cards: only with a public profile, and hidden again when the profile is", async () => {
     const a = await globalUser("ca", "PsnCardA");
     const visitor = gameData(createClient(url, publishable, { auth: { persistSession: false } }));
-    const code = await a.data.shareGlobal("player", { kind: "player", username: a.username } as never);
+    const code = await share(a, { kind: "player" });
     const seen = await visitor.sharedCard(code);
     assert.equal(seen.groupId, null);
-    assert.equal(seen.kind, "player");
+    assert.deepEqual(seen.card, { kind: "player", username: a.username, country: "Pakistan", rating: 1000, provisional: true, played: 0, won: 0, drawn: 0, lost: 0 });
+    const rank = await visitor.sharedCard(await share(a, { kind: "rank" }));
+    assert.equal((rank.card as { username: string }).username, a.username);
     await a.data.setGlobalProfile(false, "PK", "PsnCardA");
     await refused(visitor.sharedCard(code), 404);
-    await refused(a.data.shareGlobal("player", { kind: "player" } as never), 400, /public profile/);
+    await refused(share(a, { kind: "player" }), 400, /public profile/);
   });
 });
 

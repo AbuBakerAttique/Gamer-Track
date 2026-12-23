@@ -40,7 +40,7 @@ function Global() {
       </p>
       {g.error && <ErrorNote message={g.error} onRetry={g.reload} />}
       {!g.me.adult ? <AgeCheck onDone={g.reload} /> : <MyProfile me={g.me} onDone={g.reload} />}
-      {g.me.publicProfile && mine && <MyCards row={mine} rows={rows} />}
+      {g.me.publicProfile && mine && <MyCards />}
       <Challenges list={g.challenges} onDone={g.reload} />
       <GlobalTable rows={rows.filter((r) => !g.blocks.includes(r.username))} me={profile?.username ?? ""} />
     </Screen>
@@ -124,45 +124,14 @@ function MyProfile({ me, onDone }: { me: MyGlobal; onDone: () => Promise<void> }
   );
 }
 
-function MyCards({ row, rows }: { row: GlobalRow; rows: GlobalRow[] }) {
-  const rank = rows.findIndex((r) => r.username === row.username) + 1;
-  const local = row.country ? rows.filter((r) => r.country === row.country) : [];
-  const localRank = local.findIndex((r) => r.username === row.username) + 1;
+/** Your player and rank cards, built by the server from the real global table. */
+function MyCards() {
   return (
     <section className="flex flex-col gap-2">
       <h2 className="label">Share for stories and status</h2>
       <div className="grid grid-cols-2 gap-3">
-        <ShareCardButton
-          title="Player card"
-          label="Player card"
-          portrait
-          create={() =>
-            db().shareGlobal("player", {
-              kind: "player",
-              username: row.username,
-              country: countryName(row.country),
-              rating: row.rating,
-              provisional: row.provisional,
-              played: row.played,
-              won: row.won,
-              drawn: row.drawn,
-              lost: row.lost,
-            })
-          }
-        />
-        <ShareCardButton
-          title="Rank card"
-          label="Rank card"
-          portrait
-          create={() =>
-            db().shareGlobal(
-              "rank",
-              local.length > 1
-                ? { kind: "rank", username: row.username, rank: localRank, of: local.length, scope: countryName(row.country), rating: row.rating }
-                : { kind: "rank", username: row.username, rank, of: rows.length, scope: "Worldwide", rating: row.rating },
-            )
-          }
-        />
+        <ShareCardButton title="Player card" label="Player card" portrait request={() => ({ kind: "player" })} />
+        <ShareCardButton title="Rank card" label="Rank card" portrait request={() => ({ kind: "rank" })} />
       </div>
     </section>
   );

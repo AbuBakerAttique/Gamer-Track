@@ -4,7 +4,7 @@ import { useState } from "react";
 import { ShareCardButton } from "@/components/share-card";
 import { Confirm, Empty, ErrorNote, Icon, Segmented, useAction } from "@/components/ui";
 import { monthName, ordinal, plural, shortDate } from "@/lib/format";
-import { recapCard, resultCard, seasonCard, seasonsPlayed } from "@/lib/game/cards";
+import { seasonsPlayed } from "@/lib/game/cards";
 import { seasonOf } from "@/lib/game/rankings";
 import type { Mode, Size } from "@/lib/game/types";
 import { db } from "@/lib/supabase";
@@ -44,14 +44,10 @@ function SeasonCardReady() {
       <h2 className="display text-3xl">Your {monthName(last)} card is ready</h2>
       <p className="text-sm text-muted">Rating, record, best win and biggest rival. Ratings are back to 1000 for the new month.</p>
       <ShareCardButton
-        groupId={view.id}
         title={`${monthName(last)} season card`}
         label="See my season card"
         className="btn-primary"
-        make={() => {
-          const card = seasonCard(data, last, view.me);
-          return card && { kind: "season", ref: `${last}:${view.me}`, card };
-        }}
+        request={() => ({ kind: "season", groupId: view.id, season: last, playerId: view.me })}
       />
     </section>
   );
@@ -156,15 +152,13 @@ function LiveSession() {
           <div className="flex items-center justify-between">
             <h3 className="label">Tonight so far</h3>
             <ShareCardButton
-              groupId={view.id}
               title="Result card"
               label="Share last result"
               className="btn-quiet -mr-3 min-h-9 px-3 text-sm"
               iconSize={16}
-              make={() => {
+              request={() => {
                 const latest = sessionMatches[sessionMatches.length - 1];
-                const card = latest && resultCard(data, latest.id);
-                return card && { kind: "result", ref: latest.id, card };
+                return latest ? { kind: "result", groupId: view.id, ref: latest.id } : null;
               }}
             />
           </div>
@@ -314,14 +308,10 @@ function NoSession() {
           <LastSessionNotes sessionId={last.session.id} matchCount={data.matches.filter((m) => m.sessionId === last.session.id).length} />
           {last.matches.length > 0 && (
             <ShareCardButton
-              groupId={view.id}
               title="Session recap"
               label="Share the recap"
               className="btn-primary"
-              make={() => {
-                const card = recapCard(data, last.session.id);
-                return card && { kind: "recap", ref: last.session.id, card };
-              }}
+              request={() => ({ kind: "recap", groupId: view.id, ref: last.session.id })}
             />
           )}
         </section>

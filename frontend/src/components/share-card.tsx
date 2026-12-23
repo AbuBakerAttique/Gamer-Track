@@ -1,33 +1,28 @@
 "use client";
 
 import { useEffect, useState, useSyncExternalStore } from "react";
-import type { ShareInput } from "@/lib/game/cards";
-import { db } from "@/lib/supabase";
+import { requestShare, type ShareRequest } from "@/lib/share";
 import { ErrorNote, Icon, Sheet, useAction } from "./ui";
 
 const noSubscribe = () => () => {};
 const canShare = () => typeof navigator !== "undefined" && typeof navigator.share === "function";
 
 /**
- * Saves a card (result, recap or season) and shows it, ready to paste into the group chat.
+ * Has the server build and save a card from real results, then shows it, ready to paste
+ * into the group chat.
  * Phones that can share files get the picture itself; others get the link, whose preview
  * in WhatsApp is the same picture.
  */
 export function ShareCardButton({
-  groupId,
-  make,
-  create,
+  request,
   portrait = false,
   label = "Share",
   title,
   className = "btn",
   iconSize = 18,
 }: {
-  groupId?: string;
-  /** Works out a group card when tapped, so it reflects the latest results. */
-  make?: () => ShareInput | null;
-  /** Saves any other card (the global player and rank cards) and returns its code. */
-  create?: () => Promise<string>;
+  /** What to share, decided when tapped; null when there is nothing yet. */
+  request: () => ShareRequest | null;
   /** Story-sized (1080x1920) instead of a 1200x630 link card. */
   portrait?: boolean;
   label?: React.ReactNode;
@@ -48,13 +43,9 @@ export function ShareCardButton({
         disabled={busy}
         onClick={() =>
           run(async () => {
-            let code: string;
-            if (create) code = await create();
-            else {
-              const input = make?.();
-              if (!input || !groupId) throw new Error("There is nothing to share yet");
-              code = await db().share(groupId, input);
-            }
+            const wanted = request();
+            if (!wanted) throw new Error("There is nothing to share yet");
+            const code = await requestShare(wanted);
             setShared({ code, version: Date.now() });
             setOpen(true);
           })

@@ -91,9 +91,6 @@ export type RankCard = { kind: "rank"; username: string; rank: number; of: numbe
 
 export type Card = ResultCard | RecapCard | SeasonCard | PlayerCard | RankCard;
 
-/** What the app sends to create_share (group cards). */
-export type ShareInput = { kind: "result" | "recap" | "season"; ref: string; card: Card };
-
 /** What share_card returns to anyone with the link. */
 export type SharedCard = { kind: Card["kind"]; groupId: string | null; groupName: string; publicPage: boolean; card: Card; updatedAt: string };
 
