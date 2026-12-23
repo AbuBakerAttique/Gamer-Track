@@ -108,7 +108,7 @@ function Rail() {
 
       <div className="mt-auto flex flex-col items-center gap-2 pt-2">
         {profile && (
-          <RailItem href="/global" label={`@${profile.username} · my profile`} active={false}>
+          <RailItem href="/account" label={`@${profile.username} · my account`} active={pathname === "/account"}>
             <span className="text-base font-black uppercase">{profile.username[0]}</span>
           </RailItem>
         )}
