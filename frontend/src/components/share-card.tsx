@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, useSyncExternalStore } from "react";
-import { requestShare, type ShareRequest } from "@/lib/share";
+import { requestShare, useSharingConfigured, type ShareRequest } from "@/lib/share";
 import { ErrorNote, Icon, Sheet, useAction } from "./ui";
 
 const noSubscribe = () => () => {};
@@ -34,6 +34,9 @@ export function ShareCardButton({
   const [shared, setShared] = useState<{ code: string; version: number } | null>(null);
   const [open, setOpen] = useState(false);
   const { busy, error, run } = useAction();
+  const sharing = useSharingConfigured();
+  // A server without the secret key can't make cards: leave the button out instead of failing.
+  if (!sharing) return null;
 
   return (
     <>

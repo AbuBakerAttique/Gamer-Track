@@ -8,6 +8,7 @@ import { Empty, ErrorNote, Icon, Screen, Spinner, TopBar, useAction } from "@/co
 import { useAuth } from "@/lib/auth";
 import { countries, countryFlag, countryName } from "@/lib/countries";
 import { globalTable, PROVISIONAL_UNTIL, timeLeft, type Challenge, type GlobalRow, type MyGlobal } from "@/lib/game/global";
+import { useSharingConfigured } from "@/lib/share";
 import { db } from "@/lib/supabase";
 import { useGlobal } from "@/lib/use-global";
 
@@ -144,6 +145,7 @@ function MyProfile({ me, onDone }: { me: MyGlobal; onDone: () => Promise<void> }
 
 /** Your player and rank cards, built by the server from the real global table. */
 function MyCards() {
+  if (!useSharingConfigured()) return null;
   return (
     <section className="flex flex-col gap-2">
       <h2 className="label">Share for stories and status</h2>

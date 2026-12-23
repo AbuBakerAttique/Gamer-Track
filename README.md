@@ -25,12 +25,20 @@ Needs Node.js 22 or later, Docker and the [Supabase CLI](https://supabase.com/do
 ```bash
 supabase start          # local Supabase on http://127.0.0.1:54421, applies the migrations
 cd frontend
-cp .env.example .env.local   # then fill in the values `supabase start` printed
+cp .env.example .env.local   # then fill in the values from `supabase status` (see below)
 npm install
 npm run dev             # http://localhost:3000
 ```
 
-For local `.env.local`, use the API URL, publishable key and secret key that `supabase start` prints (`SUPABASE_SECRET_KEY` is needed to share cards), and set `NEXT_PUBLIC_EMAIL_SIGN_IN=1`. Google sign-in needs a Google OAuth client, so locally you sign in with an email code instead: the code arrives in Mailpit at http://127.0.0.1:54424.
+For local `.env.local`, copy these values from `supabase status -o env` (the same keys `supabase start` printed), and set `NEXT_PUBLIC_EMAIL_SIGN_IN=1`:
+
+| `.env.local` | From `supabase status -o env` |
+|---|---|
+| `NEXT_PUBLIC_SUPABASE_URL` | `API_URL` (http://127.0.0.1:54421) |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | `PUBLISHABLE_KEY` |
+| `SUPABASE_SECRET_KEY` | `SECRET_KEY`. Don't leave it empty: without it the app hides every Share button (player, rank, result and season cards). |
+
+Google sign-in needs a Google OAuth client, so locally you sign in with an email code instead: the code arrives in Mailpit at http://127.0.0.1:54424.
 
 The local keys are the same for everyone and nothing has to be shared between teammates; `supabase status` prints them again at any time. The local database starts empty: sign in, choose a username and create a group. If the sign-in email has a link instead of a code, open the link in the same browser.
 
@@ -61,7 +69,7 @@ GitHub Actions runs all of these, `test:db` and `test:smoke` included, on every 
 | `NEXT_PUBLIC_SITE_URL` | The site's address, such as `https://gamenight.example`. Used for links on shared cards and link previews. On Vercel the production domain is used when unset. |
 | `NEXT_PUBLIC_GOOGLE_SIGN_IN` | `1` to show "Continue with Google" (needs Google set up in Supabase). Unset: email and password only. |
 | `NEXT_PUBLIC_EMAIL_SIGN_IN` | `1` for local testing only. Leave unset in production. |
-| `SUPABASE_SECRET_KEY` | **Server only, never `NEXT_PUBLIC_`.** The Supabase secret key, used by `/api/share` to save shared cards it has built from real results. Without it, sharing a card says "Sharing is not set up". Locally, the secret key `supabase start` printed. |
+| `SUPABASE_SECRET_KEY` | **Server only, never `NEXT_PUBLIC_`.** The Supabase secret key, used by `/api/share` to save shared cards it has built from real results. Without it, the Share buttons are hidden (`GET /api/share` says `{"configured": false}`). Locally, the secret key `supabase start` printed. |
 
 ## Deploy
 

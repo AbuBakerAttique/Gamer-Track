@@ -8,6 +8,7 @@ import { Empty, Screen, TopBar, signed } from "@/components/ui";
 import { monthName, shortDate } from "@/lib/format";
 import { seasonsPlayed } from "@/lib/game/cards";
 import { playerPage } from "@/lib/game/views";
+import { useSharingConfigured } from "@/lib/share";
 import { GroupLoader } from "../../group-screen";
 import { BadgeCard } from "@/components/badge-card";
 import { BADGES } from "@/lib/game/badge-info";
@@ -155,7 +156,8 @@ function Profile() {
 function SeasonCards({ playerId }: { playerId: string }) {
   const { view, data } = useGroupContext();
   const seasons = useMemo(() => seasonsPlayed(data, playerId, new Date().toISOString()), [data, playerId]);
-  if (!seasons.length) return null;
+  const sharing = useSharingConfigured();
+  if (!seasons.length || !sharing) return null;
   return (
     <section className="flex flex-col gap-2">
       <h2 className="label">Season cards</h2>
