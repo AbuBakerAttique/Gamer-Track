@@ -68,10 +68,6 @@ export function Landing({ publicGroups }: { publicGroups?: React.ReactNode }) {
         </div>
       </section>
 
-      <section className="relative mx-auto w-full max-w-md px-5 pb-24 lg:max-w-6xl">
-        <Overview />
-      </section>
-
       <div className="relative mx-auto flex w-full max-w-md flex-col gap-24 px-5 pb-16 lg:max-w-6xl">
         <section className="flex flex-col gap-10" aria-labelledby="how">
           <Heading id="how" kicker="How it works" title="Ready in a minute" />
@@ -127,36 +123,6 @@ const STEPS = [
   { title: "Share the link", text: "Friends join from a link or QR code and pick their own name." },
   { title: "Play, then tap the score", text: "Turns, table, ratings and badges update on everyone's phone." },
 ];
-
-const OVERVIEW = [
-  { title: "Turns", text: "Winner stays on, fair rotation or round robin. Everyone sees who's next." },
-  { title: "Ratings", text: "Beat a stronger player, gain more. A new season starts every month." },
-  { title: "Records", text: "Streaks, badges and monthly titles that outlast the night." },
-  { title: "Big screen", text: "TV mode shows the match, the queue and the table for the room." },
-];
-
-/** What the app does, in four parts: a quiet dark band under the sign-in. */
-function Overview() {
-  return (
-    <div className="relative overflow-hidden rounded-[28px] bg-[#1c1612] p-7 text-white sm:p-10">
-      <div className="pointer-events-none absolute -top-32 -right-32 size-80 rounded-full bg-accent/25 blur-3xl" aria-hidden />
-      <div className="relative flex flex-col gap-8">
-        <p className="text-sm font-semibold text-white/60">One app for the whole night</p>
-        <dl className="grid gap-x-10 gap-y-7 sm:grid-cols-2 lg:grid-cols-4">
-          {OVERVIEW.map((o, i) => (
-            <div key={o.title} className="flex flex-col gap-2 border-t border-white/10 pt-5">
-              <dt className="flex items-baseline gap-3">
-                <span className="text-sm font-bold text-orange-400 tabular-nums">0{i + 1}</span>
-                <span className="font-bold tracking-tight">{o.title}</span>
-              </dt>
-              <dd className="text-sm leading-relaxed text-white/60">{o.text}</dd>
-            </div>
-          ))}
-        </dl>
-      </div>
-    </div>
-  );
-}
 
 function Heading({ id, kicker, title }: { id: string; kicker: string; title: string }) {
   return (
