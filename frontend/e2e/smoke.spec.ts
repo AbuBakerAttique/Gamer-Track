@@ -91,6 +91,30 @@ test.describe("signed in", () => {
   test("global", async () => visit(page, "/global", "Global"));
   test("friends", async () => visit(page, "/friends", "Friends"));
   test("rules", async () => visit(page, "/rules", "How points work"));
+  test("global: My ranking chip when public, Join the global table when not", async () => {
+    await visit(page, "/global", "Global");
+    try {
+      // Public: no profile form, a chip that jumps to your row.
+      await expect(page.getByText("Public profile", { exact: true })).toHaveCount(0);
+      const chip = page.getByRole("button", { name: /^My ranking: .*Show my row$/ });
+      await expect(chip).toContainText(/matches to a place|of \d+ in the world/);
+      await chip.click();
+      await expect(page.locator("#me")).toBeInViewport();
+
+      // Leave from the folded Edit profile, then join again.
+      await page.getByText("Edit profile").click();
+      await page.getByRole("button", { name: "Leave the global table" }).click();
+      await page.getByRole("dialog", { name: "Leave the global table?" }).getByRole("button", { name: "Leave" }).click();
+      const join = page.getByRole("button", { name: "Join the global table" });
+      await expect(join).toBeVisible();
+      await expect(chip).toHaveCount(0);
+      await join.click();
+      await expect(chip).toBeVisible();
+    } finally {
+      // Later tests need the public profile.
+      await admin.from("profiles").update({ public_profile: true }).eq("id", seed.userId);
+    }
+  });
   for (const tab of ["tonight", "table", "matches", "players", "badges", "settings"]) {
     test(`group: ${tab}`, async () => visit(page, `/groups/${seed.group}?tab=${tab}`, "Smoke FC"));
   }

@@ -44,7 +44,7 @@ export function GlobalRank() {
         {!rank.publicProfile || !row ? (
           <>
             <span className="font-bold">Not on the global table yet</span>
-            <span className="text-sm text-muted">Turn on your public profile to get a world ranking.</span>
+            <span className="text-sm text-muted">Join the global table to get a world ranking.</span>
           </>
         ) : place ? (
           <>
