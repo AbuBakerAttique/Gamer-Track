@@ -38,6 +38,15 @@ const NEXT_KEY = "gamenight-next";
 export function rememberNext(path: string) {
   localStorage.setItem(NEXT_KEY, path);
 }
+/** Supabase's email limits, in words a player understands. */
+function emailError(message: string): string {
+  // The whole site can only send a few emails an hour on the free email service.
+  if (/email rate limit/i.test(message)) return "Too many emails were sent in the last hour. Try again in an hour.";
+  // One address asking again too quickly.
+  if (/seconds/i.test(message)) return "Wait a minute before asking for another email.";
+  return message;
+}
+
 export function takeNext(): string {
   const next = localStorage.getItem(NEXT_KEY);
   localStorage.removeItem(NEXT_KEY);
@@ -126,7 +135,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           password,
           options: { emailRedirectTo: `${location.origin}/auth/callback` },
         });
-        if (error) throw new Error(error.message);
+        if (error) throw new Error(emailError(error.message));
         return data.session !== null;
       },
       async signInWithPassword(email, password, next = "/") {
@@ -145,7 +154,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       },
       async sendPasswordReset(email) {
         const { error } = await supabase().auth.resetPasswordForEmail(email, { redirectTo: `${location.origin}/auth/reset` });
-        if (error) throw new Error(/seconds|rate/i.test(error.message) ? "Wait a minute before asking for another email." : error.message);
+        if (error) throw new Error(emailError(error.message));
       },
       async setNewPassword(password) {
         const { error } = await supabase().auth.updateUser({ password });
@@ -153,7 +162,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       },
       async resendConfirmation(email) {
         const { error } = await supabase().auth.resend({ type: "signup", email, options: { emailRedirectTo: `${location.origin}/auth/callback` } });
-        if (error) throw new Error(/seconds|rate/i.test(error.message) ? "Wait a minute before asking for another email." : error.message);
+        if (error) throw new Error(emailError(error.message));
       },
       async verifyEmailCode(email, code) {
         const { error } = await supabase().auth.verifyOtp({ email, token: code, type: "email" });
