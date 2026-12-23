@@ -4,7 +4,20 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { ErrorNote, Icon, Screen, Spinner, useAction } from "@/components/ui";
 import { takeNext, useAuth } from "@/lib/auth";
+import { countries, countryFlag } from "@/lib/countries";
 import { db } from "@/lib/supabase";
+
+/** A first guess from the phone's language settings, e.g. "en-PK" gives "PK". */
+function guessCountry(): string {
+  if (typeof navigator === "undefined") return "";
+  for (const tag of navigator.languages ?? [navigator.language]) {
+    try {
+      const region = new Intl.Locale(tag).maximize().region ?? "";
+      if (countries().some((c) => c.code === region)) return region;
+    } catch {}
+  }
+  return "";
+}
 
 /** First sign-in: pick a unique public username. Email addresses are never shown. */
 export default function Welcome() {
@@ -12,6 +25,7 @@ export default function Welcome() {
   const router = useRouter();
   const params = useSearchParams();
   const [username, setUsername] = useState("");
+  const [country, setCountry] = useState(guessCountry);
   const { busy, error, run } = useAction();
 
   const next = () => {
@@ -47,6 +61,9 @@ export default function Welcome() {
           e.preventDefault();
           run(async () => {
             await db().setUsername(username);
+            // Saved privately, like on the Global page; the profile stays hidden until they choose to show it.
+            // The username is already saved, so a failure here must not stop them: they can set it on Global later.
+            await db().setGlobalProfile(false, country, "").catch(() => {});
             await refreshProfile();
             router.replace(next());
           });
@@ -70,8 +87,20 @@ export default function Welcome() {
           />
           <span className="text-xs text-muted">3 to 20 characters: a to z, 0 to 9 and _</span>
         </label>
+        <label className="flex flex-col gap-2">
+          <span className="label">Country</span>
+          <select className="field select" value={country} onChange={(e) => setCountry(e.target.value)} required>
+            <option value="">Choose your country</option>
+            {countries().map((c) => (
+              <option key={c.code} value={c.code}>
+                {countryFlag(c.code)} {c.name}
+              </option>
+            ))}
+          </select>
+          <span className="text-xs text-muted">Shown as a flag next to your name on the Global table</span>
+        </label>
         {error && <ErrorNote message={error} />}
-        <button className="btn-primary" disabled={busy || username.length < 3}>
+        <button className="btn-primary" disabled={busy || username.length < 3 || !country}>
           Continue
           <Icon name="arrow" />
         </button>
