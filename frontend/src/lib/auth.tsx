@@ -84,10 +84,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         }
       }
     }
-    if (load !== loads.current) return;
+    // A newer load started meanwhile: leave the state to it, and say so, so the caller does not
+    // mark auth ready with no profile yet (pages would then send the user to pick a username).
+    if (load !== loads.current) return false;
     setProfile(found);
     setProfileError(failed);
     loadedFor.current = s?.user.id ?? null;
+    return true;
   }, []);
 
   useEffect(() => {
@@ -95,8 +98,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const auth = supabase().auth;
     auth.getSession().then(async ({ data }) => {
       setSession(data.session);
-      await loadProfile(data.session);
-      setReady(true);
+      if (await loadProfile(data.session)) setReady(true);
     });
     const { data } = auth.onAuthStateChange((event, s) => {
       setSession(s);
@@ -105,7 +107,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         // pages see "no username yet" for a moment and send them to pick one again.
         if ((s?.user.id ?? null) !== loadedFor.current) setReady(false);
         // Not awaited inside the callback, as Supabase advises.
-        setTimeout(() => loadProfile(s).then(() => setReady(true)), 0);
+        setTimeout(() => loadProfile(s).then((applied) => applied && setReady(true)), 0);
       }
     });
     return () => data.subscription.unsubscribe();
@@ -118,7 +120,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       userId: session?.user.id ?? null,
       profile,
       profileError,
-      refreshProfile: () => loadProfile(session),
+      refreshProfile: async () => void (await loadProfile(session)),
       async signInWithGoogle(next = "/") {
         rememberNext(next);
         const { error } = await supabase().auth.signInWithOAuth({
