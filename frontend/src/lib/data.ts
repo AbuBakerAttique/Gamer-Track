@@ -253,10 +253,13 @@ export function gameData(db: SupabaseClient, options: { afterNotify?: () => void
       g: string,
       matchId: string | null,
       m: Pick<Match, "sideA" | "sideB" | "goalsA" | "goalsB" | "halfLength" | "clubA" | "clubB" | "penaltyWinner">,
+      /** For a new match: the id the phone chose, so sending it again saves it once. */
+      newId?: string,
     ) =>
       rpc<string>("save_match", {
         g,
         match_id: matchId,
+        new_id: matchId ? null : (newId ?? null),
         side_a: m.sideA,
         side_b: m.sideB,
         goals_a: m.goalsA,
@@ -296,8 +299,8 @@ export function gameData(db: SupabaseClient, options: { afterNotify?: () => void
     renameGame: (id: string, name: string) => rpc("rename_game", { game_id: id, name }),
     removeGame: (id: string) => rpc("remove_game", { game_id: id }),
     restoreGame: (id: string) => rpc("restore_game", { game_id: id }),
-    saveCardResult: (g: string, resultId: string | null, gameId: string, placings: string[]) =>
-      rpc<string>("save_card_result", { g, result_id: resultId, game_id: gameId, placings }),
+    saveCardResult: (g: string, resultId: string | null, gameId: string, placings: string[], newId?: string) =>
+      rpc<string>("save_card_result", { g, result_id: resultId, game_id: gameId, placings, new_id: resultId ? null : (newId ?? null) }),
     deleteCardResult: (id: string) => rpc("delete_card_result", { result_id: id }),
 
     // Step 11: ready to play.

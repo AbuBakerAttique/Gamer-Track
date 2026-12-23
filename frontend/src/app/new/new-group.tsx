@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { SignedIn } from "@/components/signed-in";
 import { ErrorNote, Icon, Screen, TopBar, useAction } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
@@ -23,6 +23,7 @@ function Form() {
   const [games, setGames] = useState<{ name: string; format: GameFormat }[]>([]);
   const [other, setOther] = useState("");
   const { busy, error, run } = useAction();
+  const created = useRef(false);
 
   const picked = (n: string) => games.some((g) => g.name.toLowerCase() === n.trim().toLowerCase());
   const toggleGame = (n: string, format: GameFormat) =>
@@ -47,8 +48,11 @@ function Form() {
         className="flex flex-col gap-5"
         onSubmit={(e) => {
           e.preventDefault();
+          // Once the group exists, a second submit before the page moves on must not make another (#19).
+          if (created.current) return;
           run(async () => {
             const id = await db().createGroup(name, guests.map((g) => g.trim()).filter(Boolean));
+            created.current = true;
             // The group exists now; a game that fails to add can still be added in Settings.
             for (const g of games) await db().addGame(id, g.name, g.format).catch(() => {});
             router.replace(`/groups/${id}?tab=tonight`);

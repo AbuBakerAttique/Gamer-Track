@@ -44,6 +44,8 @@ function Stepper({ value, onChange, label }: { value: number; onChange: (n: numb
 function MatchForm({ draft, onDone }: { draft: MatchDraft; onDone: () => void }) {
   const { view, name, admin, reload } = useGroupContext();
   const edit = draft.edit;
+  // The new match's id, chosen once when the form opens: sending the same result twice saves it once.
+  const [newId] = useState(() => crypto.randomUUID());
   const [sideA, setSideA] = useState(draft.sideA);
   const [sideB, setSideB] = useState(draft.sideB);
   const [picking, setPicking] = useState(!draft.sideA.length);
@@ -87,7 +89,7 @@ function MatchForm({ draft, onDone }: { draft: MatchDraft; onDone: () => void })
             clubA,
             clubB,
             penaltyWinner: level ? penalty : null,
-          });
+          }, newId);
           await reload();
           onDone();
         });

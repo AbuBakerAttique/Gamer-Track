@@ -290,6 +290,28 @@ describe("matches", () => {
     for (const [body, message] of bad) await refused(ali.data.saveMatch(id, null, body), 400, message);
   });
 
+  test("the same new result sent twice, one after the other or at once, is saved once (#19)", async () => {
+    const { ali, v, id, pid } = await hostel();
+    const hamza = await hamzaJoins(v.inviteCode!, pid("Hamza"));
+    const m = { sideA: [v.me], sideB: [pid("Hamza")], goalsA: 2, goalsB: 1, halfLength: 4, clubA: "", clubB: "", penaltyWinner: null };
+    const count = async () => (await ali.data.group(id, ali.id))!.matches.length;
+    const before = await count();
+
+    const again = crypto.randomUUID();
+    assert.equal(await ali.data.saveMatch(id, null, m, again), again);
+    assert.equal(await ali.data.saveMatch(id, null, m, again), again);
+    const atOnce = crypto.randomUUID();
+    assert.deepEqual(await Promise.all([ali.data.saveMatch(id, null, m, atOnce), ali.data.saveMatch(id, null, m, atOnce)]), [atOnce, atOnce]);
+    assert.equal(await count(), before + 2);
+
+    // Someone else sending a saved result's id is refused, not given that match.
+    await refused(hamza.data.saveMatch(id, null, { ...m, sideA: [pid("Hamza")], sideB: [v.me] }, again), 409, /already saved/);
+    // Without an id, every save is a new match, as before.
+    await ali.data.saveMatch(id, null, m);
+    await ali.data.saveMatch(id, null, m);
+    assert.equal(await count(), before + 4);
+  });
+
   test("5-2 with 4 minute halves gives 1024 and 976, Goal Points 8 and 2; edit and delete recalculate", async () => {
     const { ali, v, id, pid } = await hostel();
     const m = { sideA: [v.me], sideB: [pid("Hamza")], halfLength: 4, clubA: "Arsenal", clubB: "", penaltyWinner: null };
@@ -950,6 +972,20 @@ describe("card games", () => {
     const snap = await ali.data.addGame(id, "Snap", "ffa");
     await ali.data.removeGame(snap);
     assert.ok(!(await ali.data.group(id, ali.id))!.games.some((g) => g.id === snap));
+  });
+
+  test("the same new game result sent twice is saved once (#19)", async () => {
+    const { ali, id, v, pid } = await hostel();
+    const uno = await ali.data.addGame(id, "UNO", "ffa");
+    const placings = [v.me, pid("Hamza"), pid("Bilal")];
+    const count = async () => (await ali.data.group(id, ali.id))!.cardResults.length;
+    const before = await count();
+    const again = crypto.randomUUID();
+    assert.equal(await ali.data.saveCardResult(id, null, uno, placings, again), again);
+    assert.equal(await ali.data.saveCardResult(id, null, uno, placings, again), again);
+    const atOnce = crypto.randomUUID();
+    await Promise.all([ali.data.saveCardResult(id, null, uno, placings, atOnce), ali.data.saveCardResult(id, null, uno, placings, atOnce)]);
+    assert.equal(await count(), before + 2);
   });
 
   test("results: finishing order checked; members enter only games they played; admins edit and delete", async () => {

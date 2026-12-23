@@ -42,6 +42,8 @@ function CardResultForm({ draft, onDone }: { draft: CardDraft; onDone: () => voi
   const { view, data, name, admin, reload } = useGroupContext();
   const edit = draft.edit;
   const pickable = edit ? data.games.filter((g) => !g.archivedAt || g.id === edit.gameId) : activeGames(data.games);
+  // The new result's id, chosen once when the form opens: sending it twice saves it once.
+  const [newId] = useState(() => crypto.randomUUID());
   const [gameId, setGameId] = useState(draft.gameId);
   const game = pickable.find((g) => g.id === gameId) ?? pickable[0];
   const [order, setOrder] = useState<string[]>(edit?.placings ?? []);
@@ -67,7 +69,7 @@ function CardResultForm({ draft, onDone }: { draft: CardDraft; onDone: () => voi
       onSubmit={(e) => {
         e.preventDefault();
         run(async () => {
-          await db().saveCardResult(view.id, edit?.id ?? null, game.id, order);
+          await db().saveCardResult(view.id, edit?.id ?? null, game.id, order, newId);
           await reload();
           onDone();
         });
