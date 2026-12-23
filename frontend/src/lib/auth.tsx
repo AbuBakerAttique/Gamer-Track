@@ -12,6 +12,8 @@ type Auth = {
   userId: string | null;
   /** null when signed in without a username yet. */
   profile: Profile | null;
+  /** The profile could not be loaded (a network error), so it is not known whether there is a username. */
+  profileError: boolean;
   refreshProfile: () => Promise<void>;
   signInWithGoogle: (next?: string) => Promise<void>;
   /** Resolves to false when the account was made but Supabase wants the email confirmed first. */
@@ -41,12 +43,35 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [ready, setReady] = useState(!supabaseConfigured);
   const [session, setSession] = useState<Session | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
+  const [profileError, setProfileError] = useState(false);
+  /** Each load's number, so an older, slower load never overwrites a newer one. */
+  const loads = useRef(0);
 
   /** The user whose profile is loaded, so a new sign-in waits for its own profile. */
   const loadedFor = useRef<string | null>(null);
 
   const loadProfile = useCallback(async (s: Session | null) => {
-    setProfile(s ? await db().myProfile(s.user.id).catch(() => null) : null);
+    const load = ++loads.current;
+    let found: Profile | null = null;
+    let failed = false;
+    if (s) {
+      // A failed request is not "no username": try again a few times before giving up, so a slow
+      // or dropped connection never sends someone to pick a username they already have.
+      for (let attempt = 0; ; attempt++) {
+        try {
+          found = await db().myProfile(s.user.id);
+          failed = false;
+          break;
+        } catch {
+          failed = true;
+          if (attempt === 3) break;
+          await new Promise((r) => setTimeout(r, 400 * 2 ** attempt));
+        }
+      }
+    }
+    if (load !== loads.current) return;
+    setProfile(found);
+    setProfileError(failed);
     loadedFor.current = s?.user.id ?? null;
   }, []);
 
@@ -77,6 +102,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       session,
       userId: session?.user.id ?? null,
       profile,
+      profileError,
       refreshProfile: () => loadProfile(session),
       async signInWithGoogle(next = "/") {
         rememberNext(next);
@@ -117,7 +143,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         await supabase().auth.signOut();
       },
     }),
-    [ready, session, profile, loadProfile],
+    [ready, session, profile, profileError, loadProfile],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

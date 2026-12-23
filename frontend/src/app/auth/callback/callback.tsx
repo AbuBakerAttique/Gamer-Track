@@ -11,7 +11,7 @@ import { takeNext, useAuth } from "@/lib/auth";
  * session by itself; then they go where they were heading, or pick a username first.
  */
 export default function Callback() {
-  const { ready, userId, profile } = useAuth();
+  const { ready, userId, profile, profileError } = useAuth();
   const router = useRouter();
   const error = useSyncExternalStore(
     () => () => {},
@@ -20,10 +20,10 @@ export default function Callback() {
   );
 
   useEffect(() => {
-    if (!ready || !userId) return;
+    if (!ready || !userId || profileError) return;
     const next = takeNext();
     router.replace(profile ? next : `/welcome?next=${encodeURIComponent(next)}`);
-  }, [ready, userId, profile, router]);
+  }, [ready, userId, profile, profileError, router]);
 
   if (error) {
     return (

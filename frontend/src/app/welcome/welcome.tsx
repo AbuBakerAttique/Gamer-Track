@@ -8,7 +8,7 @@ import { db } from "@/lib/supabase";
 
 /** First sign-in: pick a unique public username. Email addresses are never shown. */
 export default function Welcome() {
-  const { ready, userId, profile, refreshProfile } = useAuth();
+  const { ready, userId, profile, profileError, refreshProfile } = useAuth();
   const router = useRouter();
   const params = useSearchParams();
   const [username, setUsername] = useState("");
@@ -22,9 +22,18 @@ export default function Welcome() {
 
   useEffect(() => {
     if (ready && !userId) router.replace("/");
-  }, [ready, userId, router]);
+    // Already has a username (a refresh here, or an old link): carry on instead of asking again.
+    else if (ready && profile) router.replace(params.get("next")?.startsWith("/") && !params.get("next")?.startsWith("//") ? params.get("next")! : "/");
+  }, [ready, userId, profile, params, router]);
 
-  if (!ready || !userId) return <Spinner />;
+  if (ready && userId && profileError) {
+    return (
+      <Screen className="justify-center">
+        <ErrorNote message="Your account could not be loaded. Check your connection and try again." onRetry={refreshProfile} />
+      </Screen>
+    );
+  }
+  if (!ready || !userId || profile) return <Spinner />;
 
   return (
     <Screen className="justify-center">
@@ -49,7 +58,7 @@ export default function Welcome() {
             className="field"
             value={username}
             onChange={(e) => setUsername(e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, ""))}
-            placeholder={profile?.username ?? "ali_4b"}
+            placeholder="ali_4b"
             minLength={3}
             maxLength={20}
             required

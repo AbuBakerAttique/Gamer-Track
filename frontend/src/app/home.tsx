@@ -18,22 +18,29 @@ import { db } from "@/lib/supabase";
 
 /** `publicGroups` is rendered on the server and shown under the main content. */
 export default function Home({ publicGroups }: { publicGroups?: React.ReactNode }) {
-  const { ready, userId, profile } = useAuth();
+  const { ready, userId, profile, profileError, refreshProfile } = useAuth();
   const router = useRouter();
 
   // Back from sign-in: go where the person was heading, such as an invite link.
   useEffect(() => {
-    if (!ready || !userId) return;
+    if (!ready || !userId || profileError) return;
     if (!profile) {
       router.replace("/welcome");
       return;
     }
     const next = takeNext();
     if (next !== "/") router.replace(next);
-  }, [ready, userId, profile, router]);
+  }, [ready, userId, profile, profileError, router]);
 
   if (!ready) return <Spinner />;
   if (!userId) return <Landing />;
+  if (profileError) {
+    return (
+      <Screen className="justify-center">
+        <ErrorNote message="Your account could not be loaded. Check your connection and try again." onRetry={refreshProfile} />
+      </Screen>
+    );
+  }
   if (!profile) return <Spinner />;
   return <MyGroups userId={userId} publicGroups={publicGroups} />;
 }
