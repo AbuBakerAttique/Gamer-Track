@@ -8,8 +8,9 @@ import { db, supabase } from "./supabase";
 
 /**
  * Loads a group and works out its tables and queue in the browser. Reloads when the
- * database says the group changed (a `changed` broadcast on `group:<id>`), so a second
- * phone updates without a reload.
+ * database says the group changed (a `changed` broadcast on the private channel
+ * `group:<id>`, which only the group's members can receive), so a second phone updates
+ * without a reload.
  */
 export function useGroup(groupId: string, userId: string | null) {
   const [view, setView] = useState<GroupView | null>(null);
@@ -59,7 +60,7 @@ export function useGroup(groupId: string, userId: string | null) {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     reload();
     const channel = supabase()
-      .channel(`group:${groupId}`)
+      .channel(`group:${groupId}`, { config: { private: true } })
       .on("broadcast", { event: "changed" }, () => reload())
       .subscribe((status) => {
         // After a dropped connection comes back, catch up on anything missed.
