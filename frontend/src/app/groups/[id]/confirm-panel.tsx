@@ -107,7 +107,7 @@ export function NeedsSettling() {
 export function DisputeButton({ match }: { match: Match }) {
   const { data, userId } = useGroupContext();
   const [open, setOpen] = useState(false);
-  if (!canDispute(data, match, userId)) return null;
+  if (!canDispute(data, match, userId, new Date().toISOString())) return null;
   return (
     <>
       <button className="btn-quiet min-h-9 px-2 text-xs" onClick={() => setOpen(true)}>

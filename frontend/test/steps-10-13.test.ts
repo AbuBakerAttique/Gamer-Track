@@ -61,9 +61,11 @@ describe("confirmation and disputes", () => {
     const pair = { ...m, sideA: ["a", "c"], sideB: ["b", "d"] };
     assert.equal(canConfirm(group([pair]), pair, "u-c", now), false, "teammate of the entrant");
     assert.equal(canConfirm(group([pair]), pair, "u-d", now), true);
-    assert.equal(canDispute(data, m, "u-a"), true);
-    assert.equal(canDispute(data, m, "u-c"), false);
-    assert.equal(canDispute(data, { ...m, disputedAt: now }, "u-b"), false);
+    assert.equal(canDispute(data, m, "u-a", now), true);
+    assert.equal(canDispute(data, m, "u-c", now), false);
+    assert.equal(canDispute(data, { ...m, disputedAt: now }, "u-b", now), false);
+    assert.equal(canDispute(data, m, "u-b", "2026-12-08T18:00:00.000Z"), true, "within 7 days");
+    assert.equal(canDispute(data, m, "u-b", "2026-12-08T18:30:00.000Z"), false, "over 7 days");
   });
 
   test("a disputed match leaves the tables until settled", () => {

@@ -158,7 +158,7 @@ export default function Rules() {
         <Section id="confirm" title="✅ Confirming scores">
           <P>
             A match counts as soon as it is saved. Someone on the other side confirms it, or it confirms itself <b className="text-foreground">24 hours</b> later. If a
-            score is wrong, any player in the match can dispute it: the match is left out until a group admin settles it.
+            score is wrong, any player in the match can dispute it within <b className="text-foreground">7 days</b>: the match is left out until a group admin settles it. After that, ask an admin to fix it.
           </P>
         </Section>
 
