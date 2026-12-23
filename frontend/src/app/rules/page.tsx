@@ -196,6 +196,10 @@ export default function Rules() {
             Only the first <b className="text-foreground">3 games against the same player each month</b> count, so nobody can farm one friend. A global rating is shown
             with a &ldquo;–&rdquo; until 10 games.
           </P>
+          <P>
+            A challenge expires if it is not answered, or not played, within <b className="text-foreground">7 days</b>. Once one player enters the score, the other
+            confirms it or sends it back; if they do neither, it counts after <b className="text-foreground">48 hours</b>.
+          </P>
           <Link href="/global" className="btn self-start">
             Open the global table
           </Link>

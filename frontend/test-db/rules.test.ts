@@ -776,6 +776,45 @@ describe("global", () => {
     assert.ok(!JSON.stringify(g).includes("KidGamer"), "PSN ID leaks in global data");
   });
 
+  test("challenges do not get stuck: unanswered ones expire, an unanswered score counts", async () => {
+    const a = await globalUser("sa", "PsnSa");
+    const b = await globalUser("sb", "PsnSb");
+    const daysAgo = (d: number) => new Date(Date.now() - d * 24 * 60 * 60 * 1000).toISOString();
+    const status = async (c: string) => (await a.data.myChallenges()).find((x) => x.id === c)!;
+    const tidy = async () => assert.ifError((await admin.rpc("gn_tidy_challenges")).error);
+    assert.ok((await a.db.rpc("gn_tidy_challenges")).error, "players cannot run the tidy-up");
+
+    // Never answered: open for 7 days, then it expires and a new one can be sent.
+    const first = await a.data.sendChallenge(b.username, 4);
+    assert.ok((await status(first)).deadline);
+    await admin.from("challenges").update({ created_at: daysAgo(6) }).eq("id", first);
+    await tidy();
+    assert.equal((await status(first)).status, "pending");
+    await admin.from("challenges").update({ created_at: daysAgo(8) }).eq("id", first);
+    assert.equal((await status(first)).status, "expired", "my_challenges tidies first");
+    assert.equal((await status(first)).deadline, null);
+
+    // Accepted but never played: expires 7 days after accepting.
+    const second = await a.data.sendChallenge(b.username, 4);
+    await b.data.respondChallenge(second, true);
+    await admin.from("challenges").update({ responded_at: daysAgo(8) }).eq("id", second);
+    await tidy();
+    assert.equal((await status(second)).status, "expired");
+
+    // A score the other player ignores counts 48 hours after it was entered.
+    const third = await a.data.sendChallenge(b.username, 4);
+    await b.data.respondChallenge(third, true);
+    await a.data.enterChallengeResult(third, 2, 0);
+    await admin.from("challenges").update({ result_at: new Date(Date.now() - 47 * 3_600_000).toISOString() }).eq("id", third);
+    await tidy();
+    assert.equal((await status(third)).status, "accepted");
+    await admin.from("challenges").update({ result_at: new Date(Date.now() - 49 * 3_600_000).toISOString() }).eq("id", third);
+    await tidy();
+    const done = await status(third);
+    assert.deepEqual([done.status, done.myGoals, done.theirGoals, !!done.confirmedAt], ["done", 2, 0, true]);
+    assert.ok((await a.data.globalData()).matches.some((m) => m.id === third), "counts in the global table");
+  });
+
   test("challenge: accept shows PSN IDs, one enters the result, the other confirms, then it counts", async () => {
     const a = await globalUser("ga", "PsnAlpha");
     const b = await globalUser("gb", "PsnBravo", "GB");
