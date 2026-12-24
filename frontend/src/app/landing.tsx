@@ -36,11 +36,21 @@ export function Landing() {
             <span className="size-2 rounded-full bg-accent" aria-hidden />
             For FIFA and EA FC nights with friends
           </span>
-          <h1 className="text-[clamp(3rem,11vw,5.25rem)] leading-[0.95] font-semibold tracking-[-0.03em]">
-            Settle it
+          <h1 className="display text-[clamp(4rem,19vw,7.5rem)] leading-[0.86]">
+            Bragging
             <br />
-            on the <span className="glow">pitch.</span>
+            rights,
+            <br />
+            <span className="glow">settled.</span>
           </h1>
+          {/* A full-time scoreboard, like the one on a match broadcast. Decoration only. */}
+          <div aria-hidden className="glass-chip flex items-center gap-3 self-start rounded-2xl py-2 pr-4 pl-2 text-sm">
+            <span className="rounded-lg bg-accent px-2 py-0.5 font-display font-bold tracking-wider text-on-accent">FT</span>
+            <span className="font-display text-lg font-bold tracking-wide uppercase">Ali</span>
+            <span className="num rounded-lg bg-black/30 px-2.5 text-xl">3 – 1</span>
+            <span className="font-display text-lg font-bold tracking-wide uppercase text-muted">Hamza</span>
+            <span className="num text-base text-gain">+14</span>
+          </div>
           <p className="max-w-[38ch] leading-relaxed text-muted sm:text-lg lg:text-xl">
             GameNight keeps the turns, the scores and a live table for your group. Everyone follows on their own phone, and the numbers decide who&apos;s best.
           </p>
