@@ -83,7 +83,7 @@ function TabBar({ pathname }: { pathname: string }) {
       // never changes there), so it doesn't move when the browser's own toolbar shows or hides.
       className="pointer-events-none fixed inset-x-0 bottom-3 z-40 flex justify-center px-4 lg:hidden [@media(display-mode:standalone)]:bottom-[max(0.5rem,calc(env(safe-area-inset-bottom)-0.5rem))]"
     >
-      <div className="pointer-events-auto flex w-full max-w-sm items-stretch gap-1 rounded-full border border-white/10 bg-foreground p-1 shadow-[0_10px_30px_-8px_rgb(28_22_18/0.45),inset_0_1px_0_rgb(255_255_255/0.08)]">
+      <div className="pointer-events-auto flex w-full max-w-sm items-stretch gap-1 glass-nav rounded-full p-1 shadow-[0_10px_30px_-8px_rgb(0_0_0/0.6)]">
         {TABS.map((t) => {
           const here = t.at(pathname);
           const badge = t.href === "/friends" && waiting > 0 ? waiting : 0;
@@ -94,13 +94,13 @@ function TabBar({ pathname }: { pathname: string }) {
               aria-current={here ? "page" : undefined}
               aria-label={badge ? `${t.label}: ${badge} new requests` : t.label}
               className={`relative flex min-h-13 flex-1 flex-col items-center justify-center gap-0.5 rounded-full text-[11px] font-semibold transition active:scale-95 ${
-                here ? "bg-accent text-white shadow-[0_2px_8px_rgb(0_0_0/0.3)]" : "text-white/70 hover:text-white"
+                here ? "bg-accent text-on-accent shadow-[0_0_18px_rgb(94_231_255/0.35)]" : "text-white/75 hover:text-white"
               }`}
             >
               <Icon name={t.icon} size={22} />
               {t.label}
               {badge > 0 && (
-                <span className="absolute top-1 right-[calc(50%-1.4rem)] inline-grid min-w-4.5 place-items-center rounded-full border-2 border-foreground bg-danger px-1 text-[10px] leading-4 font-bold text-white" aria-hidden>
+                <span className="absolute top-1 right-[calc(50%-1.4rem)] inline-grid min-w-4.5 place-items-center rounded-full border-2 border-background bg-danger px-1 text-[10px] leading-4 font-bold text-on-accent" aria-hidden>
                   {badge}
                 </span>
               )}
@@ -158,7 +158,7 @@ function Rail() {
 
   const groupId = pathname.match(/^\/groups\/([^/]+)/)?.[1];
   return (
-    <nav aria-label="Your groups" className="sticky top-0 hidden h-dvh w-[76px] shrink-0 flex-col items-center gap-2 overflow-y-auto bg-foreground py-3 [scrollbar-width:none] lg:flex">
+    <nav aria-label="Your groups" className="sticky top-0 hidden h-dvh w-[76px] shrink-0 flex-col items-center gap-2 overflow-y-auto border-y-0 border-l-0 glass-nav py-3 [scrollbar-width:none] lg:flex">
       <RailItem href="/?all=1" label={`${APP_NAME}: my groups`} active={pathname === "/"}>
         <Image src="/icon.svg" alt="" width={30} height={30} />
       </RailItem>
@@ -205,7 +205,7 @@ function Tip({ children }: { children: React.ReactNode }) {
   return (
     <span
       role="presentation"
-      className="pointer-events-none absolute left-full z-50 ml-4 rounded-xl bg-foreground px-3 py-2 text-sm font-semibold whitespace-nowrap text-white opacity-0 shadow-lg ring-1 ring-white/10 transition group-hover:opacity-100 group-focus-visible:opacity-100"
+      className="pointer-events-none absolute left-full z-50 ml-4 rounded-xl border border-white/12 bg-[rgb(14_16_34/0.95)] px-3 py-2 text-sm font-semibold whitespace-nowrap text-white opacity-0 transition group-hover:opacity-100 group-focus-visible:opacity-100"
     >
       {children}
     </span>
@@ -232,10 +232,10 @@ function RailItem({
 }) {
   const shape = active ? "rounded-2xl" : "rounded-[24px] hover:rounded-2xl";
   const colour = active
-    ? "bg-accent text-white"
+    ? "bg-accent text-on-accent"
     : quiet
-      ? "bg-white/[0.06] text-[#4ade80] hover:bg-gain hover:text-white"
-      : "bg-white/10 text-white hover:bg-accent";
+      ? "bg-white/[0.06] text-gain hover:bg-gain hover:text-on-accent"
+      : "bg-white/10 text-white hover:bg-accent hover:text-on-accent";
   return (
     <Link href={href} aria-label={label} aria-current={active ? "page" : undefined} className="group relative flex w-full shrink-0 justify-center">
       <span
@@ -244,9 +244,9 @@ function RailItem({
       />
       <span className={`relative grid size-12 place-items-center transition-all duration-200 ${shape} ${colour}`}>
         {children}
-        {dot && <span className="absolute -right-0.5 -bottom-0.5 size-3.5 rounded-full border-[3px] border-foreground bg-accent" aria-hidden />}
+        {dot && <span className="absolute -right-0.5 -bottom-0.5 size-3.5 rounded-full border-[3px] border-background bg-accent" aria-hidden />}
         {badge > 0 && (
-          <span className="absolute -right-1 -bottom-1 grid h-5 min-w-5 place-items-center rounded-full border-[3px] border-foreground bg-danger px-1 text-[10px] font-bold text-white" aria-hidden>
+          <span className="absolute -right-1 -bottom-1 grid h-5 min-w-5 place-items-center rounded-full border-[3px] border-background bg-danger px-1 text-[10px] font-bold text-on-accent" aria-hidden>
             {badge}
           </span>
         )}

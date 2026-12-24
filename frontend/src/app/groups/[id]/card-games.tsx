@@ -81,7 +81,7 @@ function CardResultForm({ draft, onDone }: { draft: CardDraft; onDone: () => voi
               <button
                 key={g.id}
                 type="button"
-                className={`tag min-h-10 px-4 ${g.id === game.id ? "bg-foreground text-background" : ""}`}
+                className={`tag min-h-10 px-4 ${g.id === game.id ? "border-accent bg-accent text-on-accent" : ""}`}
                 aria-pressed={g.id === game.id}
                 onClick={() => {
                   // A different format means a different kind of order.
@@ -248,7 +248,7 @@ export function CardTableView({ game }: { game: Game }) {
             { id: "all", label: "All time" },
           ] as const
         ).map((s) => (
-          <button key={s.id} className={`tag min-h-9 shrink-0 px-3 ${season === s.id ? "bg-foreground text-background" : ""}`} aria-pressed={season === s.id} onClick={() => setSeason(s.id)}>
+          <button key={s.id} className={`tag min-h-9 shrink-0 px-3 ${season === s.id ? "border-accent bg-accent text-on-accent" : ""}`} aria-pressed={season === s.id} onClick={() => setSeason(s.id)}>
             {s.label}
           </button>
         ))}

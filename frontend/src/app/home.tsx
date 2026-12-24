@@ -86,12 +86,12 @@ function MyGroups({ userId, publicGroups }: { userId: string; publicGroups?: Rea
         <Link href="/friends" className="btn-quiet relative shrink-0 lg:hidden" aria-label={waiting ? `Friends: ${waiting} new requests` : "Friends"}>
           <Icon name="bell" />
           {waiting > 0 && (
-            <span className="absolute top-1 right-1 inline-grid min-w-5 place-items-center rounded-full bg-accent px-1 text-[11px] font-bold text-white">{waiting}</span>
+            <span className="absolute top-1 right-1 inline-grid min-w-5 place-items-center rounded-full bg-accent px-1 text-[11px] font-bold text-on-accent">{waiting}</span>
           )}
         </Link>
         {profile && (
           <Link href="/account" className="flex min-h-11 shrink-0 items-center gap-2 rounded-full bg-surface p-1 shadow-sm min-[400px]:pr-4 lg:hidden" title="My account" aria-label={`My account: @${profile.username}`}>
-            <span className="grid size-9 place-items-center rounded-full bg-accent font-black text-white uppercase">{profile.username[0]}</span>
+            <span className="grid size-9 place-items-center rounded-full bg-accent font-black text-on-accent uppercase">{profile.username[0]}</span>
             <span className="hidden max-w-32 truncate text-sm font-bold min-[400px]:inline">@{profile.username}</span>
           </Link>
         )}
@@ -120,7 +120,6 @@ function MyGroups({ userId, publicGroups }: { userId: string; publicGroups?: Rea
                       <span className="truncate font-bold">{g.name}</span>
                       {g.live && (
                         <span className="tag tag-live self-start">
-                          <Icon name="live" size={12} />
                           Live now
                         </span>
                       )}
@@ -184,7 +183,7 @@ function FriendsButton({ waiting }: { waiting: number }) {
       <Icon name="users" size={18} />
       Friends
       {waiting > 0 && (
-        <span className="inline-grid min-w-6 place-items-center rounded-full bg-accent px-1.5 text-xs font-bold text-white" aria-label={`${waiting} friend requests`}>
+        <span className="inline-grid min-w-6 place-items-center rounded-full bg-accent px-1.5 text-xs font-bold text-on-accent" aria-label={`${waiting} friend requests`}>
           {waiting}
         </span>
       )}

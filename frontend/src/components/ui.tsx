@@ -35,6 +35,8 @@ const paths = {
   medal: "M12 22a6 6 0 1 0 0-12 6 6 0 0 0 0 12ZM8 11 5 2h4l3 6 3-6h4l-3 9",
   tv: "M3 6h18v11H3zM8 21h8M12 17v4",
   expand: "M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5",
+  // A four-point star, drawn filled: champions and first place.
+  star: "M12 2.5c.7 5.2 2.9 7.6 9.5 9.5-6.6 1.9-8.8 4.3-9.5 9.5-.7-5.2-2.9-7.6-9.5-9.5 6.6-1.9 8.8-4.3 9.5-9.5Z",
   google: "",
 } as const;
 
@@ -48,6 +50,13 @@ export function Icon({ name, size = 20, className = "" }: { name: IconName; size
         <path fill="#34A853" d="M12 23c3 0 5.6-1 7.4-2.7l-3.7-2.8c-1 .7-2.3 1.1-3.7 1.1-2.9 0-5.3-1.9-6.2-4.5H2v2.9A11 11 0 0 0 12 23Z" />
         <path fill="#FBBC05" d="M5.8 14.1a6.6 6.6 0 0 1 0-4.2V7H2a11 11 0 0 0 0 10l3.8-2.9Z" />
         <path fill="#EA4335" d="M12 5.4c1.6 0 3.1.6 4.2 1.7l3.2-3.2A11 11 0 0 0 2 7l3.8 2.9C6.7 7.3 9.1 5.4 12 5.4Z" />
+      </svg>
+    );
+  }
+  if (name === "star") {
+    return (
+      <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden className={className}>
+        <path d={paths.star} />
       </svg>
     );
   }
@@ -70,7 +79,7 @@ export function Screen({ children, className = "", wide = false, full = false }:
     ? "max-w-md md:max-w-3xl lg:max-w-7xl md:px-8 lg:px-10"
     : wide
       ? "max-w-md md:max-w-3xl lg:max-w-5xl md:px-8"
-      : "max-w-md lg:my-12 lg:max-w-xl lg:flex-none lg:rounded-[32px] lg:border lg:border-foreground/[0.08] lg:bg-surface/80 lg:p-10 lg:shadow-xl lg:shadow-[#7c4a1e]/10";
+      : "screen-panel max-w-md lg:my-12 lg:max-w-xl lg:flex-none lg:p-10";
   return <main className={`mx-auto flex w-full flex-1 flex-col gap-5 px-4 pt-4 pb-28 ${width} ${className}`}>{children}</main>;
 }
 
@@ -99,10 +108,10 @@ export function Spinner({ label = "Loading" }: { label?: string }) {
 
 export function ErrorNote({ message, onRetry }: { message: string; onRetry?: () => void }) {
   return (
-    <div role="alert" className="flex items-start gap-3 rounded-2xl border border-danger/40 bg-danger/10 p-3 text-sm text-danger">
+    <div role="alert" className="flex items-start gap-3 rounded-2xl border border-danger/50 bg-danger/10 p-3 text-sm">
       <span className="flex-1">{message}</span>
       {onRetry && (
-        <button className="font-bold underline" onClick={onRetry}>
+        <button className="min-h-11 -my-3 font-bold text-danger underline" onClick={onRetry}>
           Try again
         </button>
       )}
@@ -157,7 +166,7 @@ export function Sheet({ open, onClose, title, children }: { open: boolean; onClo
       ref={ref}
       onClose={onClose}
       onClick={(e) => e.target === ref.current && onClose()}
-      className="m-0 mt-auto mx-auto w-full max-w-md rounded-t-[28px] md:my-auto md:w-[calc(100%-2rem)] md:rounded-[28px] bg-surface p-0 text-foreground backdrop:bg-[#1c1612]/50 open:animate-slide-in"
+      className="glass-sheet m-0 mt-auto mx-auto w-full max-w-md rounded-t-[28px] border-b-0 md:my-auto md:w-[calc(100%-2rem)] md:rounded-[28px] md:border-b p-0 text-foreground open:animate-slide-in"
       aria-label={title}
     >
       <div className="flex max-h-[88dvh] flex-col gap-4 overflow-y-auto p-5 pb-[max(2rem,env(safe-area-inset-bottom))] md:pb-6">

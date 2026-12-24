@@ -58,7 +58,7 @@ export function Landing() {
           </dl>
         </div>
 
-        <div id="start" className="card flex w-full flex-col gap-4 !p-5 shadow-xl shadow-[#7c4a1e]/10 sm:!p-8 lg:justify-self-end lg:max-w-md">
+        <div id="start" className="card flex w-full flex-col gap-4 !p-5 sm:!p-8 lg:justify-self-end lg:max-w-md">
           <div className="flex flex-col gap-1">
             <h2 className="text-2xl font-black tracking-tight">Start your group</h2>
             <p className="text-sm text-muted">Make an account with your email. Friends join later with your invite link.</p>

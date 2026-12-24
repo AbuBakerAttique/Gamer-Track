@@ -117,7 +117,7 @@ function Tabs() {
                 <Icon name={t.icon} size={20} className={t.id === tab ? "text-accent" : ""} />
                 <span className="flex-1">{t.label}</span>
                 {t.id === "matches" && waiting > 0 && (
-                  <span className="grid min-w-5 place-items-center rounded-full bg-accent px-1.5 text-xs font-bold text-white" aria-label="waiting for you">
+                  <span className="grid min-w-5 place-items-center rounded-full bg-accent px-1.5 text-xs font-bold text-on-accent" aria-label="waiting for you">
                     {waiting}
                   </span>
                 )}
@@ -161,7 +161,7 @@ function Tabs() {
               <Link key={t.id} href={`/groups/${id}?tab=${t.id}`} replace scroll={false} aria-current={t.id === tab ? "page" : undefined} className="!px-3 md:!px-5">
                 {t.label}
                 {t.id === "matches" && waiting > 0 && (
-                  <span className="ml-1 inline-grid min-w-5 place-items-center rounded-full bg-accent px-1 text-xs font-bold text-background" aria-label="waiting for you">
+                  <span className="ml-1 inline-grid min-w-5 place-items-center rounded-full bg-accent px-1 text-xs font-bold text-on-accent" aria-label="waiting for you">
                     {waiting}
                   </span>
                 )}

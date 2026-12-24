@@ -1,17 +1,26 @@
 @import "tailwindcss";
 
-/* Warm Sunset: cream ground, white cards, burnt orange for the one primary action and
-   highlights, dark gold for first place. Every text/background pair here is 4.5:1 or better. */
+/* Galaxy glass: frosted, translucent panels floating in deep space. Dark only.
+   Cyan is the one action colour, white the text, star gold first place; violet is a background
+   glow and a secondary highlight, never body text.
+   Contrast is checked at the worst point (the centre of the violet nebula, under the brightest
+   glass): the glass dims what is behind it (brightness .75), so muted text (.80) and danger stay
+   at 4.5:1 or better there. */
 @theme {
-  --color-background: #fbf6ee;
-  --color-surface: #ffffff;
-  --color-raised: #f3ebdd;
-  --color-foreground: #1c1612;
-  --color-muted: #5f544a;
-  --color-accent: #c2410c;
-  --color-gold: #a16207;
-  --color-danger: #c0262d;
-  --color-gain: #15803d;
+  --color-background: #05060f;
+  --color-surface: rgb(255 255 255 / 0.08);
+  --color-raised: rgb(255 255 255 / 0.14);
+  --color-foreground: #f4f6ff;
+  --color-muted: rgb(226 232 255 / 0.8);
+  --color-accent: #5ee7ff;
+  /* Text on the cyan accent. */
+  --color-on-accent: #04121a;
+  --color-accent-2: #a78bfa;
+  --color-gold: #ffd36e;
+  --color-silver: #cfd8ff;
+  --color-bronze: #e0a27a;
+  --color-danger: #ff9aae;
+  --color-gain: #5effa8;
 }
 
 @theme inline {
@@ -20,15 +29,18 @@
 }
 
 :root {
-  color-scheme: light;
+  color-scheme: dark;
+  --e-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --e-soft: cubic-bezier(0.22, 0.61, 0.36, 1);
+  --e-pen: cubic-bezier(0.37, 0.01, 0.2, 1);
+  /* The glass recipes, in one place. */
+  --glass-filter: blur(26px) saturate(140%) brightness(0.75);
+  --glass-solid: rgb(14 16 34 / 0.92);
+  --glass-edge: rgb(255 255 255 / 0.12);
 }
 
 body {
-  background:
-    radial-gradient(ellipse 80% 40% at 50% -10%, rgb(251 146 60 / 0.18), transparent),
-    radial-gradient(ellipse 60% 30% at 100% 100%, rgb(250 204 21 / 0.1), transparent),
-    var(--color-background);
-  background-attachment: fixed;
+  background: var(--color-background);
   color: var(--color-foreground);
   font-family: var(--font-geist-sans), system-ui, sans-serif;
   -webkit-tap-highlight-color: transparent;
@@ -40,63 +52,243 @@ body {
   overflow-wrap: break-word;
 }
 
+:focus-visible {
+  outline: 2px solid #5ee7ff;
+  outline-offset: 2px;
+}
+
+::selection {
+  background: rgb(94 231 255 / 0.35);
+}
+
+/* ---------- the space backdrop ----------
+   A fixed layer behind everything (the page itself scrolls normally). CSS only. Back to front:
+   the base gradient (on .space), the nebula (.hero-bg), two star layers, a shooting star, and the
+   grain and vignette (on .space::after). Three animated layers, transform and opacity only. */
+.space {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+  background: radial-gradient(ellipse at 50% 0%, #0d1030 0%, #05060f 60%, #020309 100%);
+}
+.space::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse at center, transparent 55%, rgb(2 3 9 / 0.6) 100%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.04'/%3E%3C/svg%3E");
+}
+/* Far stars: a 220px tile of 1px dots that twinkles. */
+.stars-far {
+  position: absolute;
+  inset: 0;
+  background-image:
+    radial-gradient(circle at 18px 26px, rgb(255 255 255 / 0.8) 0 0.6px, transparent 1.2px),
+    radial-gradient(circle at 74px 140px, rgb(255 255 255 / 0.6) 0 0.6px, transparent 1.2px),
+    radial-gradient(circle at 132px 58px, rgb(255 255 255 / 0.9) 0 0.6px, transparent 1.2px),
+    radial-gradient(circle at 196px 182px, rgb(255 255 255 / 0.5) 0 0.6px, transparent 1.2px),
+    radial-gradient(circle at 40px 196px, rgb(255 255 255 / 0.7) 0 0.6px, transparent 1.2px),
+    radial-gradient(circle at 168px 112px, rgb(255 255 255 / 0.6) 0 0.6px, transparent 1.2px),
+    radial-gradient(circle at 104px 8px, rgb(255 255 255 / 0.5) 0 0.6px, transparent 1.2px),
+    radial-gradient(circle at 210px 34px, rgb(255 255 255 / 0.7) 0 0.6px, transparent 1.2px),
+    radial-gradient(circle at 92px 92px, rgb(255 255 255 / 0.55) 0 0.6px, transparent 1.2px);
+  background-size: 220px 220px;
+  animation: twinkle 5s ease-in-out infinite alternate;
+}
+/* Near stars: a 340px tile of 1 and 2px dots, drifting up one tile every 120s (so it loops seamlessly). */
+.stars-near {
+  position: absolute;
+  inset: 0 0 -340px;
+  background-image:
+    radial-gradient(circle at 30px 60px, rgb(255 255 255 / 0.9) 0 1px, transparent 1.8px),
+    radial-gradient(circle at 250px 30px, rgb(255 255 255 / 0.7) 0 0.6px, transparent 1.2px),
+    radial-gradient(circle at 160px 210px, rgb(255 255 255 / 0.85) 0 1px, transparent 1.8px),
+    radial-gradient(circle at 310px 290px, rgb(255 255 255 / 0.6) 0 0.6px, transparent 1.2px),
+    radial-gradient(circle at 90px 300px, rgb(255 255 255 / 0.75) 0 0.6px, transparent 1.2px),
+    radial-gradient(circle at 280px 150px, rgb(255 255 255 / 0.8) 0 1px, transparent 1.8px),
+    radial-gradient(circle at 200px 100px, rgb(255 255 255 / 0.5) 0 0.6px, transparent 1.2px);
+  background-size: 340px 340px;
+  animation: stars-rise 120s linear infinite;
+}
+/* A thin streak across the top third, once every 15s; invisible the rest of the time. Computers only. */
+.shooting-star {
+  position: absolute;
+  top: 9%;
+  left: 0;
+  display: none;
+  width: 120px;
+  height: 1px;
+  border-radius: 1px;
+  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.9));
+  opacity: 0;
+  animation: shoot 15s var(--e-soft) 4s infinite;
+}
+@media (min-width: 64rem) {
+  .shooting-star {
+    display: block;
+  }
+}
+
+/* The nebula: soft violet, cyan and magenta clouds, swaying slowly. Also used on its own (TV mode). */
+.hero-bg {
+  position: absolute;
+  inset: -40%;
+  background:
+    radial-gradient(22% 18% at 31% 30%, rgb(139 92 246 / 0.3), transparent),
+    radial-gradient(16% 22% at 72% 48%, rgb(34 211 238 / 0.18), transparent),
+    radial-gradient(26% 9% at 48% 74%, rgb(236 72 153 / 0.12), transparent);
+  animation: drift 40s ease-in-out infinite;
+}
+
+/* ---------- glass recipes ----------
+   Each has a solid fallback for browsers without backdrop-filter. */
 @layer components {
-  /* Display type: heavy, uppercase, tight. For the hero, "Up next" names and champions. */
+  /* Navigation glass: the rail and the phone tab bar. */
+  .glass-nav {
+    background: var(--glass-solid);
+    border: 1px solid var(--glass-edge);
+  }
+  /* Card glass: the main panels. A 1px cyan-to-violet light along the top edge (::before). */
+  .card,
+  .glass-card {
+    position: relative;
+    border: 1px solid var(--glass-edge);
+    border-radius: 24px;
+    background: var(--glass-solid);
+    box-shadow: 0 24px 48px -24px rgb(0 0 0 / 0.6);
+    @apply p-4;
+  }
+  .card::before,
+  .glass-card::before {
+    content: "";
+    position: absolute;
+    inset: -1px;
+    border-radius: inherit;
+    padding-top: 1px;
+    background: linear-gradient(90deg, rgb(94 231 255 / 0.35), rgb(167 139 250 / 0.25) 55%, transparent 90%);
+    -webkit-mask:
+      linear-gradient(#000 0 0) content-box,
+      linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask:
+      linear-gradient(#000 0 0) content-box,
+      linear-gradient(#000 0 0);
+    mask-composite: exclude;
+    pointer-events: none;
+  }
+  /* A hero card: bigger radius, and a one-off sheen of light across it (see .sheen). */
+  .card-hero {
+    border-radius: 28px;
+    overflow: hidden;
+  }
+  /* Chip glass: small tools on top of the space or a card. */
+  .glass-chip,
+  .btn,
+  .tag,
+  .segmented {
+    background: var(--glass-solid);
+    border: 1px solid rgb(255 255 255 / 0.16);
+  }
+
+  /* Display type: for the hero, "Up next" names and champions. */
   .display {
-    @apply font-black uppercase leading-[0.95] tracking-[-0.03em];
+    @apply font-semibold leading-[1.05] tracking-[-0.02em];
     /* Big type on a small phone: break a long single word rather than overflow. */
     overflow-wrap: anywhere;
   }
-  /* Gradient headline text. */
+  /* Starlight gradient text: the hero headline and champion names only. */
   .glow {
-    background: linear-gradient(90deg, #c2410c 0%, #b45309 100%);
+    background: linear-gradient(90deg, #ffffff 0%, #bdf4ff 55%, #c4b5fd 100%);
     -webkit-background-clip: text;
     background-clip: text;
     -webkit-text-fill-color: transparent;
   }
-  .card {
-    @apply rounded-[28px] border border-foreground/[0.08] bg-surface p-4 shadow-sm shadow-[#7c4a1e]/10;
+  /* Big numbers (ratings, scores, Goal Points), with the unit in a smaller, lighter <i>. */
+  .num {
+    @apply font-medium tabular-nums tracking-[-0.04em];
+  }
+  .num i {
+    @apply ml-0.5 text-[0.5em] font-normal tracking-normal not-italic opacity-70;
   }
   .field {
-    @apply min-h-11 w-full min-w-0 rounded-2xl border border-foreground/15 bg-surface px-4 py-2.5 text-base outline-none placeholder:text-muted focus:border-accent focus:ring-2 focus:ring-accent/20;
+    @apply min-h-11 w-full min-w-0 rounded-2xl border border-white/16 bg-white/6 px-4 py-2.5 text-base text-foreground placeholder:text-muted transition focus:border-accent focus:ring-[3px] focus:ring-accent/25;
+  }
+  .field:focus {
+    outline: none;
+  }
+  .field:focus-visible {
+    outline: 2px solid #5ee7ff;
+    outline-offset: 2px;
   }
   /* A dropdown that looks like the other fields, with its own arrow. */
   .select {
     @apply cursor-pointer appearance-none pr-11;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%235f544a' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23f4f6ff' stroke-opacity='.7' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
     background-position: right 1rem center;
     background-repeat: no-repeat;
   }
-  /* One per screen. */
+  .select option {
+    background: #0e1022;
+    color: var(--color-foreground);
+  }
+  /* One per screen: a solid cyan pill with dark text. */
   .btn-primary {
-    @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-full px-6 font-bold text-white transition hover:brightness-110 active:scale-[0.97] disabled:opacity-40;
-    background: linear-gradient(135deg, #cc4a0e 0%, #b23a0a 100%);
-    box-shadow: 0 8px 20px -8px rgb(194 65 12 / 0.55);
+    @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-accent px-6 font-bold text-on-accent transition hover:brightness-108 active:scale-[0.97] disabled:opacity-40;
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.45),
+      0 8px 24px -8px rgb(94 231 255 / 0.55);
   }
   .btn {
-    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-foreground/20 px-5 font-semibold transition active:scale-[0.97] disabled:opacity-40;
+    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-5 font-semibold transition hover:border-accent/30 active:scale-[0.97] disabled:opacity-40;
   }
   .btn-quiet {
-    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-3 font-semibold text-muted transition active:scale-[0.97] disabled:opacity-40;
+    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-3 font-semibold text-muted transition hover:bg-white/8 hover:text-foreground active:scale-[0.97] disabled:opacity-40;
   }
   .btn-danger {
-    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-danger/60 px-5 font-semibold text-danger transition active:scale-[0.97] disabled:opacity-40;
+    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-danger/60 bg-white/8 px-5 font-semibold text-danger transition hover:border-danger active:scale-[0.97] disabled:opacity-40;
   }
-  /* Tiny uppercase tag in an outlined pill: LIVE NOW, streaks, badges. */
+  /* Tiny uppercase tag in a glass pill: LIVE NOW, streaks, badges. */
   .tag {
-    @apply inline-flex items-center gap-1 rounded-full border border-foreground/25 px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider whitespace-nowrap;
+    @apply inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider whitespace-nowrap;
   }
   .tag-live {
     @apply border-accent/70 text-accent;
+  }
+  /* A small "signal" dot on a live tag (::before), with a ring that scales and fades out of it (::after). */
+  .tag-live:not(.tag-plain) {
+    position: relative;
+  }
+  .tag-live:not(.tag-plain)::before,
+  .tag-live:not(.tag-plain)::after {
+    content: "";
+    width: 6px;
+    height: 6px;
+    flex: none;
+    border-radius: 50%;
+  }
+  .tag-live:not(.tag-plain)::before {
+    margin-right: 2px;
+    background: currentColor;
+  }
+  .tag-live:not(.tag-plain)::after {
+    position: absolute;
+    top: calc(50% - 3px);
+    left: calc(0.625rem - 1px);
+    border: 1px solid currentColor;
+    opacity: 0;
+    animation: signal 1.6s var(--e-out) infinite;
   }
   .tag-gold {
     @apply border-gold/70 text-gold;
   }
   .label {
-    @apply text-xs font-bold uppercase tracking-widest text-muted;
+    @apply text-xs font-semibold uppercase tracking-[0.16em] text-muted;
   }
   .segmented {
-    @apply flex gap-1 rounded-full bg-surface p-1;
+    @apply flex gap-1 rounded-full p-1;
     scrollbar-width: none;
   }
   .segmented::-webkit-scrollbar {
@@ -104,13 +296,101 @@ body {
   }
   .segmented > button,
   .segmented > a {
-    @apply flex min-h-10 flex-1 shrink-0 items-center justify-center rounded-full px-3 text-sm font-semibold whitespace-nowrap text-muted transition;
+    @apply flex min-h-10 flex-1 shrink-0 items-center justify-center rounded-full px-3 text-sm font-semibold whitespace-nowrap text-muted transition hover:text-foreground;
   }
   .segmented > [aria-pressed="true"],
   .segmented > [aria-current="page"] {
-    @apply text-white;
-    background: linear-gradient(135deg, #cc4a0e 0%, #b23a0a 100%);
+    @apply bg-accent text-on-accent;
+    box-shadow: 0 0 18px rgb(94 231 255 / 0.35);
   }
+  /* A sheet or dialog: card glass at a higher blur, over a dark scrim. */
+  .glass-sheet {
+    background: var(--glass-solid);
+    border: 1px solid var(--glass-edge);
+  }
+  .glass-sheet::backdrop {
+    background: rgb(2 3 9 / 0.6);
+  }
+}
+
+@layer components {
+  @supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+    .glass-nav {
+      /* A faint dark base under the light, so the labels stay clear over a busy page. */
+      background:
+        linear-gradient(
+          180deg,
+          rgb(255 255 255 / 0.1) 0%,
+          rgb(255 255 255 / 0.11) 13%,
+          rgb(255 255 255 / 0.075) 34%,
+          rgb(255 255 255 / 0.07) 100%
+        ),
+        rgb(5 6 15 / 0.3);
+      -webkit-backdrop-filter: blur(18px) saturate(140%) brightness(0.75);
+      backdrop-filter: blur(18px) saturate(140%) brightness(0.75);
+    }
+    .card,
+    .glass-card {
+      background: linear-gradient(
+        180deg,
+        rgb(255 255 255 / 0.09) 0%,
+        rgb(255 255 255 / 0.12) 24%,
+        rgb(255 255 255 / 0.1) 78%,
+        rgb(255 255 255 / 0.08) 100%
+      );
+      -webkit-backdrop-filter: var(--glass-filter);
+      backdrop-filter: var(--glass-filter);
+    }
+    .glass-chip,
+    .btn,
+    .tag,
+    .segmented {
+      background: rgb(255 255 255 / 0.12);
+      -webkit-backdrop-filter: blur(16px) saturate(140%) brightness(0.75);
+      backdrop-filter: blur(16px) saturate(140%) brightness(0.75);
+    }
+    .btn:hover:not(:disabled) {
+      background: rgb(255 255 255 / 0.2);
+    }
+    .glass-sheet {
+      /* Darker than a card: a sheet sits over busy content, and holds forms. */
+      background:
+        linear-gradient(180deg, rgb(255 255 255 / 0.1) 0%, rgb(255 255 255 / 0.12) 24%, rgb(255 255 255 / 0.09) 100%),
+        rgb(10 12 28 / 0.5);
+      -webkit-backdrop-filter: blur(32px) saturate(140%) brightness(0.7);
+      backdrop-filter: blur(32px) saturate(140%) brightness(0.7);
+    }
+  }
+  /* Lg-wide panel for narrow pages (a form, a sign-in step), so they don't sit in a phone-wide strip. */
+  @media (min-width: 64rem) {
+    .screen-panel {
+      position: relative;
+      border: 1px solid var(--glass-edge);
+      border-radius: 32px;
+      background: var(--glass-solid);
+      box-shadow: 0 24px 48px -24px rgb(0 0 0 / 0.6);
+    }
+    @supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+      .screen-panel {
+        background: linear-gradient(180deg, rgb(255 255 255 / 0.09) 0%, rgb(255 255 255 / 0.12) 24%, rgb(255 255 255 / 0.1) 78%, rgb(255 255 255 / 0.08) 100%);
+        -webkit-backdrop-filter: var(--glass-filter);
+        backdrop-filter: var(--glass-filter);
+      }
+    }
+  }
+}
+
+
+/* The closing flourish on a hero card: one pass of light across it. */
+.sheen::after {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 38%;
+  background: linear-gradient(100deg, transparent, rgb(200 240 255 / 0.14) 50%, transparent);
+  transform: translate3d(-150%, 0, 0) skewX(-18deg);
+  animation: sheen 1.15s var(--e-soft) var(--sheen-delay, 0s) 1 both;
+  pointer-events: none;
 }
 
 @keyframes slide-in {
@@ -131,31 +411,77 @@ body {
     opacity: 1;
   }
 }
+/* A slow sway, so the nebula's clouds stay roughly where they are (violet upper left, cyan right). */
 @keyframes drift {
   0% {
-    transform: translate3d(-10%, -6%, 0) rotate(0deg);
+    transform: translate3d(-3%, -2%, 0) rotate(-4deg);
   }
   50% {
-    transform: translate3d(8%, 6%, 0) rotate(180deg);
+    transform: translate3d(3%, 2%, 0) rotate(4deg);
   }
   100% {
-    transform: translate3d(-10%, -6%, 0) rotate(360deg);
+    transform: translate3d(-3%, -2%, 0) rotate(-4deg);
   }
 }
+@keyframes twinkle {
+  from {
+    opacity: 0.55;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes stars-rise {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(0, -340px, 0);
+  }
+}
+@keyframes shoot {
+  0% {
+    opacity: 0;
+    transform: translate3d(-10vw, 0, 0) rotate(13deg);
+  }
+  1% {
+    opacity: 1;
+  }
+  6% {
+    opacity: 0;
+    transform: translate3d(80vw, 20vh, 0) rotate(13deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(80vw, 20vh, 0) rotate(13deg);
+  }
+}
+@keyframes signal {
+  0% {
+    opacity: 0.9;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(2.8);
+  }
+}
+@keyframes sheen {
+  from {
+    transform: translate3d(-150%, 0, 0) skewX(-18deg);
+  }
+  to {
+    transform: translate3d(260%, 0, 0) skewX(-18deg);
+  }
+}
+/* Entry animations fill "backwards", not "both": an element that keeps a finished opacity or
+   transform animation stays a backdrop root in Chrome, and the glass inside it then can't see
+   (or blur) the space behind. The last keyframe is the element's own style, so nothing jumps. */
 .animate-slide-in {
-  animation: slide-in 320ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation: slide-in 320ms var(--e-out) backwards;
 }
 .animate-fade-in {
-  animation: fade-in 200ms ease-out both;
-}
-.hero-bg {
-  position: absolute;
-  inset: -40%;
-  background:
-    radial-gradient(closest-side at 30% 40%, rgb(251 146 60 / 0.35), transparent 70%),
-    radial-gradient(closest-side at 70% 60%, rgb(250 204 21 / 0.25), transparent 70%);
-  filter: blur(40px);
-  animation: drift 18s linear infinite;
+  animation: fade-in 200ms ease-out backwards;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -164,5 +490,9 @@ body {
   *::after {
     animation: none !important;
     transition: none !important;
+  }
+  .shooting-star,
+  .sheen::after {
+    display: none;
   }
 }
