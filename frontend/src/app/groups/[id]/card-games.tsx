@@ -239,7 +239,7 @@ function TeamsPicker({
   const team = (key: "a" | "b", label: string, ids: string[]) => (
     <div
       className={`flex flex-col gap-2 rounded-[18px] border p-3 transition ${
-        winner === key ? "border-gold/70 bg-gold/8" : adding === key && !full ? "border-accent/50" : "border-foreground/12"
+        winner === key ? "border-gold" : adding === key && !full ? "border-accent/50" : "border-foreground/12"
       }`}
     >
       <button type="button" className="flex items-center justify-between text-left" onClick={() => setAdding(key)} aria-pressed={adding === key}>

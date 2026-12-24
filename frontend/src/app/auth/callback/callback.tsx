@@ -34,11 +34,11 @@ export default function Callback() {
     return (
       <Screen className="justify-center">
         <h1 className="display text-4xl">
-          Now <span className="glow text-accent">sign in</span>
+          Now <span className="glow">sign in</span>
         </h1>
         <p className="text-muted">If you were confirming your email, it is confirmed and your account is ready.</p>
         {!installed && (
-          <p className="rounded-2xl bg-accent/10 p-3 text-sm" role="note">
+          <p className="rounded-2xl bg-raised p-3 text-sm" role="note">
             <b>Using GameNight from your Home Screen?</b> Open GameNight from your Home Screen and sign in there with your email and password. The app keeps its own sign-in,
             separate from this browser.
           </p>

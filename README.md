@@ -14,7 +14,7 @@ More reading: [PLAN.md](PLAN.md) (the product and its rules), [docs/DEVELOPMENT_
 
 ## Screenshots
 
-Taken on a local test run, 24 December 2026, in the current look. Players and groups are test data.
+Taken on a local test run, 24 December 2026, in the current look: black and white, with yellow only for what matters right now (a live match, first place, rating gains). Players and groups are test data.
 
 **On a phone**
 

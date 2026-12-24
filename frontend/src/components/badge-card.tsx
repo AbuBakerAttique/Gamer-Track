@@ -13,9 +13,9 @@ export function BadgeCard({
   footer?: React.ReactNode;
 }) {
   return (
-    <li className={`card flex items-start gap-3 p-4 ${earned ? "border-accent/30" : "bg-surface/60"}`}>
+    <li className={`card flex items-start gap-3 p-4 ${earned ? "" : "opacity-80"}`}>
       <span
-        className={`grid size-12 shrink-0 place-items-center rounded-2xl text-2xl ${earned ? "bg-accent/10" : "bg-raised blur-[2px] grayscale"}`}
+        className={`w-10 shrink-0 text-center text-3xl leading-none ${earned ? "" : "blur-[2px] grayscale"}`}
         aria-hidden
       >
         {icon}

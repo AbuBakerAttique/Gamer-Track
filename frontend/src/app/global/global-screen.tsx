@@ -61,7 +61,7 @@ function Global() {
       <TopBar back="/?all=1" title="Global" />
       <OfflineBar savedAt={g.savedAt} />
       <h1 className="display text-5xl">
-        Play the <span className="glow text-accent">world</span>
+        Play the <span className="glow">world</span>
       </h1>
       <p className="-mt-3 text-sm text-muted">
         Challenge any public player and play on PS5. Confirmed 1v1 results count: challenges, and group games against other players with a public profile (not guests or 2v2). At most 3 games against the same player count each month.
@@ -144,16 +144,14 @@ function MyPlace({ me, row, place, ranked, onJump, onDone }: { me: MyGlobal; row
     <section className="flex flex-col gap-3">
       <button
         type="button"
-        className="inline-flex min-h-11 items-center gap-2 self-start rounded-full bg-accent/10 py-1.5 pr-4 pl-1.5 text-sm font-bold text-accent transition active:scale-[0.97]"
+        className="inline-flex min-h-11 items-center gap-2 self-start text-sm font-bold transition active:scale-[0.97]"
         onClick={onJump}
         disabled={!row}
         aria-label={`My ranking: ${text}. Show my row`}
       >
-        <span className="grid size-8 place-items-center rounded-full bg-accent text-foreground">
-          <Icon name="trophy" size={16} />
-        </span>
+        <Icon name="trophy" size={20} />
         <span>
-          My ranking <span className="font-semibold text-foreground">· {text}</span>
+          My ranking <span className="font-semibold text-muted">· {text}</span>
         </span>
       </button>
       <EditProfile me={me} onDone={onDone} />

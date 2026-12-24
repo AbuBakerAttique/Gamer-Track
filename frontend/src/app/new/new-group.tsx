@@ -83,7 +83,7 @@ function Form() {
         <fieldset className="flex flex-col gap-3">
           <legend className="label mb-2">What do you play? Tap to add</legend>
           <div className="flex flex-wrap gap-2">
-            <span className="tag tag-live tag-plain min-h-10 px-4 text-sm normal-case tracking-normal" aria-label="FIFA / EA FC, always included">
+            <span className="tag border-accent min-h-10 px-4 text-sm normal-case tracking-normal" aria-label="FIFA / EA FC, always included">
               ⚽ FIFA / EA FC
               <Icon name="check" size={14} />
             </span>

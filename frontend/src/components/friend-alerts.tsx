@@ -93,10 +93,10 @@ function Alert({ friend, more, onAnswered }: { friend: Friend; more: number; onA
       await onAnswered(accept);
     });
   return (
-    <div className="card flex flex-col gap-3 border-accent/30 p-3 sm:flex-row sm:items-center">
+    <div className="card flex flex-col gap-3 p-3 sm:flex-row sm:items-center">
       <span className="flex min-w-0 flex-1 items-center gap-3">
-        <span className="relative grid size-10 shrink-0 place-items-center rounded-full bg-accent/10 text-accent">
-          <Icon name="bell" size={20} />
+        <span className="relative shrink-0">
+          <Icon name="bell" size={24} />
           <span className="absolute -top-0.5 -right-0.5 size-3 rounded-full border-2 border-surface bg-accent" aria-hidden />
         </span>
         <span className="min-w-0 text-sm">

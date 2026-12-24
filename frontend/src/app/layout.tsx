@@ -40,7 +40,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#0c0b16",
+  themeColor: "#000000",
   colorScheme: "dark",
   width: "device-width",
   initialScale: 1,
@@ -54,8 +54,6 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         {/* A game night behind every page: a fixed layer of CSS only, so the page above it scrolls as normal. */}
         <div className="space" aria-hidden>
           <div className="game-pattern" />
-          <div className="hero-bg" />
-          <div className="haze" />
         </div>
         <AuthProvider>
           <AppShell>

@@ -36,9 +36,7 @@ export function GlobalRank() {
 
   return (
     <Link href={rank.publicProfile && row ? "/global#me" : "/global"} className="card flex items-center gap-4 p-4 transition active:scale-[0.99]">
-      <span className="grid size-12 shrink-0 place-items-center rounded-2xl bg-accent/10 text-accent">
-        <Icon name="globe" />
-      </span>
+      <Icon name="globe" size={28} className="shrink-0" />
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
         <span className="label">Global ranking</span>
         {!rank.publicProfile || !row ? (

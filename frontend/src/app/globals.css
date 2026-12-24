@@ -1,30 +1,25 @@
 @import "tailwindcss";
 
-/* Game night: friends around a screen after dark. Dark only, and not about any one game.
-   Peach is the one action colour, cream the text, gold first place; pink is a background glow and a
-   second highlight, never body text. The backdrop is a deep night with two soft glows and a faint
-   pattern of game symbols (dice, controller shapes, a card's suit), so football, Ludo or UNO all fit. */
+/* Black and white, with one yellow (#ffd60a), always flat: no gradients, glows, blurs or tinted tiles.
+   White is the action colour: buttons, selected tabs, and the whole surface of a feature card
+   (.on-white). Yellow is only for what matters right now: a live match, first place, rating gains and
+   the highlighted word of a headline. A soft red is only for errors and losses. */
 @theme {
-  --color-background: #0c0b16;
-  --color-surface: rgb(246 236 217 / 0.07);
-  --color-raised: rgb(246 236 217 / 0.13);
-  /* Warm cream instead of pure white, for text and the light parts of the glass. "white" itself is
-     redefined too, so bg-white/10 follows. Text uses text-foreground, which stays pure white. */
-  --color-white: #f6ecd9;
-  /* Text is pure white (owner, 24 December 2026), brighter than the cream glass around it. */
+  --color-background: #000000;
+  --color-surface: #1c1c1c;
+  --color-raised: #262626;
+  --color-white: #ffffff;
   --color-foreground: #ffffff;
-  --color-muted: rgb(255 255 255 / 0.84);
-  /* A soft peach, for the glowing headline and a second warm highlight. */
-  --color-peach: #f2c9a0;
-  --color-accent: #f2c9a0;
-  /* Text on the peach accent. */
-  --color-on-accent: #14131d;
-  --color-accent-2: #ff6ad5;
-  --color-gold: #ffd25e;
-  --color-silver: #d9dcf0;
-  --color-bronze: #e8a878;
-  --color-danger: #ff9b94;
-  --color-gain: #8affb4;
+  --color-muted: #d6d6d6;
+  --color-accent: #ffffff;
+  /* Text on the white accent. */
+  --color-on-accent: #000000;
+  /* First, second and third: the yellow, then two greys. */
+  --color-gold: #ffd60a;
+  --color-silver: #d6d6d6;
+  --color-bronze: #969696;
+  --color-danger: #ffa199;
+  --color-gain: #ffd60a;
 }
 
 @theme inline {
@@ -38,10 +33,12 @@
   --e-out: cubic-bezier(0.16, 1, 0.3, 1);
   --e-soft: cubic-bezier(0.22, 0.61, 0.36, 1);
   --e-pen: cubic-bezier(0.37, 0.01, 0.2, 1);
-  /* The glass recipes, in one place: dark ink panels. */
-  --glass-filter: blur(22px) saturate(130%) brightness(0.7);
-  --glass-solid: rgb(22 20 38 / 0.93);
-  --glass-edge: rgb(246 236 217 / 0.11);
+  /* The panel colours, in one place: steps up from the black page. */
+  --panel: #121212;
+  --panel-edge: #2b2b2b;
+  --chip: #1f1f1f;
+  --chip-edge: #3d3d3d;
+  --chip-hover: #2e2e2e;
 }
 
 body {
@@ -58,113 +55,85 @@ body {
 }
 
 :focus-visible {
-  outline: 2px solid #f2c9a0;
+  outline: 2px solid var(--color-accent);
   outline-offset: 2px;
 }
 
 ::selection {
-  background: rgb(242 201 160 / 0.35);
+  background: #ffd60a;
+  color: #000000;
 }
 
 /* ---------- the game-night backdrop ----------
-   A fixed layer behind everything (the page itself scrolls normally). CSS only. Back to front:
-   the night (on .space), a faint pattern of game symbols (.game-pattern), the two glows
-   (.hero-bg), a slow drifting light (.haze), and the grain and vignette (on .space::after). */
+   A fixed layer behind everything (the page itself scrolls normally): flat black with a faint
+   pattern of game symbols (.game-pattern). */
 .space {
   position: fixed;
   inset: 0;
   z-index: -1;
   overflow: hidden;
   pointer-events: none;
-  background: radial-gradient(ellipse 120% 80% at 50% 30%, #1a1631 0%, #110f20 45%, #0c0b16 75%, #07060e 100%);
-}
-.space::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background:
-    radial-gradient(ellipse at center, transparent 50%, rgb(4 3 10 / 0.7) 100%),
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.05'/%3E%3C/svg%3E");
+  background: var(--color-background);
 }
 /* Game symbols, very faint: a die, the four controller shapes, and a card suit, tiled. */
 .game-pattern {
   position: absolute;
   inset: 0;
   opacity: 0.6;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220' fill='none' stroke='%23f6ecd9' stroke-opacity='.07' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='22' y='22' width='34' height='34' rx='8'/%3E%3Ccircle cx='31' cy='31' r='2.5' fill='%23f6ecd9' fill-opacity='.07'/%3E%3Ccircle cx='39' cy='39' r='2.5' fill='%23f6ecd9' fill-opacity='.07'/%3E%3Ccircle cx='47' cy='47' r='2.5' fill='%23f6ecd9' fill-opacity='.07'/%3E%3Ccircle cx='150' cy='44' r='14'/%3E%3Cpath d='M96 120l16-28 16 28z'/%3E%3Cpath d='M30 150l20 20M50 150l-20 20'/%3E%3Crect x='150' y='140' width='28' height='28' rx='3'/%3E%3Cpath d='M112 196c-10-8-16-13-16-20a7 7 0 0 1 16-3 7 7 0 0 1 16 3c0 7-6 12-16 20z'/%3E%3C/svg%3E");
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220' fill='none' stroke='%23ffffff' stroke-opacity='.07' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='22' y='22' width='34' height='34' rx='8'/%3E%3Ccircle cx='31' cy='31' r='2.5' fill='%23ffffff' fill-opacity='.07'/%3E%3Ccircle cx='39' cy='39' r='2.5' fill='%23ffffff' fill-opacity='.07'/%3E%3Ccircle cx='47' cy='47' r='2.5' fill='%23ffffff' fill-opacity='.07'/%3E%3Ccircle cx='150' cy='44' r='14'/%3E%3Cpath d='M96 120l16-28 16 28z'/%3E%3Cpath d='M30 150l20 20M50 150l-20 20'/%3E%3Crect x='150' y='140' width='28' height='28' rx='3'/%3E%3Cpath d='M112 196c-10-8-16-13-16-20a7 7 0 0 1 16-3 7 7 0 0 1 16 3c0 7-6 12-16 20z'/%3E%3C/svg%3E");
   background-size: 220px 220px;
 }
-/* A slow drift of light across the top. */
-.haze {
-  position: absolute;
-  inset: -20% -20% 40%;
-  background:
-    radial-gradient(30% 40% at 30% 30%, rgb(242 201 160 / 0.05), transparent),
-    radial-gradient(28% 36% at 72% 26%, rgb(255 106 213 / 0.05), transparent);
-  animation: drift 36s ease-in-out infinite;
-}
-
-/* The glows: a soft grey light from the upper left, pink from the upper right, like screens lighting a dark room.
-   Also used on its own (the front page and TV mode). */
-.hero-bg {
-  position: absolute;
-  inset: -10%;
-  background:
-    radial-gradient(30% 26% at 12% 4%, rgb(242 201 160 / 0.16), transparent),
-    radial-gradient(30% 26% at 88% 6%, rgb(255 106 213 / 0.16), transparent),
-    radial-gradient(40% 18% at 50% 100%, rgb(127 140 255 / 0.1), transparent);
-  animation: glow-breathe 7s ease-in-out infinite alternate;
-}
-
-/* ---------- glass recipes ----------
-   Each has a solid fallback for browsers without backdrop-filter. */
+/* ---------- panels ----------
+   Solid colours only. */
 @layer components {
-  /* Navigation glass: the rail and the phone tab bar. */
+  /* Navigation: the rail and the phone tab bar. */
   .glass-nav {
-    background: var(--glass-solid);
-    border: 1px solid var(--glass-edge);
+    background: var(--panel);
+    border: 1px solid var(--panel-edge);
   }
-  /* Card glass: the main panels. A 1px cyan-to-violet light along the top edge (::before). */
+  /* The main panels. */
   .card,
   .glass-card {
     position: relative;
-    border: 1px solid var(--glass-edge);
+    border: 1px solid var(--panel-edge);
     border-radius: 24px;
-    background: var(--glass-solid);
-    box-shadow: 0 24px 48px -24px rgb(0 0 0 / 0.6);
+    background: var(--panel);
     @apply p-4;
   }
-  .card::before,
-  .glass-card::before {
-    content: "";
-    position: absolute;
-    inset: -1px;
-    border-radius: inherit;
-    padding-top: 1px;
-    background: linear-gradient(90deg, rgb(242 201 160 / 0.45), rgb(246 236 217 / 0.18) 50%, transparent 90%);
-    -webkit-mask:
-      linear-gradient(#000 0 0) content-box,
-      linear-gradient(#000 0 0);
-    -webkit-mask-composite: xor;
-    mask:
-      linear-gradient(#000 0 0) content-box,
-      linear-gradient(#000 0 0);
-    mask-composite: exclude;
-    pointer-events: none;
-  }
-  /* A hero card: bigger radius, and a one-off sheen of light across it (see .sheen). */
+  /* A hero card: bigger radius. */
   .card-hero {
     border-radius: 28px;
     overflow: hidden;
   }
-  /* Chip glass: small tools on top of the space or a card. */
+  /* A feature card: solid white with black text. It swaps the colour tokens, so everything inside
+     (text, buttons, tags, fields) follows without its own rules. One per screen. */
+  .on-white {
+    --color-background: #ffffff;
+    --color-surface: #ededed;
+    --color-raised: #ededed;
+    --color-white: #000000;
+    --color-foreground: #000000;
+    --color-muted: #4a4a4a;
+    --color-accent: #000000;
+    --color-on-accent: #ffffff;
+    --color-gold: #000000;
+    --color-gain: #000000;
+    --color-danger: #b01414;
+    --panel: #ffffff;
+    --panel-edge: #ffffff;
+    --chip: #ffffff;
+    --chip-edge: #000000;
+    --chip-hover: #ededed;
+    color: var(--color-foreground);
+  }
+  /* Chips: small tools on top of the page or a card. */
   .glass-chip,
   .btn,
   .tag,
   .segmented,
   .tool {
-    background: var(--glass-solid);
-    border: 1px solid rgb(246 236 217 / 0.16);
+    background: var(--chip);
+    border: 1px solid var(--chip-edge);
   }
 
   /* Display type: for the hero, "Up next" names and champions. */
@@ -173,12 +142,9 @@ body {
     /* Big type on a small phone: break a long single word rather than overflow. */
     overflow-wrap: anywhere;
   }
-  /* Glowing gradient text: the hero headline and champion names only. */
+  /* Highlighted words: the hero headline and champion names only. */
   .glow {
-    background: linear-gradient(90deg, #ffffff 0%, #f8e2c6 50%, #f2c9a0 100%);
-    -webkit-background-clip: text;
-    background-clip: text;
-    -webkit-text-fill-color: transparent;
+    color: var(--color-gold);
   }
   /* Big numbers (ratings, scores, Goal Points), with the unit in a smaller, lighter <i>. */
   /* Big numbers (ratings, scores, points): bold, every digit the same width. */
@@ -195,27 +161,23 @@ body {
     outline: none;
   }
   .field:focus-visible {
-    outline: 2px solid #f2c9a0;
+    outline: 2px solid var(--color-accent);
     outline-offset: 2px;
   }
   /* A dropdown that looks like the other fields, with its own arrow. */
   .select {
     @apply cursor-pointer appearance-none pr-11;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23f6ecd9' stroke-opacity='.7' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23ffffff' stroke-opacity='.8' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
     background-position: right 1rem center;
     background-repeat: no-repeat;
   }
   .select option {
-    background: #161426;
+    background: #121212;
     color: var(--color-foreground);
   }
-  /* One per screen: a solid silver-grey pill with dark text. */
+  /* One per screen: a solid white pill with black text. */
   .btn-primary {
     @apply inline-flex min-h-13 items-center justify-center gap-2 rounded-full bg-accent px-6 text-base font-bold text-on-accent transition hover:brightness-108 active:scale-[0.97] disabled:opacity-40;
-    box-shadow:
-      inset 0 1px 0 rgb(246 236 217 / 0.5),
-      inset 0 -2px 0 rgb(0 0 0 / 0.15),
-      0 10px 28px -8px rgb(242 201 160 / 0.55);
   }
   .btn {
     @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-5 font-semibold transition hover:border-accent/30 active:scale-[0.97] disabled:opacity-40;
@@ -226,12 +188,12 @@ body {
   .btn-danger {
     @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-danger/60 bg-white/8 px-5 font-semibold text-danger transition hover:border-danger active:scale-[0.97] disabled:opacity-40;
   }
-  /* Tiny uppercase tag in a glass pill: LIVE NOW, streaks, badges. */
+  /* Tiny uppercase tag in a pill: LIVE NOW, streaks, badges. */
   .tag {
     @apply inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider whitespace-nowrap;
   }
   .tag-live {
-    @apply border-accent/70 text-accent;
+    @apply border-gold/70 text-gold;
   }
   /* A small "signal" dot on a live tag (::before), with a ring that scales and fades out of it (::after). */
   .tag-live:not(.tag-plain) {
@@ -277,34 +239,30 @@ body {
   .segmented > [aria-pressed="true"],
   .segmented > [aria-current="page"] {
     @apply bg-accent text-on-accent;
-    box-shadow: 0 0 18px rgb(242 201 160 / 0.35);
   }
-  /* A round 52px glass tool (the group header's invite, TV mode and matches buttons). */
+  /* A round 52px tool (the group header's invite, TV mode and matches buttons). */
   .tool {
     @apply grid size-13 shrink-0 place-items-center rounded-full text-foreground/85 transition hover:-translate-y-px hover:border-accent/30 hover:text-foreground active:scale-[0.97];
   }
-  /* A group on the rail: a small glossy token, lit from the upper left. */
+  /* A group on the rail: a small round token. */
   .planet {
-    border: 1px solid rgb(246 236 217 / 0.16);
-    background: radial-gradient(circle at 32% 28%, rgb(246 236 217 / 0.22), rgb(246 236 217 / 0.06) 62%);
+    border: 1px solid var(--chip-edge);
+    background: var(--chip);
   }
-  /* A group that is live right now: a cyan dot with a pulse (the ring scales and fades). */
+  /* A group that is live right now: a yellow dot with a pulse (the ring scales and fades). */
   .live-dot {
-    background: var(--color-accent);
+    background: var(--color-gold);
   }
   .live-dot::after {
     content: "";
     position: absolute;
     inset: -3px;
-    border: 2px solid var(--color-accent);
+    border: 2px solid var(--color-gold);
     border-radius: 50%;
     opacity: 0;
     animation: signal 1.6s var(--e-out) infinite;
   }
-  /* First, second and third in a table: a coloured glow along the row's left edge. */
-  .podium {
-    background-image: linear-gradient(90deg, color-mix(in srgb, var(--podium) 14%, transparent), transparent 45%);
-  }
+  /* First, second and third in a table: a bar on the row's left edge. */
   .podium > :first-child {
     box-shadow: inset 3px 0 0 var(--podium);
   }
@@ -317,90 +275,32 @@ body {
   .podium-3 {
     --podium: var(--color-bronze);
   }
-  /* A sheet or dialog: card glass at a higher blur, over a dark scrim. */
+  /* A sheet or dialog, over a dark scrim. */
   .glass-sheet {
-    background: var(--glass-solid);
-    border: 1px solid var(--glass-edge);
+    background: var(--panel);
+    border: 1px solid var(--panel-edge);
   }
   .glass-sheet::backdrop {
-    background: rgb(4 3 10 / 0.65);
+    background: rgb(0 0 0 / 0.75);
   }
-}
-
-@layer components {
-  @supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
-    .glass-nav {
-      /* A dark base under the light, so the labels stay clear over a busy page even where the
-         blur is weak (it measured weaker over scrolling content in mobile emulation). */
-      background:
-        linear-gradient(
-          180deg,
-          rgb(246 236 217 / 0.1) 0%,
-          rgb(246 236 217 / 0.11) 13%,
-          rgb(246 236 217 / 0.075) 34%,
-          rgb(246 236 217 / 0.07) 100%
-        ),
-        rgb(12 11 22 / 0.6);
-      -webkit-backdrop-filter: blur(18px) saturate(140%) brightness(0.75);
-      backdrop-filter: blur(18px) saturate(140%) brightness(0.75);
-    }
-    .card,
-    .glass-card {
-      background: linear-gradient(
-        180deg,
-        rgb(246 236 217 / 0.09) 0%,
-        rgb(246 236 217 / 0.12) 24%,
-        rgb(246 236 217 / 0.1) 78%,
-        rgb(246 236 217 / 0.08) 100%
-      );
-      -webkit-backdrop-filter: var(--glass-filter);
-      backdrop-filter: var(--glass-filter);
-    }
-    .glass-chip,
-    .btn,
-    .tag,
-    .segmented,
-    .tool {
-      background: rgb(246 236 217 / 0.12);
-      -webkit-backdrop-filter: blur(16px) saturate(140%) brightness(0.75);
-      backdrop-filter: blur(16px) saturate(140%) brightness(0.75);
-    }
-    .btn:hover:not(:disabled),
-    .tool:hover {
-      background: rgb(246 236 217 / 0.2);
-    }
-    .glass-sheet {
-      /* Darker than a card: a sheet sits over busy content, and holds forms. */
-      background:
-        linear-gradient(180deg, rgb(246 236 217 / 0.1) 0%, rgb(246 236 217 / 0.12) 24%, rgb(246 236 217 / 0.09) 100%),
-        rgb(16 14 30 / 0.55);
-      -webkit-backdrop-filter: blur(32px) saturate(140%) brightness(0.7);
-      backdrop-filter: blur(32px) saturate(140%) brightness(0.7);
-    }
+  .btn:hover:not(:disabled),
+  .tool:hover {
+    background: var(--chip-hover);
   }
   /* Lg-wide panel for narrow pages (a form, a sign-in step), so they don't sit in a phone-wide strip. */
   @media (min-width: 64rem) {
     .screen-panel {
       position: relative;
-      border: 1px solid var(--glass-edge);
+      border: 1px solid var(--panel-edge);
       border-radius: 32px;
-      background: var(--glass-solid);
-      box-shadow: 0 24px 48px -24px rgb(0 0 0 / 0.6);
-    }
-    @supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
-      .screen-panel {
-        background: linear-gradient(180deg, rgb(246 236 217 / 0.09) 0%, rgb(246 236 217 / 0.12) 24%, rgb(246 236 217 / 0.1) 78%, rgb(246 236 217 / 0.08) 100%);
-        -webkit-backdrop-filter: var(--glass-filter);
-        backdrop-filter: var(--glass-filter);
-      }
+      background: var(--panel);
     }
   }
 }
 
-
 /* ---------- entry choreography ----------
    Opt in: .enter plus one motion class, with --d (delay) and --t (duration). Runs on a screen's
-   first paint only (see useIntro in ui.tsx). Fills "backwards", for the backdrop-root reason above. */
+   first paint only (see useIntro in ui.tsx). Fills "backwards", so an element ends on its own style. */
 .enter {
   animation-duration: var(--t, 0.7s);
   animation-delay: var(--d, 0s);
@@ -467,8 +367,7 @@ body {
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: #f2c9a0;
-  box-shadow: 0 0 12px 3px rgb(242 201 160 / 0.5);
+  background: var(--color-accent);
   offset-path: path("M 40 130 A 90 90 0 1 1 220 130 A 90 90 0 1 1 40 130");
   offset-distance: 62%;
   animation: orbit 48s linear infinite;
@@ -488,22 +387,9 @@ body {
   stroke-dashoffset: 0;
 }
 .star-dot {
-  fill: #f6ecd9;
-  filter: drop-shadow(0 0 3px rgb(242 201 160 / 0.9));
+  fill: var(--color-accent);
   transform-box: fill-box;
   transform-origin: center;
-}
-
-/* The closing flourish on a hero card: one pass of light across it. */
-.sheen::after {
-  content: "";
-  position: absolute;
-  inset: 0 auto 0 0;
-  width: 38%;
-  background: linear-gradient(100deg, transparent, rgb(240 235 255 / 0.14) 50%, transparent);
-  transform: translate3d(-150%, 0, 0) skewX(-18deg);
-  animation: sheen 1.15s var(--e-soft) var(--sheen-delay, 0s) 1 both;
-  pointer-events: none;
 }
 
 @keyframes slide-in {
@@ -519,27 +405,6 @@ body {
 @keyframes fade-in {
   from {
     opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
-}
-/* A slow sway of the drifting light. */
-@keyframes drift {
-  0% {
-    transform: translate3d(-3%, -2%, 0) rotate(-4deg);
-  }
-  50% {
-    transform: translate3d(3%, 2%, 0) rotate(4deg);
-  }
-  100% {
-    transform: translate3d(-3%, -2%, 0) rotate(-4deg);
-  }
-}
-/* The glows breathing a little. */
-@keyframes glow-breathe {
-  from {
-    opacity: 0.82;
   }
   to {
     opacity: 1;
@@ -610,7 +475,6 @@ body {
   60% {
     opacity: 1;
     transform: scale(1.4);
-    filter: drop-shadow(0 0 7px rgb(242 201 160 / 1));
   }
   100% {
     transform: scale(1);
@@ -624,17 +488,8 @@ body {
     offset-distance: 100%;
   }
 }
-@keyframes sheen {
-  from {
-    transform: translate3d(-150%, 0, 0) skewX(-18deg);
-  }
-  to {
-    transform: translate3d(260%, 0, 0) skewX(-18deg);
-  }
-}
-/* Entry animations fill "backwards", not "both": an element that keeps a finished opacity or
-   transform animation stays a backdrop root in Chrome, and the glass inside it then can't see
-   (or blur) the space behind. The last keyframe is the element's own style, so nothing jumps. */
+/* Entry animations fill "backwards", not "both": the last keyframe is the element's own style, so
+   nothing jumps. */
 .animate-slide-in {
   animation: slide-in 320ms var(--e-out) backwards;
 }
@@ -648,8 +503,5 @@ body {
   *::after {
     animation: none !important;
     transition: none !important;
-  }
-  .sheen::after {
-    display: none;
   }
 }
