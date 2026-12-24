@@ -65,7 +65,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   /** The user whose profile is loaded, so a new sign-in waits for its own profile. */
   const loadedFor = useRef<string | null>(null);
 
-  const loadProfile = useCallback(async (s: Session | null) => {
+  /** Loads the profile; false when a newer load started meanwhile (that one decides). */
+  const loadProfile = useCallback(async (s: Session | null): Promise<boolean> => {
     const load = ++loads.current;
     let found: Profile | null = null;
     let failed = false;
@@ -84,10 +85,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         }
       }
     }
-    if (load !== loads.current) return;
+    if (load !== loads.current) return false;
     setProfile(found);
     setProfileError(failed);
     loadedFor.current = s?.user.id ?? null;
+    return true;
   }, []);
 
   useEffect(() => {
@@ -95,8 +97,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const auth = supabase().auth;
     auth.getSession().then(async ({ data }) => {
       setSession(data.session);
-      await loadProfile(data.session);
-      setReady(true);
+      // Ready only once the newest load is done: Supabase can announce the same sign-in while
+      // this load is running, and an older load finishing first must not report "no username".
+      if (await loadProfile(data.session)) setReady(true);
     });
     const { data } = auth.onAuthStateChange((event, s) => {
       setSession(s);
@@ -105,7 +108,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         // pages see "no username yet" for a moment and send them to pick one again.
         if ((s?.user.id ?? null) !== loadedFor.current) setReady(false);
         // Not awaited inside the callback, as Supabase advises.
-        setTimeout(() => loadProfile(s).then(() => setReady(true)), 0);
+        setTimeout(() => loadProfile(s).then((newest) => newest && setReady(true)), 0);
       }
     });
     return () => data.subscription.unsubscribe();
@@ -118,7 +121,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       userId: session?.user.id ?? null,
       profile,
       profileError,
-      refreshProfile: () => loadProfile(session),
+      refreshProfile: async () => {
+        await loadProfile(session);
+      },
       async signInWithGoogle(next = "/") {
         rememberNext(next);
         const { error } = await supabase().auth.signInWithOAuth({
