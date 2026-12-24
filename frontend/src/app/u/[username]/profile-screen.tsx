@@ -3,6 +3,7 @@
 import { useParams } from "next/navigation";
 import { useMemo, useState } from "react";
 import { ChallengeForm } from "@/components/challenge-form";
+import { FriendButton } from "@/components/friend-button";
 import { SignedIn } from "@/components/signed-in";
 import { Confirm, Empty, ErrorNote, Screen, Sheet, Spinner, TopBar, useAction } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
@@ -64,6 +65,7 @@ function Profile() {
               ) : (
                 <ChallengeButton username={row.username} adult={g.me.adult} onDone={g.reload} />
               )}
+              {!blocked && <FriendButton username={row.username} />}
               <SafetyButtons username={row.username} blocked={blocked} onDone={g.reload} />
             </>
           )}
