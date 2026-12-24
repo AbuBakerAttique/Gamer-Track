@@ -60,7 +60,7 @@ export function PullToRefresh() {
   const ready = pull >= TRIGGER;
   return (
     <div className="pointer-events-none fixed inset-x-0 top-0 z-50 flex justify-center" style={{ transform: `translateY(${pull - 44}px)` }} aria-hidden>
-      <span className={`grid size-10 place-items-center rounded-full bg-surface shadow-lg ${ready ? "text-accent" : "text-muted"}`}>
+      <span className={`grid size-10 place-items-center glass-chip rounded-full ${ready ? "text-accent" : "text-muted"}`}>
         <svg
           width="20"
           height="20"

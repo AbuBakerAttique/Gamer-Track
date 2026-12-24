@@ -65,7 +65,7 @@ export function PublicTables({ tables, names, seasonLabel }: { tables: Record<Pe
               <tbody>
                 {ranked.map((r, i) => (
                   <tr key={r.playerId} className="border-t border-foreground/5">
-                    <td className={`py-3 pl-3 pr-1 font-black sm:pl-4 tabular-nums ${i === 0 ? "text-gold" : "text-muted"}`}>{i + 1}</td>
+                    <td className={`py-3 pl-3 pr-1 num font-semibold sm:pl-4 ${i === 0 ? "text-gold" : "text-muted"}`}>{i + 1}</td>
                     <td className="px-1 font-semibold">{names[r.playerId] ?? "Someone"}</td>
                     <td className="hidden px-1 text-right tabular-nums sm:table-cell">{r.played}</td>
                     <td className="px-1 text-right tabular-nums whitespace-nowrap">

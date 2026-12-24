@@ -567,7 +567,7 @@ export function ResultList({ ids, onEdit }: { ids: string[]; onEdit?: (match: Ma
         const row = (
           <>
             <span className="flex-1 truncate">{m.sideA.map(name).join(" & ")}</span>
-            <span className="font-black tabular-nums">
+            <span className="num font-semibold">
               {m.goalsA}-{m.goalsB}
             </span>
             <span className="flex-1 truncate text-right">{m.sideB.map(name).join(" & ")}</span>

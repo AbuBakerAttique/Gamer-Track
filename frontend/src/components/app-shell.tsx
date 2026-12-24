@@ -190,7 +190,7 @@ function Rail() {
         <span className="my-1 h-0.5 w-8 shrink-0 rounded-full bg-white/15" aria-hidden />
         {groups.map((g) => (
           <RailItem key={g.id} href={`/groups/${g.id}`} label={g.live ? `${g.name} · live now` : g.name} active={g.id === groupId} dot={g.live} enter={rise()} intro={intro}>
-            <span className="text-sm font-black tracking-tight">{initials(g.name)}</span>
+            <span className="text-sm font-bold tracking-tight">{initials(g.name)}</span>
           </RailItem>
         ))}
         <RailItem href="/new" label="Create a group" active={pathname === "/new"} quiet enter={rise()} intro={intro}>
@@ -210,7 +210,7 @@ function Rail() {
         <div className="mt-auto flex flex-col items-center gap-2 pt-2">
           {profile && (
             <RailItem href="/account" label={`@${profile.username} · my account`} active={pathname === "/account"} enter={rise()} intro={intro}>
-              <span className="text-base font-black uppercase">{profile.username[0]}</span>
+              <span className="text-base font-bold uppercase">{profile.username[0]}</span>
             </RailItem>
           )}
           <button

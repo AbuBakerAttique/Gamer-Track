@@ -203,7 +203,7 @@ function ChallengeCard({ c, onDone }: { c: Challenge; onDone: () => Promise<void
         <Link href={`/u/${c.other}`} className="font-bold">
           {c.mine ? "You challenged" : "From"} @{c.other}
         </Link>
-        <span className={c.status === "accepted" ? "tag tag-live" : "tag"}>{c.status === "accepted" ? "On" : "Waiting"}</span>
+        <span className={c.status === "accepted" ? "tag tag-live tag-plain" : "tag"}>{c.status === "accepted" ? "On" : "Waiting"}</span>
       </div>
       {c.status === "pending" &&
         (c.mine ? (
@@ -281,7 +281,7 @@ function Goals({ value, onChange, label }: { value: number; onChange: (n: number
       <button type="button" className="btn size-11 p-0 text-xl" onClick={() => onChange(Math.max(0, value - 1))} aria-label={`${label}: one less`}>
         −
       </button>
-      <span className="w-10 text-center text-2xl font-black tabular-nums">{value}</span>
+      <span className="w-10 text-center text-2xl num">{value}</span>
       <button type="button" className="btn size-11 p-0 text-xl" onClick={() => onChange(Math.min(99, value + 1))} aria-label={`${label}: one more`}>
         +
       </button>
@@ -337,7 +337,7 @@ function GlobalTable({ rows, me }: { rows: GlobalRow[]; me: string }) {
                 href={`/u/${r.username}`}
                 className={`flex min-h-11 items-center gap-2 rounded-2xl px-3 py-1.5 text-sm transition-shadow duration-500 sm:gap-3 sm:px-4 ${r.username === me ? "bg-foreground/10" : "bg-surface"} ${r.username === me && flash ? "ring-2 ring-accent" : ""}`}
               >
-                <span className={`w-6 font-black tabular-nums ${i === 0 && !r.provisional ? "text-gold" : "text-muted"}`}>{r.provisional ? "–" : i + 1}</span>
+                <span className={`w-6 num font-semibold ${i === 0 && !r.provisional ? "text-gold" : "text-muted"}`}>{r.provisional ? "–" : i + 1}</span>
                 {/* Phones: W-D-L sits under the name, so the name keeps its room. */}
                 <span className="flex min-w-0 flex-1 flex-col">
                   <span className="truncate font-semibold">@{r.username}</span>

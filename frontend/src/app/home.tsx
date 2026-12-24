@@ -91,7 +91,7 @@ function MyGroups({ userId, publicGroups }: { userId: string; publicGroups?: Rea
         </Link>
         {profile && (
           <Link href="/account" className="flex min-h-11 shrink-0 items-center gap-2 rounded-full bg-surface p-1 shadow-sm min-[400px]:pr-4 lg:hidden" title="My account" aria-label={`My account: @${profile.username}`}>
-            <span className="grid size-9 place-items-center rounded-full bg-accent font-black text-on-accent uppercase">{profile.username[0]}</span>
+            <span className="grid size-9 place-items-center rounded-full bg-accent font-bold text-on-accent uppercase">{profile.username[0]}</span>
             <span className="hidden max-w-32 truncate text-sm font-bold min-[400px]:inline">@{profile.username}</span>
           </Link>
         )}

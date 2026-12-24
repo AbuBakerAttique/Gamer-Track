@@ -40,7 +40,7 @@ export async function PublicGroupList() {
                     <ol className="flex flex-col gap-1 text-sm">
                       {g.top.map((r, i) => (
                         <li key={r.id} className="flex gap-3">
-                          <span className={`w-4 font-black ${i === 0 ? "text-gold" : "text-muted"}`}>{i + 1}</span>
+                          <span className={`w-4 font-bold ${i === 0 ? "text-gold" : "text-muted"}`}>{i + 1}</span>
                           <span className="flex-1 truncate">{r.name}</span>
                           <span className="tabular-nums text-muted">{r.rating}</span>
                         </li>

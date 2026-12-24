@@ -91,7 +91,7 @@ function MatchRow({ match: m, onEdit }: { match: MatchView; onEdit?: () => void 
     <>
       <div className="flex items-center gap-2">
         <span className={`flex-1 truncate font-semibold ${m.goalsA > m.goalsB ? "" : "text-muted"}`}>{side(m.sideA)}</span>
-        <span className="text-xl font-black tabular-nums">
+        <span className="text-xl num">
           {m.goalsA}-{m.goalsB}
         </span>
         <span className={`flex-1 truncate text-right font-semibold ${m.goalsB > m.goalsA ? "" : "text-muted"}`}>{side(m.sideB)}</span>

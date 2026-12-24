@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { CountUp, Segmented, signed } from "@/components/ui";
+import { CountUp, Icon, Segmented, signed } from "@/components/ui";
 import { gameEmoji } from "@/lib/game/game-list";
 import { monthName } from "@/lib/format";
 import { byGoalPoints } from "@/lib/game/rankings";
@@ -86,9 +86,7 @@ function FootballTable() {
 
       {ranked.length === 0 && table.unranked.every((r) => r.played === 0) ? (
         <div className="card flex flex-col items-center gap-3 px-6 py-10 text-center">
-          <span className="text-4xl" aria-hidden>
-            ⚽
-          </span>
+          <Icon name="trophy" size={36} className="text-accent" />
           <p className="text-lg font-bold">No {size === 1 ? "1v1" : "2v2"} matches yet</p>
           <p className="max-w-sm text-sm text-muted">
             Start a session on the Tonight tab, tick who is here, and save your first result. The table fills in by itself.
@@ -126,7 +124,7 @@ function FootballTable() {
               ))}
             </tbody>
           </table>
-          {table.unranked.length > 0 && <p className="border-t border-foreground/10 px-4 py-3 text-xs text-muted">– means fewer than 3 matches: no place in the table yet.</p>}
+          {table.unranked.length > 0 && <p className="border-t border-white/10 px-4 py-3 text-xs text-muted">– means fewer than 3 matches: no place in the table yet.</p>}
         </div>
       )}
 
@@ -149,9 +147,14 @@ function FootballTable() {
       {season !== "current" && season !== "all" && (
         <p className="text-sm">
           <span className="text-muted">Champion: </span>
-          {view.seasons.find((s) => s.season === season)?.champions[sizeKey(size)]
-            ? name(view.seasons.find((s) => s.season === season)!.champions[sizeKey(size)]!)
-            : "nobody ranked"}
+          {view.seasons.find((s) => s.season === season)?.champions[sizeKey(size)] ? (
+            <span className="inline-flex items-center gap-1 font-semibold text-gold">
+              <Icon name="star" size={12} />
+              {name(view.seasons.find((s) => s.season === season)!.champions[sizeKey(size)]!)}
+            </span>
+          ) : (
+            "nobody ranked"
+          )}
         </p>
       )}
       <PublicPageCard />
@@ -162,9 +165,13 @@ function FootballTable() {
 function TableRow({ row, rank, metric, size, tonight, current }: { row: Row; rank: number | null; metric: Metric; size: Size; tonight: boolean; current: boolean }) {
   const { view, name } = useGroupContext();
   const me = row.playerId === view.me;
+  // First, second and third: a gold, silver or bronze glow along the row's left edge.
+  const podium = rank === 1 ? "podium podium-1" : rank === 2 ? "podium podium-2" : rank === 3 ? "podium podium-3" : "";
+  const place = rank === 1 ? "text-gold" : rank === 2 ? "text-silver" : rank === 3 ? "text-bronze" : "text-muted";
+  const value = Math.round(metric === "rating" ? row.rating : row.goalPoints);
   return (
-    <tr data-flip={row.playerId} className={`border-t border-foreground/5 ${me ? "bg-foreground/5" : ""} ${rank === null ? "text-muted" : ""}`}>
-      <td className={`py-3 pl-3 pr-1 font-black sm:pl-4 tabular-nums ${rank === 1 ? "text-gold" : "text-muted"}`}>{rank ?? "–"}</td>
+    <tr data-flip={row.playerId} className={`border-t border-white/8 ${podium} ${me ? "bg-white/6" : ""} ${rank === null ? "text-muted" : ""}`}>
+      <td className={`py-3 pl-3 pr-1 num font-semibold sm:pl-4 ${place}`}>{rank ?? "–"}</td>
       <td className="px-1">
         <Link href={`/groups/${view.id}/players/${row.playerId}`} className="flex flex-wrap items-center gap-1">
           <span className="font-semibold">{name(row.playerId)}</span>
@@ -178,7 +185,15 @@ function TableRow({ row, rank, metric, size, tonight, current }: { row: Row; ran
       </td>
       <td className="px-1 text-right tabular-nums">{signed(Math.round(row.adjustedDiff * 10) / 10)}</td>
       <td className="px-1 pr-3 text-right font-bold sm:pr-4">
-        <CountUp value={Math.round(metric === "rating" ? row.rating : row.goalPoints)} />
+        {rank === 1 ? (
+          // The leader: big number, in star gold, with the star.
+          <span className="inline-flex items-center gap-1 text-gold">
+            <Icon name="star" size={12} />
+            <CountUp value={value} className="num text-lg" />
+          </span>
+        ) : (
+          <CountUp value={value} />
+        )}
       </td>
       {tonight && <td className={`pr-3 text-right sm:pr-4 tabular-nums ${row.tonight > 0 ? "text-gain" : row.tonight < 0 ? "text-danger" : "text-muted"}`}>{signed(Math.round(row.tonight))}</td>}
     </tr>

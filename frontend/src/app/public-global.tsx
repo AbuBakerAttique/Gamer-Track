@@ -29,7 +29,7 @@ export async function PublicGlobalTable() {
         <ol className="flex max-h-[15.5rem] flex-col gap-1 overflow-y-auto overscroll-contain">
           {rows.map((r, i) => (
             <li key={r.id} className="flex min-h-11 items-center gap-2 rounded-2xl px-2 py-1.5 text-sm sm:gap-3 sm:px-3">
-              <span className={`w-6 font-black tabular-nums ${i === 0 && !r.provisional ? "text-gold" : "text-muted"}`}>{r.provisional ? "–" : i + 1}</span>
+              <span className={`w-6 num font-semibold ${i === 0 && !r.provisional ? "text-gold" : "text-muted"}`}>{r.provisional ? "–" : i + 1}</span>
               {r.country ? (
                 <span className="w-5 shrink-0 text-xl leading-none" role="img" aria-label={countryName(r.country)} title={countryName(r.country)}>
                   {countryFlag(r.country)}

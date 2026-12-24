@@ -148,7 +148,7 @@ function SafetyButtons({ username, blocked, onDone }: { username: string; blocke
 function Stat({ value, label }: { value: React.ReactNode; label: string }) {
   return (
     <div className="flex flex-col">
-      <span className="text-2xl font-black tabular-nums">{value}</span>
+      <span className="text-2xl num">{value}</span>
       <span className="text-[11px] text-muted">{label}</span>
     </div>
   );

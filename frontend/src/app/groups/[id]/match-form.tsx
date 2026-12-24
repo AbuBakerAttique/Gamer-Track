@@ -28,7 +28,7 @@ function Stepper({ value, onChange, label }: { value: number; onChange: (n: numb
         −
       </button>
       <input
-        className="w-14 bg-transparent text-center text-4xl font-black tabular-nums outline-none"
+        className="w-14 bg-transparent text-center text-4xl num outline-none"
         inputMode="numeric"
         value={value}
         onChange={(e) => onChange(Math.min(99, Number(e.target.value.replace(/\D/g, "")) || 0))}

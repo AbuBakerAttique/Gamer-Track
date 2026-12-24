@@ -326,6 +326,22 @@ body {
     opacity: 0;
     animation: signal 1.6s var(--e-out) infinite;
   }
+  /* First, second and third in a table: a coloured glow along the row's left edge. */
+  .podium {
+    background-image: linear-gradient(90deg, color-mix(in srgb, var(--podium) 14%, transparent), transparent 45%);
+  }
+  .podium > :first-child {
+    box-shadow: inset 3px 0 0 var(--podium);
+  }
+  .podium-1 {
+    --podium: var(--color-gold);
+  }
+  .podium-2 {
+    --podium: var(--color-silver);
+  }
+  .podium-3 {
+    --podium: var(--color-bronze);
+  }
   /* A sheet or dialog: card glass at a higher blur, over a dark scrim. */
   .glass-sheet {
     background: var(--glass-solid);

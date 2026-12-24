@@ -48,7 +48,7 @@ function Profile() {
     <Screen wide>
       <TopBar back={back} title={view.name} />
       <header className="flex items-center gap-4">
-        <span className="grid size-16 shrink-0 place-items-center rounded-full bg-raised text-2xl font-black uppercase">{player.name[0]}</span>
+        <span className="grid size-16 shrink-0 place-items-center rounded-full bg-raised text-2xl font-bold uppercase">{player.name[0]}</span>
         <div className="min-w-0">
           <h1 className="display truncate text-4xl">{player.name}</h1>
           <p className="text-sm text-muted">
@@ -180,7 +180,7 @@ function SeasonCards({ playerId }: { playerId: string }) {
 function Stat({ value, label }: { value: React.ReactNode; label: string }) {
   return (
     <div className="flex flex-col">
-      <span className="text-2xl font-black tabular-nums">{value}</span>
+      <span className="text-2xl num">{value}</span>
       <span className="text-[11px] text-muted">{label}</span>
     </div>
   );
