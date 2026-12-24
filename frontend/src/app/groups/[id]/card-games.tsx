@@ -106,7 +106,7 @@ function CardResultForm({ draft, onDone }: { draft: CardDraft; onDone: () => voi
       <ol className="flex flex-col gap-2" aria-label="Finishing order">
         {order.map((id, i) => (
           <li key={id} className={`flex items-center gap-3 rounded-[16px] bg-raised px-3 py-2 ${teams && i === 2 ? "mt-2" : ""}`}>
-            <span className={`w-16 shrink-0 text-sm font-black ${i === 0 || (teams && i < 2) ? "text-gold" : "text-muted"}`}>{place(i)}</span>
+            <span className={`w-16 shrink-0 text-sm font-bold ${i === 0 || (teams && i < 2) ? "text-gold" : "text-muted"}`}>{place(i)}</span>
             <span className="flex-1 truncate font-semibold">{name(id)}</span>
             <button type="button" className="btn-quiet min-h-9 px-2" onClick={() => toggle(id)} aria-label={`Take ${name(id)} out`}>
               <Icon name="close" size={16} />
@@ -311,7 +311,7 @@ export function CardTableView({ game }: { game: Game }) {
 function CardTableRow({ row, rank, teams, name, me, groupId }: { row: CardRow; rank: number | null; teams: boolean; name: string; me: boolean; groupId: string }) {
   return (
     <tr className={`border-t border-foreground/5 ${me ? "bg-foreground/5" : ""} ${rank === null ? "text-muted" : ""}`}>
-      <td className={`py-3 pl-3 pr-1 font-black sm:pl-4 tabular-nums ${rank === 1 ? "text-gold" : "text-muted"}`}>{rank ?? "–"}</td>
+      <td className={`py-3 pl-3 pr-1 num font-semibold sm:pl-4 ${rank === 1 ? "text-gold" : "text-muted"}`}>{rank ?? "–"}</td>
       <td className="px-1">
         <Link href={`/groups/${groupId}/players/${row.playerId}`} className="font-semibold">
           {name}
@@ -353,7 +353,7 @@ export function CardRecords({ playerId }: { playerId: string }) {
               </span>
             </span>
             <span className="flex flex-col items-end">
-              <span className="text-xl font-black tabular-nums">{Math.round(row.rating)}</span>
+              <span className="text-xl num">{Math.round(row.rating)}</span>
               <span className="text-xs text-muted">{rank ? `${ordinal(rank)} all time` : "not ranked yet"}</span>
             </span>
           </li>
@@ -384,7 +384,7 @@ export function GamesSettings() {
   return (
     <section className="card flex flex-col gap-3 p-5">
       <h2 className="text-lg font-bold">Games</h2>
-      <p className="-mt-2 text-sm text-muted">⚽ FIFA / EA FC is always here. Add the other games you play, like Ludo or UNO; each gets its own table.</p>
+      <p className="-mt-2 text-sm text-muted">FIFA / EA FC is always here. Add the other games you play, like Ludo or UNO; each gets its own table.</p>
       {active.length > 0 && (
         <ul className="flex flex-col divide-y divide-foreground/5">
           {active.map((g) => (
@@ -447,7 +447,7 @@ export function GamesSettings() {
                 })}
               </optgroup>
             ))}
-            <option value={OTHER}>✏️ Other: type a name</option>
+            <option value={OTHER}>Other: type a name</option>
           </select>
         </label>
         {pick === OTHER && (

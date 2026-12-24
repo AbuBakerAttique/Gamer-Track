@@ -36,7 +36,7 @@ export function Landing() {
             <span className="size-2 rounded-full bg-accent" aria-hidden />
             For FIFA and EA FC nights with friends
           </span>
-          <h1 className="text-[clamp(3rem,11vw,5.25rem)] leading-[0.92] font-black tracking-[-0.045em]">
+          <h1 className="text-[clamp(3rem,11vw,5.25rem)] leading-[0.95] font-semibold tracking-[-0.03em]">
             Settle it
             <br />
             on the <span className="glow">pitch.</span>
@@ -51,7 +51,7 @@ export function Landing() {
               ["Any phone", "no app store"],
             ].map(([big, small]) => (
               <div key={big} className="flex flex-col gap-0.5">
-                <dt className="font-black tracking-tight">{big}</dt>
+                <dt className="font-bold tracking-tight">{big}</dt>
                 <dd className="text-sm text-muted">{small}</dd>
               </div>
             ))}
@@ -60,7 +60,7 @@ export function Landing() {
 
         <div id="start" className="card flex w-full flex-col gap-4 !p-5 sm:!p-8 lg:justify-self-end lg:max-w-md">
           <div className="flex flex-col gap-1">
-            <h2 className="text-2xl font-black tracking-tight">Start your group</h2>
+            <h2 className="text-2xl font-bold tracking-tight">Start your group</h2>
             <p className="text-sm text-muted">Make an account with your email. Friends join later with your invite link.</p>
           </div>
           <SignInButtons />

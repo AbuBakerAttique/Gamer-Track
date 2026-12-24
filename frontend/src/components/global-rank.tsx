@@ -48,7 +48,7 @@ export function GlobalRank() {
           </>
         ) : place ? (
           <>
-            <span className="text-lg font-black tracking-tight">
+            <span className="text-lg font-bold tracking-tight">
               #{place} <span className="text-sm font-semibold text-muted">of {rank.ranked} in the world</span>
             </span>
             <span className="text-sm text-muted tabular-nums">

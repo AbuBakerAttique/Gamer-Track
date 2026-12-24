@@ -33,7 +33,7 @@ export function PlayersTab() {
           return (
             <li key={p.id}>
               <Link href={`/groups/${view.id}/players/${p.id}`} className="card flex min-h-14 items-center gap-3 p-3 transition active:scale-[0.99]">
-                <span className="grid size-10 shrink-0 place-items-center rounded-full bg-raised font-black uppercase">{p.name[0]}</span>
+                <span className="grid size-10 shrink-0 place-items-center rounded-full bg-raised font-bold uppercase">{p.name[0]}</span>
                 <span className="flex min-w-0 flex-1 flex-col">
                   <span className="flex flex-wrap items-center gap-1">
                     <span className="font-semibold">{p.name}</span>
@@ -79,9 +79,8 @@ function PlayerBadges({ list }: { list: { name: string }[] }) {
   const names = [...new Set(list.map((b) => b.name))];
   return (
     <span className="mt-1 flex flex-wrap items-center gap-1">
-      <span aria-hidden>🏅</span>
       {names.slice(0, 3).map((n) => (
-        <span key={n} className="tag tag-live">
+        <span key={n} className="tag tag-live tag-plain">
           {n}
         </span>
       ))}

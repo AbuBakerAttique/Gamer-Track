@@ -79,7 +79,7 @@ function GroupSettings() {
           <button type="button" className="btn size-11 p-0" onClick={() => (setWinLimit(Math.max(1, winLimit - 1)), setSaved(false))} aria-label="Lower win limit">
             −
           </button>
-          <span className="w-8 text-center text-xl font-black tabular-nums">{winLimit}</span>
+          <span className="w-8 text-center text-xl num">{winLimit}</span>
           <button type="button" className="btn size-11 p-0" onClick={() => (setWinLimit(Math.min(20, winLimit + 1)), setSaved(false))} aria-label="Raise win limit">
             +
           </button>
