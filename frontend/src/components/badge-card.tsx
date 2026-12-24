@@ -1,4 +1,4 @@
-/** One badge: icon, name and how to earn it. Not earned yet: blurred and greyed. */
+/** One badge: icon, name and how to earn it. Not earned yet: the icon is blurred and greyed; the name and how to earn it stay readable. */
 export function BadgeCard({
   icon,
   name,
@@ -22,7 +22,7 @@ export function BadgeCard({
       </span>
       <span className="flex min-w-0 flex-1 flex-col gap-1">
         <span className="flex items-center gap-2">
-          <span className={`font-bold ${earned ? "" : "text-muted blur-[1.5px]"}`}>{name}</span>
+          <span className={`font-bold ${earned ? "" : "text-foreground/80"}`}>{name}</span>
           {!earned && <span className="tag text-muted">Locked</span>}
           <span className="sr-only">{earned ? "earned" : "not earned yet"}</span>
         </span>
