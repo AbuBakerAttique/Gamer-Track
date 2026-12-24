@@ -14,6 +14,8 @@ Game night tracker for groups of friends: whose turn it is, the scores and the t
 
 Signed-in pages for global play: `/global` (profile, challenges, global table) and `/u/<username>` (profile, challenge, block, report). Reports are stored in the `reports` table, readable only by the database owner in the Supabase dashboard.
 
+`/account` (opened from your avatar): change your username, sign out, or delete your account. A deleted account's players stay in their groups as guests (`delete_account`).
+
 Photo entry reads the photo on the phone with Tesseract.js; the photo is not uploaded. Its engine and English data are downloaded from jsDelivr on first use.
 
 Public pages, open without signing in: `/s/<code>` is one shared card, `/p/<group id>` is a group's public page (only while every member with an account has agreed).

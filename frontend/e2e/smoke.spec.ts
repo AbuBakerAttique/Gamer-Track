@@ -51,10 +51,10 @@ test.afterAll(async () => {
 });
 
 /** A page as the seeded user: the session goes where the app keeps it before any script runs. */
-async function signedInPage(browser: Browser, options: Parameters<Browser["newContext"]>[0]) {
+async function signedInPage(browser: Browser, options: Parameters<Browser["newContext"]>[0], session: Session = seed.session) {
   const context = await browser.newContext(options);
   const key = `sb-${new URL(url).hostname.split(".")[0]}-auth-token`;
-  await context.addInitScript(([k, v]) => localStorage.setItem(k, v), [key, JSON.stringify(seed.session)] as const);
+  await context.addInitScript(([k, v]) => localStorage.setItem(k, v), [key, JSON.stringify(session)] as const);
   return context.newPage();
 }
 
@@ -89,6 +89,54 @@ test.describe("signed in", () => {
   test.afterAll(async () => page?.context().close());
 
   test("home", async () => visit(page, "/?all=1", "My groups"));
+  test("account: change username", async () => {
+    await visit(page, "/account", "Account");
+    const field = page.getByLabel("Username");
+    await expect(field).toHaveValue(seed.username);
+    const renamed = `${seed.username}x`;
+    try {
+      await field.fill(renamed);
+      await page.getByRole("button", { name: "Save username" }).click();
+      await expect(page.getByRole("status").filter({ hasText: `You are now @${renamed}` })).toBeVisible();
+    } finally {
+      // Later tests open /u/<username>.
+      await admin.from("profiles").update({ username: seed.username }).eq("id", seed.userId);
+    }
+  });
+  test("delete account: typed confirmation, then the player stays as a guest", async ({ browser }, info) => {
+    const username = `gone${Date.now().toString(36)}${Math.floor(Math.random() * 1000)}`;
+    const email = `${username}@example.test`;
+    const made = await admin.auth.admin.createUser({ email, password: `pw-${username}`, email_confirm: true });
+    if (made.error) throw made.error;
+    const db = createClient(url, publishable, { auth: { persistSession: false, autoRefreshToken: false } });
+    const signedIn = await db.auth.signInWithPassword({ email, password: `pw-${username}` });
+    if (signedIn.error) throw signedIn.error;
+    let group = "";
+    try {
+      expect((await db.rpc("set_username", { username })).error).toBeNull();
+      const created = await db.rpc("create_group", { name: "Gone FC", guests: ["Hamza"] });
+      expect(created.error).toBeNull();
+      group = created.data as string;
+
+      const page = await signedInPage(browser, info.project.use, signedIn.data.session);
+      await visit(page, "/account", "Account");
+      await page.getByRole("button", { name: "Delete my account" }).click();
+      const sheet = page.getByRole("dialog", { name: "Delete your account?" });
+      const confirm = sheet.getByRole("button", { name: "Delete my account" });
+      await expect(confirm).toBeDisabled();
+      await sheet.getByLabel(`Type ${username} to confirm`).fill(username);
+      await confirm.click();
+      await page.waitForURL((u) => u.pathname === "/");
+      await page.context().close();
+
+      expect((await admin.auth.admin.getUserById(made.data.user.id)).data.user).toBeNull();
+      const players = await admin.from("players").select("name, user_id").eq("group_id", group);
+      expect(players.data).toContainEqual({ name: username, user_id: null });
+    } finally {
+      if (group) await admin.from("groups").delete().eq("id", group);
+      await admin.auth.admin.deleteUser(made.data.user.id).catch(() => {});
+    }
+  });
   test("new group", async () => visit(page, "/new", "New group"));
   test("global", async () => visit(page, "/global", "Global"));
   test("friends", async () => visit(page, "/friends", "Friends"));
