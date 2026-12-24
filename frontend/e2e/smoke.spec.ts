@@ -153,6 +153,20 @@ test.describe("signed in", () => {
     await bar.getByRole("link", { name: "Account" }).click();
     await expect(page).toHaveURL(/\/account$/);
     await expect(bar.locator('[aria-current="page"]')).toHaveText("Account");
+    // Floating at a fixed distance from the bottom (12px in the browser): the same on a short
+    // page, a long page, and after scrolling to the end.
+    // Measured on what you see: the outermost part of the bar that draws a background.
+    const gap = () =>
+      bar.evaluate((nav) => {
+        const drawn = [nav, ...nav.querySelectorAll("*")].find((el) => getComputedStyle(el).backgroundColor !== "rgba(0, 0, 0, 0)")!;
+        return Math.round(innerHeight - drawn.getBoundingClientRect().bottom);
+      });
+    expect(await gap()).toBe(12);
+    await bar.getByRole("link", { name: "Groups" }).click();
+    await expect(page.getByText("Smoke FC").filter({ visible: true }).first()).toBeVisible();
+    expect(await gap()).toBe(12);
+    await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
+    expect(await gap()).toBe(12);
   });
   test("rules", async () => visit(page, "/rules", "How points work"));
   for (const tab of ["tonight", "table", "matches", "players", "badges", "settings"]) {
