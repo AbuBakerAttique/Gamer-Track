@@ -58,7 +58,7 @@ Share cards (made on the server as pictures): [result](docs/walkthrough/img/resu
 
 ### Streaks, badges and titles
 - **Streaks:** wins in a row, unbeaten, and weeks in a row with a match.
-- **74 badges**, given out by the app after every match and kept for good: match and win milestones, hat-tricks up to Perfect 10, clean sheets, big wins, rivalries, Penalty Hero, Perfect Night, Streak Ender, Season Champion and more.
+- **100 badges**, given out by the app after every match and kept for good: match and win milestones, hat-tricks up to Perfect 10, clean sheets, big wins, rivalries, teammates, shootouts, Perfect Night, Streak Ender, Season Champion, Dynasty and more.
 - **9 titles** with one holder at a time: Champion, On Fire, Top Scorer, Golden Boot, Brick Wall, Giant Killer, Grinder, Best Duo, and Wooden Spoon if the group turns on banter badges.
 - Who can see them: everyone, signed in or not, sees the full list and how to earn each one on the **Badges** page (`/badges`, the medal in the side menu and the phone tab bar). Members see who in their group has each badge on the group's **Badges** tab (badges nobody has yet are blurred), and each player's badges on their page.
 

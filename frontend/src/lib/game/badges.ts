@@ -303,6 +303,54 @@ export function earnedBadges(
   // Club Hopper: 10 different clubs.
   if (clubs.size >= 10) badges.push({ name: "Club Hopper" });
 
+  // ---------- The road to 100 ----------
+  const draws = mine.filter((m) => resultFor(m, playerId) === 0.5);
+  if (totalGoals > 0) badges.push({ name: "First Goal" });
+  if (draws.length > 0) badges.push({ name: "First Draw" });
+  if (mine.length >= 500) badges.push({ name: "500 matches" });
+  if (wins.length >= 250) badges.push({ name: "250 wins" });
+  if (bestWin >= 20) badges.push({ name: "20 wins in a row" });
+  if (bestUnbeaten >= 30) badges.push({ name: "30 unbeaten" });
+  if (bestWeekly >= 52) badges.push({ name: "52 weeks in a row" });
+  if (cleanSheets >= 50) badges.push({ name: "50 clean sheets" });
+  if (bestSheetRun >= 10) badges.push({ name: "Iron Curtain" });
+  // Untouchable: 5 wins in a row, none of them conceding.
+  let shutoutWins = 0;
+  let bestShutoutWins = 0;
+  for (const m of mine) {
+    shutoutWins = won(m) && goalsAgainst(m) === 0 ? shutoutWins + 1 : 0;
+    bestShutoutWins = Math.max(bestShutoutWins, shutoutWins);
+  }
+  if (bestShutoutWins >= 5) badges.push({ name: "Untouchable" });
+  if (mine.filter((m) => goalsFor(m) >= 3).length >= 5) badges.push({ name: "Hat-trick Hero" });
+  if (draws.some((m) => m.goalsA >= 3 && m.goalsB >= 3)) badges.push({ name: "Shared Spoils" });
+  if (mine.some((m) => m.goalsA + m.goalsB >= 12)) badges.push({ name: "Goal Avalanche" });
+  if (biggestWin >= 10) badges.push({ name: "Total Domination" });
+  const shootoutWins = mine.filter((m) => m.penaltyWinner && m.penaltyWinner === mySide(m)).length;
+  if (shootoutWins >= 1) badges.push({ name: "Cool Under Pressure" });
+  if (shootoutWins >= 10) badges.push({ name: "Shootout Legend" });
+  if (wins.filter((m) => sizeOf(m) === 2).length >= 50) badges.push({ name: "Dream Team" });
+  // 2v2 teammates: 5 different ones, or 25 matches with the same one.
+  const teammates = new Map<string, number>();
+  for (const m of mine.filter((x) => sizeOf(x) === 2)) {
+    for (const id of m.sideA.includes(playerId) ? m.sideA : m.sideB) if (id !== playerId) teammates.set(id, (teammates.get(id) ?? 0) + 1);
+  }
+  if (teammates.size >= 5) badges.push({ name: "Team Builder" });
+  if ([...teammates.values()].some((n) => n >= 25)) badges.push({ name: "Ride or Die" });
+  // Nemesis: 10 wins against the same 1v1 opponent.
+  const beaten = new Map<string, number>();
+  for (const m of wins.filter((x) => sizeOf(x) === 1)) {
+    const other = m.sideA.includes(playerId) ? m.sideB[0] : m.sideA[0];
+    beaten.set(other, (beaten.get(other) ?? 0) + 1);
+  }
+  if ([...beaten.values()].some((n) => n >= 10)) badges.push({ name: "Nemesis" });
+  if (nights.size >= 25) badges.push({ name: "Regular" });
+  if (nights.size >= 50) badges.push({ name: "Veteran" });
+  if (nightGoals >= 30) badges.push({ name: "Goal Flood" });
+  if (clubs.size >= 25) badges.push({ name: "Club Collector" });
+  if ([...clubs.values()].some((n) => n >= 50)) badges.push({ name: "One-Club Legend" });
+  if (champions.filter((x) => x.playerId === playerId).length >= 3) badges.push({ name: "Dynasty" });
+
   for (const c of champions.filter((x) => x.playerId === playerId)) {
     badges.push({ name: "Season Champion", detail: `${c.size === 1 ? "1v1" : "2v2"} · ${monthName(c.season)}` });
   }
