@@ -23,7 +23,13 @@ export function PlayersTab() {
   const router = useRouter();
   const [leaving, setLeaving] = useState(false);
   const ratings = new Map([...view.tables.season["1v1"].ranked, ...view.tables.season["1v1"].unranked].map((r) => [r.playerId, r]));
-  const players = [...view.players].sort((a, b) => (ratings.get(b.id)?.rating ?? 0) - (ratings.get(a.id)?.rating ?? 0));
+  // Best first: by rating among those who have played, then everyone with no matches yet (who all sit on
+  // the starting 1000, which would otherwise put them above someone who has played and lost).
+  const score = (id: string) => {
+    const r = ratings.get(id);
+    return r && r.played > 0 ? r.rating : -Infinity;
+  };
+  const players = [...view.players].sort((a, b) => score(b.id) - score(a.id) || a.name.localeCompare(b.name));
 
   return (
     <>

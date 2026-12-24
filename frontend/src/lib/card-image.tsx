@@ -16,9 +16,9 @@ export const isStory = (card: Card) => card.kind === "player" || card.kind === "
 // Game night, like the app: deep ink, white and silver grey.
 const INK = "#131126";
 const SURFACE = "#1f1c38";
-const TEXT = "#f6f5ff";
-const MUTED = "#b5b2d6";
-const ACCENT = "#d9d8e3";
+const TEXT = "#f6ecd9";
+const MUTED = "#c9bba4";
+const ACCENT = "#f2c9a0";
 const GOLD = "#ffd25e";
 const CORAL = "#ff9b94";
 const GAIN = "#8affb4";
