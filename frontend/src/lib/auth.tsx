@@ -80,7 +80,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           break;
         } catch {
           failed = true;
-          if (attempt === 3) break;
+          // Offline (a saved page opened with no connection): say so now instead of after the retries.
+          if (attempt === 3 || !navigator.onLine) break;
           await new Promise((r) => setTimeout(r, 400 * 2 ** attempt));
         }
       }
