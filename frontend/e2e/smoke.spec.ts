@@ -239,6 +239,20 @@ test.describe("visitor", () => {
     await expect(page.getByRole("link", { name: "Sign in here instead" })).toBeVisible();
   });
   test("rules", async ({ page }) => visit(page, "/rules", "How points work"));
+  test("offline: a page that can't load shows the offline page", async ({ page, context }) => {
+    await page.goto("/rules");
+    // The service worker installs (saving the offline page) and takes over this tab.
+    await page.waitForFunction(() => navigator.serviceWorker?.controller !== null, null, { timeout: 20_000 });
+    await context.setOffline(true);
+    try {
+      await page.goto("/global").catch(() => {});
+      await expect(page.getByRole("heading", { name: "You’re offline" })).toBeVisible({ timeout: 10_000 });
+      // The icon comes from the saved copy too.
+      expect(await page.locator("main img").evaluate((i: HTMLImageElement) => i.complete && i.naturalWidth > 0)).toBe(true);
+    } finally {
+      await context.setOffline(false);
+    }
+  });
   test("invite link", async ({ page }) => visit(page, `/join/${seed.invite}`, "Smoke FC"));
   test("global table", async ({ page }) => visit(page, "/global", seed.username));
 });
