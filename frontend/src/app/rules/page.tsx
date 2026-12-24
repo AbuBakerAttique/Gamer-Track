@@ -93,7 +93,7 @@ export default function Rules() {
 
         <Section id="rating" title="Rating (the main table)">
           <P>
-            Everyone starts at <b className="text-foreground">1000</b>. Win and you take rating from your opponent; lose and you give some away. How much depends on two
+            Everyone starts at <b className="text-foreground">0</b>. Win and you take rating from your opponent; lose and you give some away. How much depends on two
             things:
           </P>
           <ul className="flex list-disc flex-col gap-1 pl-5 text-sm text-muted">
@@ -144,13 +144,13 @@ export default function Rules() {
 
         <Section id="table" title="Getting a place in the table">
           <P>
-            You get a place after <b className="text-foreground">3 matches</b>. Before that you are listed with a &ldquo;–&rdquo; and your matches already count.
+            You get a place after <b className="text-foreground">3 matches</b>. Before that you are listed with a &ldquo;–&rdquo;, where your rating puts you, and your matches already count. Everyone is in one list, best first: a new player on 0 sits above anyone who has dropped below 0.
           </P>
         </Section>
 
         <Section id="seasons" title="Seasons">
           <P>
-            A season is one calendar month. On the 1st, everyone&apos;s rating goes back to <b className="text-foreground">1000</b> and Goal Points to 0. The month&apos;s
+            A season is one calendar month. On the 1st, everyone&apos;s rating goes back to <b className="text-foreground">0</b> and Goal Points to 0. The month&apos;s
             winner gets a Season Champion badge, kept for good. Past months and an All time table stay on the Table tab.
           </P>
         </Section>
@@ -172,7 +172,7 @@ export default function Rules() {
 
         <Section id="cards" title="Other games (Ludo, UNO…)">
           <P>
-            An admin picks the group&apos;s other games from the list in Settings (Ludo, Carrom, UNO, Teen Patti, Tekken…) or types any name. Each game has <b className="text-foreground">its own rating table</b>, starting at 1000 every month,
+            An admin picks the group&apos;s other games from the list in Settings (Ludo, Carrom, UNO, Teen Patti, Tekken…) or types any name. Each game has <b className="text-foreground">its own rating table</b>, starting at 0 every month,
             and only the finishing order is saved, no points.
           </P>
           <P>

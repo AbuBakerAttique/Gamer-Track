@@ -6,7 +6,7 @@ import { ShareCardButton } from "@/components/share-card";
 import { Confirm, Empty, ErrorNote, Icon, Segmented, enter, useAction, useIntro } from "@/components/ui";
 import { monthName, ordinal, plural, shortDate } from "@/lib/format";
 import { seasonsPlayed } from "@/lib/game/cards";
-import { seasonOf } from "@/lib/game/rankings";
+import { START, seasonOf } from "@/lib/game/rankings";
 import { bestSplit, withTeamsInOrder } from "@/lib/game/queue";
 import type { Match, Mode, Size } from "@/lib/game/types";
 import { useSharingConfigured } from "@/lib/share";
@@ -20,6 +20,7 @@ const MODES: { value: Mode; label: string; hint: string }[] = [
   { value: "winner", label: "Winner stays on", hint: "Loser to the back" },
   { value: "fair", label: "Fair rotation", hint: "Least played first" },
   { value: "round_robin", label: "Round robin", hint: "Everyone plays everyone (1v1)" },
+  { value: "random", label: "Random", hint: "Any players who are here" },
 ];
 
 export function TonightTab() {
@@ -55,7 +56,7 @@ function SeasonCardReady() {
     <section className="card flex flex-col gap-3 p-5">
       <span className={champion ? "tag tag-gold self-start" : "tag self-start"}>{champion ? "Champion" : "Season over"}</span>
       <h2 className="display text-3xl">Your {monthName(last)} card is ready</h2>
-      <p className="text-sm text-muted">Rating, record, best win and biggest rival. Ratings are back to 1000 for the new month.</p>
+      <p className="text-sm text-muted">Rating, record, best win and biggest rival. Ratings are back to 0 for the new month.</p>
       <ShareCardButton
         title={`${monthName(last)} season card`}
         label="See my season card"
@@ -88,7 +89,7 @@ function LiveSession() {
     : suggested;
   const inSuggestion = !!s && [...s.sideA, ...s.sideB].includes(me);
   const ratings2v2 = new Map([...view.tables.season["2v2"].ranked, ...view.tables.season["2v2"].unranked].map((r) => [r.playerId, r.rating]));
-  const rating2v2 = (id: string) => ratings2v2.get(id) ?? 1000;
+  const rating2v2 = (id: string) => ratings2v2.get(id) ?? START;
   const myPlace = view.waiting.findIndex((w) => w.playerId === me);
   const flip = useFlip(view.waiting.map((w) => w.playerId).join());
   const team = (ids: string[]) => ids.map(name).join(" + ");
@@ -485,7 +486,7 @@ function ModePicker({
     <>
       <fieldset className="flex flex-col gap-2" disabled={disabled}>
         <legend className="label mb-2">How do turns work?</legend>
-        <div className="grid gap-2 sm:grid-cols-3">
+        <div className="grid gap-2 sm:grid-cols-2">
           {MODES.map((m) => (
             <label key={m.value} className={`flex min-h-11 cursor-pointer items-start gap-3 px-4 py-2.5 sm:px-3 ${CHOICE}`}>
               <input type="radio" name="mode" className="mt-0.5 size-4.5 shrink-0 accent-accent" checked={mode === m.value} onChange={() => onChange(m.value, m.value === "round_robin" ? 1 : size)} />

@@ -1,10 +1,12 @@
 // TV mode: what the big screen shows on game night, worked out from the group view.
+import { oneList } from "./rankings";
 import type { GroupView, MatchView, Mode, Row, Size, Suggestion } from "./types";
 
 export const MODE_LABEL: Record<Mode, string> = {
   winner: "Winner stays on",
   fair: "Fair rotation",
   round_robin: "Round robin",
+  random: "Random",
 };
 
 export type TvBoard = {
@@ -20,8 +22,8 @@ export type TvBoard = {
   queue: GroupView["waiting"];
   /** Tonight's results, newest first; with no session, the group's last few. */
   results: MatchView[];
-  /** This month's table for the size being played: ranked first, then players under 3 matches. */
-  table: (Row & { ranked: boolean })[];
+  /** This month's table for the size being played, by rating; rank is null under 3 matches. */
+  table: (Row & { rank: number | null })[];
 };
 
 export const TV_TABLE_ROWS = 10;
@@ -42,7 +44,7 @@ export function tvBoard(view: GroupView): TvBoard {
     winStreak: s && session?.mode === "winner" ? (view.streaks[s.sideA[0]]?.[key]?.win ?? 0) : 0,
     queue: session ? view.waiting : [],
     results: (session ? view.matches.filter((m) => m.sessionId === session.id) : view.matches).slice(0, TV_RESULTS),
-    table: [...table.ranked.map((r) => ({ ...r, ranked: true })), ...table.unranked.map((r) => ({ ...r, ranked: false }))].slice(0, TV_TABLE_ROWS),
+    table: oneList(table).slice(0, TV_TABLE_ROWS),
   };
 }
 

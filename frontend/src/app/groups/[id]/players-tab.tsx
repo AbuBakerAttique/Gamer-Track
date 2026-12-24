@@ -6,6 +6,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Confirm, ErrorNote, Icon, useAction } from "@/components/ui";
 import type { Friend } from "@/lib/data";
 import { earnedBadges } from "@/lib/game/badges";
+import { START } from "@/lib/game/rankings";
 import { Stats } from "@/lib/game/views";
 import { db } from "@/lib/supabase";
 import { useGroupContext } from "./context";
@@ -23,12 +24,8 @@ export function PlayersTab() {
   const router = useRouter();
   const [leaving, setLeaving] = useState(false);
   const ratings = new Map([...view.tables.season["1v1"].ranked, ...view.tables.season["1v1"].unranked].map((r) => [r.playerId, r]));
-  // Best first: by rating among those who have played, then everyone with no matches yet (who all sit on
-  // the starting 1000, which would otherwise put them above someone who has played and lost).
-  const score = (id: string) => {
-    const r = ratings.get(id);
-    return r && r.played > 0 ? r.rating : -Infinity;
-  };
+  // Best first, by rating: a player with no matches yet sits on the starting 0, so above anyone below 0.
+  const score = (id: string) => ratings.get(id)?.rating ?? START;
   const players = [...view.players].sort((a, b) => score(b.id) - score(a.id) || a.name.localeCompare(b.name));
 
   return (

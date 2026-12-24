@@ -53,10 +53,11 @@ describe("TV mode", () => {
       b.results.map((m) => m.id),
       [old.id],
     );
-    assert.deepEqual(b.table.map((r) => [r.playerId, r.ranked]).slice(0, 2), [
-      ["a", false],
-      ["b", false],
-    ]);
+    // One match each, so no places yet. By rating: a won (above 0), b lost (below 0), so b is last.
+    assert.deepEqual(b.table[0].playerId, "a");
+    assert.equal(b.table[0].rank, null);
+    assert.equal(b.table.at(-1)!.playerId, "b");
+    assert.ok(b.table.at(-1)!.rating < 0);
   });
 
   test("winner stays on: the match on now, the winner's run, the queue and tonight's results", () => {
