@@ -21,7 +21,7 @@ function Tip({ children }: { children: React.ReactNode }) {
   return (
     <span
       role="presentation"
-      className="pointer-events-none absolute top-full right-0 z-50 mt-2 rounded-xl border border-white/12 bg-[rgb(14_16_34/0.95)] px-3 py-2 text-sm font-semibold whitespace-nowrap text-white opacity-0 transition group-hover:opacity-100 group-focus-visible:opacity-100"
+      className="pointer-events-none absolute top-full right-0 z-50 mt-2 rounded-xl border border-white/12 bg-[rgb(14_16_34/0.95)] px-3 py-2 text-sm font-semibold whitespace-nowrap text-foreground opacity-0 transition group-hover:opacity-100 group-focus-visible:opacity-100"
     >
       {children}
     </span>

@@ -34,12 +34,12 @@ function Tv() {
   useWakeLock();
 
   return (
-    <div className="fixed inset-0 overflow-x-hidden overflow-y-auto text-white lg:overflow-hidden">
+    <div className="fixed inset-0 overflow-x-hidden overflow-y-auto text-foreground lg:overflow-hidden">
       <div className="relative flex min-h-full flex-col gap-[2.5vh] p-5 lg:h-full lg:p-[4vh]">
         <header className="flex items-center gap-2 sm:gap-4">
           <h1 className="display min-w-0 truncate text-[clamp(1.5rem,3.5vh,3rem)]">{view.name}</h1>
           {view.session && <span className="tag tag-live text-[clamp(0.7rem,1.4vh,1rem)]">Live</span>}
-          {board.mode && <span className="hidden text-[clamp(0.9rem,2vh,1.5rem)] text-white/80 sm:inline">{board.mode}</span>}
+          {board.mode && <span className="hidden text-[clamp(0.9rem,2vh,1.5rem)] text-foreground/80 sm:inline">{board.mode}</span>}
           <span className="flex-1" />
           <Clock />
           <Controls groupId={view.id} />
@@ -50,12 +50,12 @@ function Tv() {
             <section className="glass-card flex flex-1 flex-col justify-center rounded-[4vh] p-6 lg:min-h-0 lg:p-[4vh]">
               {board.state === "playing" && board.nowPlaying ? (
                 <div key={[...board.nowPlaying.sideA, ...board.nowPlaying.sideB].join()} className="animate-slide-in flex flex-col gap-[2vh]">
-                  <span className="label text-[clamp(0.8rem,1.8vh,1.25rem)] text-white/80">Now playing</span>
+                  <span className="label text-[clamp(0.8rem,1.8vh,1.25rem)] text-foreground/80">Now playing</span>
                   <p className="display text-[clamp(2.25rem,min(9vh,10vw),8rem)]">
-                    {team(board.nowPlaying.sideA)} <span className="text-white/80 italic">v</span>{" "}
+                    {team(board.nowPlaying.sideA)} <span className="text-foreground/80 italic">v</span>{" "}
                     <span className="glow">{team(board.nowPlaying.sideB)}</span>
                   </p>
-                  <p className="text-[clamp(1rem,2.4vh,1.75rem)] text-white/80">
+                  <p className="text-[clamp(1rem,2.4vh,1.75rem)] text-foreground/80">
                     {view.defaultHalfLength} minute halves
                     {board.winStreak >= 1 && ` · ${name(board.nowPlaying.sideA[0])} is on ${plural(board.winStreak, "win")} in a row`}
                   </p>
@@ -65,7 +65,7 @@ function Tv() {
                   <p className="display text-[clamp(2rem,7vh,6rem)]">
                     {board.state === "roundRobinDone" ? "Round robin done" : board.state === "needPlayers" ? "Waiting for players" : "No game on"}
                   </p>
-                  <p className="text-[clamp(1rem,2.4vh,1.75rem)] text-white/80">
+                  <p className="text-[clamp(1rem,2.4vh,1.75rem)] text-foreground/80">
                     {board.state === "roundRobinDone"
                       ? "Everyone has played everyone."
                       : board.state === "needPlayers"
@@ -78,14 +78,14 @@ function Tv() {
 
             {board.queue.length > 0 && (
               <section className="flex flex-col gap-[1.5vh]">
-                <h2 className="label text-[clamp(0.8rem,1.8vh,1.25rem)] text-white/80">Next up</h2>
+                <h2 className="label text-[clamp(0.8rem,1.8vh,1.25rem)] text-foreground/80">Next up</h2>
                 <ol className="flex flex-wrap gap-[1.2vh]">
                   {board.queue.slice(0, 8).map((w, i) => (
                     <li
                       key={w.playerId}
                       className="flex items-center gap-[1vh] glass-chip rounded-full py-[0.8vh] pr-[2.2vh] pl-[0.8vh] text-[clamp(1rem,2.6vh,2rem)] font-bold"
                     >
-                      <span className="grid size-[4.5vh] min-h-7 min-w-7 place-items-center rounded-full bg-white/10 text-[0.7em] text-white/80">{i + 1}</span>
+                      <span className="grid size-[4.5vh] min-h-7 min-w-7 place-items-center rounded-full bg-white/10 text-[0.7em] text-foreground/80">{i + 1}</span>
                       {name(w.playerId)}
                     </li>
                   ))}
@@ -95,7 +95,7 @@ function Tv() {
 
             {board.results.length > 0 && (
               <section className="flex flex-col gap-[1.5vh]">
-                <h2 className="label text-[clamp(0.8rem,1.8vh,1.25rem)] text-white/80">{view.session ? "Tonight" : "Last results"}</h2>
+                <h2 className="label text-[clamp(0.8rem,1.8vh,1.25rem)] text-foreground/80">{view.session ? "Tonight" : "Last results"}</h2>
                 <ul className="grid gap-[1vh] sm:grid-cols-2">
                   {board.results.map((m) => (
                     <li key={m.id} className="flex items-center gap-[1.5vh] glass-chip rounded-[2vh] px-[2vh] py-[1.2vh] text-[clamp(0.9rem,2.2vh,1.6rem)]">
@@ -112,29 +112,29 @@ function Tv() {
           </div>
 
           <section className="hidden min-h-0 flex-col gap-[1.5vh] lg:flex">
-            <h2 className="label text-[clamp(0.8rem,1.8vh,1.25rem)] text-white/80">
+            <h2 className="label text-[clamp(0.8rem,1.8vh,1.25rem)] text-foreground/80">
               {monthName(view.season)} table · {board.size === 1 ? "1v1" : "2v2"}
             </h2>
             <ol className="glass-card flex min-h-0 flex-col overflow-hidden rounded-[3vh] p-0">
-              {board.table.length === 0 && <li className="p-[3vh] text-[clamp(1rem,2.2vh,1.5rem)] text-white/80">No matches this month yet.</li>}
+              {board.table.length === 0 && <li className="p-[3vh] text-[clamp(1rem,2.2vh,1.5rem)] text-foreground/80">No matches this month yet.</li>}
               {board.table.map((r, i) => (
                 <li
                   key={r.playerId}
                   className={`flex items-center gap-[2vh] border-white/[0.06] px-[2.5vh] py-[1.4vh] text-[clamp(1rem,2.5vh,1.9rem)] not-first:border-t ${i === 0 && r.ranked ? "bg-gradient-to-r from-gold/20 to-transparent" : ""}`}
                 >
-                  <span className="w-[3ch] shrink-0 num font-semibold text-white/80">{r.ranked ? i + 1 : "–"}</span>
+                  <span className="w-[3ch] shrink-0 num font-semibold text-foreground/80">{r.ranked ? i + 1 : "–"}</span>
                   <span className="min-w-0 flex-1 truncate font-bold">{name(r.playerId)}</span>
                   {r.tonight !== 0 && (
                     <span className={`text-[0.7em] font-bold tabular-nums ${r.tonight > 0 ? "text-gain" : "text-danger"}`}>{signed(Math.round(r.tonight))}</span>
                   )}
-                  <span className="text-[0.7em] text-white/80 tabular-nums">
+                  <span className="text-[0.7em] text-foreground/80 tabular-nums">
                     {r.won}-{r.drawn}-{r.lost}
                   </span>
                   <span className="w-[4ch] text-right num">{Math.round(r.rating)}</span>
                 </li>
               ))}
             </ol>
-            <p className="text-[clamp(0.8rem,1.7vh,1.2rem)] text-white/80">– fewer than 3 matches. Ratings start at 1000 each month.</p>
+            <p className="text-[clamp(0.8rem,1.7vh,1.2rem)] text-foreground/80">– fewer than 3 matches. Ratings start at 1000 each month.</p>
           </section>
         </main>
       </div>
@@ -154,19 +154,19 @@ function FullTime({ match, team }: { match: MatchView; team: (ids: string[]) => 
       <div className="animate-slide-in flex flex-col items-center gap-[3vh] text-center">
         <span className="label text-[clamp(1rem,2.5vh,2rem)] text-accent">Full time</span>
         <p className="display flex flex-wrap items-center justify-center gap-x-[3vh] text-[clamp(2.5rem,9vh,8rem)]">
-          <span className={winA ? "" : "text-white/80"}>{team(match.sideA)}</span>
+          <span className={winA ? "" : "text-foreground/80"}>{team(match.sideA)}</span>
           <span className="glow tabular-nums">
             {match.goalsA}–{match.goalsB}
           </span>
-          <span className={winB ? "" : "text-white/80"}>{team(match.sideB)}</span>
+          <span className={winB ? "" : "text-foreground/80"}>{team(match.sideB)}</span>
         </p>
-        {match.penaltyWinner && <p className="text-[clamp(1rem,2.5vh,2rem)] text-white/80">{team(match.penaltyWinner === "a" ? match.sideA : match.sideB)} won on penalties</p>}
+        {match.penaltyWinner && <p className="text-[clamp(1rem,2.5vh,2rem)] text-foreground/80">{team(match.penaltyWinner === "a" ? match.sideA : match.sideB)} won on penalties</p>}
         {change !== 0 && (
           <p className="text-[clamp(1rem,2.8vh,2.2rem)] font-bold">
             <span className="text-gain">
               {team(change > 0 ? match.sideA : match.sideB)} {signed(Math.abs(change))}
             </span>
-            <span className="text-white/80"> · </span>
+            <span className="text-foreground/80"> · </span>
             <span className="text-danger">
               {team(change > 0 ? match.sideB : match.sideA)} {signed(-Math.abs(change))}
             </span>
@@ -236,7 +236,7 @@ function Clock() {
   }, []);
   if (!now) return null;
   return (
-    <span className="hidden text-[clamp(1rem,3vh,2.5rem)] num whitespace-nowrap text-white/80 sm:inline">
+    <span className="hidden text-[clamp(1rem,3vh,2.5rem)] num whitespace-nowrap text-foreground/80 sm:inline">
       {now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
     </span>
   );
@@ -247,10 +247,10 @@ function Controls({ groupId }: { groupId: string }) {
   const toggle = () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => {});
   return (
     <div className="flex gap-1 opacity-40 transition-opacity hover:opacity-100 focus-within:opacity-100">
-      <button className="btn-quiet text-white" onClick={toggle} aria-label="Full screen" title="Full screen">
+      <button className="btn-quiet text-foreground" onClick={toggle} aria-label="Full screen" title="Full screen">
         <Icon name="expand" />
       </button>
-      <Link href={`/groups/${groupId}`} className="btn-quiet text-white" aria-label="Leave TV mode" title="Leave TV mode">
+      <Link href={`/groups/${groupId}`} className="btn-quiet text-foreground" aria-label="Leave TV mode" title="Leave TV mode">
         <Icon name="close" />
       </Link>
     </div>

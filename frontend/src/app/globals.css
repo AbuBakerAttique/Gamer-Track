@@ -9,10 +9,11 @@
   --color-surface: rgb(246 236 217 / 0.07);
   --color-raised: rgb(246 236 217 / 0.13);
   /* Warm cream instead of pure white, for text and the light parts of the glass. "white" itself is
-     redefined too, so text-white and bg-white/10 follow. */
+     redefined too, so bg-white/10 follows. Text uses text-foreground, which stays pure white. */
   --color-white: #f6ecd9;
-  --color-foreground: #f6ecd9;
-  --color-muted: rgb(246 236 217 / 0.76);
+  /* Text is pure white (owner, 24 December 2026), brighter than the cream glass around it. */
+  --color-foreground: #ffffff;
+  --color-muted: rgb(255 255 255 / 0.84);
   /* A soft peach, for the glowing headline and a second warm highlight. */
   --color-peach: #f2c9a0;
   --color-accent: #f2c9a0;
@@ -174,7 +175,7 @@ body {
   }
   /* Glowing gradient text: the hero headline and champion names only. */
   .glow {
-    background: linear-gradient(90deg, #f6ecd9 0%, #f4dcbc 50%, #f2c9a0 100%);
+    background: linear-gradient(90deg, #ffffff 0%, #f8e2c6 50%, #f2c9a0 100%);
     -webkit-background-clip: text;
     background-clip: text;
     -webkit-text-fill-color: transparent;
@@ -280,7 +281,7 @@ body {
   }
   /* A round 52px glass tool (the group header's invite, TV mode and matches buttons). */
   .tool {
-    @apply grid size-13 shrink-0 place-items-center rounded-full text-white/85 transition hover:-translate-y-px hover:border-accent/30 hover:text-white active:scale-[0.97];
+    @apply grid size-13 shrink-0 place-items-center rounded-full text-foreground/85 transition hover:-translate-y-px hover:border-accent/30 hover:text-foreground active:scale-[0.97];
   }
   /* A group on the rail: a small glossy token, lit from the upper left. */
   .planet {

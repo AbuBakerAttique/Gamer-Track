@@ -95,7 +95,7 @@ function TabBar({ pathname }: { pathname: string }) {
               aria-current={here ? "page" : undefined}
               aria-label={badge ? `${t.label}: ${badge} new requests` : t.label}
               className={`relative flex min-h-13 flex-1 flex-col items-center justify-center gap-0.5 rounded-full text-[11px] font-semibold transition active:scale-95 ${
-                here ? "bg-accent text-on-accent shadow-[0_0_18px_rgb(242_201_160/0.35)]" : "text-white/75 hover:-translate-y-px hover:text-white"
+                here ? "bg-accent text-on-accent shadow-[0_0_18px_rgb(242_201_160/0.35)]" : "text-foreground/75 hover:-translate-y-px hover:text-foreground"
               }`}
             >
               <Icon name={t.icon} size={22} />
@@ -219,7 +219,7 @@ function Rail() {
           )}
           <button
             onClick={() => signOut()}
-            className="group relative grid size-12 place-items-center rounded-full text-white/70 transition hover:-translate-y-px hover:bg-white/10 hover:text-white"
+            className="group relative grid size-12 place-items-center rounded-full text-foreground/70 transition hover:-translate-y-px hover:bg-white/10 hover:text-foreground"
             aria-label="Sign out"
             data-tip="Sign out"
           >
@@ -231,7 +231,7 @@ function Rail() {
         <span
           role="presentation"
           style={{ left: tip.x, top: tip.y }}
-          className="pointer-events-none fixed z-50 hidden -translate-y-1/2 rounded-xl border border-white/12 bg-[rgb(14_16_34/0.95)] px-3 py-2 text-sm font-semibold whitespace-nowrap text-white lg:block"
+          className="pointer-events-none fixed z-50 hidden -translate-y-1/2 rounded-xl border border-white/12 bg-[rgb(14_16_34/0.95)] px-3 py-2 text-sm font-semibold whitespace-nowrap text-foreground lg:block"
         >
           {tip.label}
         </span>
@@ -267,8 +267,8 @@ function RailItem({
   const look = active
     ? "rounded-2xl bg-accent text-on-accent shadow-[0_0_18px_rgb(242_201_160/0.35)]"
     : quiet
-      ? "rounded-full text-white/75 group-hover:-translate-y-px group-hover:bg-white/10 group-hover:text-white"
-      : "planet rounded-full text-white/85 group-hover:-translate-y-px group-hover:border-accent/40 group-hover:text-white";
+      ? "rounded-full text-foreground/75 group-hover:-translate-y-px group-hover:bg-white/10 group-hover:text-foreground"
+      : "planet rounded-full text-foreground/85 group-hover:-translate-y-px group-hover:border-accent/40 group-hover:text-foreground";
   return (
     <Link
       href={href}

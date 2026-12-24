@@ -141,7 +141,7 @@ function MyPlace({ me, row, place, ranked, onJump, onDone }: { me: MyGlobal; row
         disabled={!row}
         aria-label={`My ranking: ${text}. Show my row`}
       >
-        <span className="grid size-8 place-items-center rounded-full bg-accent text-white">
+        <span className="grid size-8 place-items-center rounded-full bg-accent text-foreground">
           <Icon name="trophy" size={16} />
         </span>
         <span>
