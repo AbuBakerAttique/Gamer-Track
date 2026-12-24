@@ -61,7 +61,8 @@ function queueOrder(input: QueueInput, played: Match[], exclude: string[]) {
     );
 }
 
-function bestSplit(four: string[], rating: (id: string) => number) {
+/** The most even split of four players into two teams of two. */
+export function bestSplit(four: string[], rating: (id: string) => number) {
   const [a, b, c, d] = four;
   const splits: [string[], string[]][] = [
     [[a, b], [c, d]],
@@ -96,6 +97,20 @@ export function suggest(input: QueueInput): QueueResult {
   if (session.present.length < size * 2) return done(null);
 
   const skipNote = skip.length ? ` ${joinNames(skip, name)} skipped this one.` : "";
+
+  // 2v2 with exactly four players not sitting out: the teams follow the order of who is
+  // here, first two v last two. "Change players" and Skip save that order, so every phone
+  // and the TV show the same teams.
+  const playing = session.present.filter((id) => !skip.includes(id));
+  if (size === 2 && skip.length > 0 && playing.length === 4) {
+    const [sideA, sideB] = [playing.slice(0, 2), playing.slice(2)];
+    return done({
+      sideA,
+      sideB,
+      reason: `${joinNames(sideA, name)} v ${joinNames(sideB, name)}, the four not sitting out.${skipNote}`,
+      teamRatings: teamRatings(sideA, sideB, rating),
+    });
+  }
   const last = played.at(-1);
 
   if (session.mode === "round_robin") {
@@ -213,4 +228,16 @@ function fairPair(
   const reason =
     count(first) === 0 ? `${name(first)} has not played yet.` : `${name(first)} has played least and waited longest.`;
   return { sideA: [first], sideB: [second], reason: `${reason} ${name(second)} is next in line.${suffix}` };
+}
+
+/**
+ * Who is here, reordered so the four players of a 2v2 come home, home, away, away (each
+ * keeps one of the four places they had). Everyone else stays where they were.
+ */
+export function withTeamsInOrder(present: string[], sideA: string[], sideB: string[]): string[] {
+  const four = [...sideA, ...sideB];
+  const places = present.flatMap((id, i) => (four.includes(id) ? [i] : []));
+  const next = [...present];
+  places.forEach((place, i) => (next[place] = four[i]));
+  return next;
 }
