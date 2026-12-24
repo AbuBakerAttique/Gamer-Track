@@ -20,5 +20,16 @@ export default function manifest(): MetadataRoute.Manifest {
       { src: "/icon-maskable-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
       { src: "/apple-icon", sizes: "180x180", type: "image/png" },
     ],
+    // Long-press the app icon (Android) for these.
+    shortcuts: [
+      { name: "Enter a result", short_name: "Enter result", url: "/?shortcut=result", icons: [{ src: "/icon-192.png", sizes: "192x192", type: "image/png" }] },
+      { name: "Scan a QR code", short_name: "Scan QR", url: "/?shortcut=scan", icons: [{ src: "/icon-192.png", sizes: "192x192", type: "image/png" }] },
+    ],
+    // The richer install sheet on Android and desktop Chrome. Made from a demo group with made-up names.
+    screenshots: [
+      { src: "/screenshots/tonight-phone.png", sizes: "780x1688", type: "image/png", form_factor: "narrow", label: "Tonight: who plays next and why" },
+      { src: "/screenshots/table-phone.png", sizes: "780x1688", type: "image/png", form_factor: "narrow", label: "The group table, with ratings and form" },
+      { src: "/screenshots/table-wide.png", sizes: "1280x800", type: "image/png", form_factor: "wide", label: "Your group on a computer" },
+    ],
   };
 }

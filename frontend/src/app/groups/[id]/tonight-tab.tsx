@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { useEffect, useState } from "react";
 import { ShareCardButton } from "@/components/share-card";
 import { Confirm, Empty, ErrorNote, Icon, Segmented, useAction } from "@/components/ui";
 import { monthName, ordinal, plural, shortDate } from "@/lib/format";
@@ -75,6 +76,17 @@ function LiveSession() {
     ? { sideA: chosenNow.sideA, sideB: chosenNow.sideB, reason: "Chosen by an admin.", teamRatings: undefined }
     : suggested;
   const inSuggestion = !!s && [...s.sideA, ...s.sideB].includes(me);
+  const params = useSearchParams();
+  const router = useRouter();
+  const canEnter = !!s && (admin || inSuggestion);
+  // From the app icon's "Enter a result" shortcut: the result sheet for the match up next, once.
+  useEffect(() => {
+    if (params.get("enter") !== "1") return;
+    router.replace(`/groups/${view.id}?tab=tonight`, { scroll: false });
+    // Opening the sheet once, in answer to the shortcut's link.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (canEnter) setDraft({ sideA: s.sideA, sideB: s.sideB, size: session.size });
+  }, [params, router, view.id, canEnter, s, session.size]);
   const myPlace = view.waiting.findIndex((w) => w.playerId === me);
   const flip = useFlip(view.waiting.map((w) => w.playerId).join());
   const team = (ids: string[]) => ids.map(name).join(" + ");

@@ -50,13 +50,16 @@ export function ScanQr({
   hint = "Point the camera at the invite QR code.",
   pasteLabel = "Paste invite link",
   className = "btn",
+  startOpen = false,
 }: {
   label?: string;
   hint?: string;
   pasteLabel?: string;
   className?: string;
+  /** Opened straight away, e.g. from the app icon's "Scan a QR code" shortcut. */
+  startOpen?: boolean;
 }) {
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(startOpen);
   const close = useCallback(() => setOpen(false), []);
   return (
     <>

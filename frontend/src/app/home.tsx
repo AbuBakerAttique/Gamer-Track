@@ -66,7 +66,15 @@ function MyGroups({ userId, publicGroups }: { userId: string; publicGroups?: Rea
         setGroups(list);
         setError("");
         // With only one group, open it directly (once per visit, so My groups stays reachable).
-        if (list.length === 1 && !params.has("all") && !sessionStorage.getItem("gamenight-opened")) {
+        // The app icon's "Enter a result" shortcut: the live group (or the only one), ready to enter a result.
+        if (params.get("shortcut") === "result") {
+          const target = list.find((g) => g.live) ?? (list.length === 1 ? list[0] : null);
+          if (target) {
+            router.replace(`/groups/${target.id}?tab=tonight${target.live ? "&enter=1" : ""}`);
+            return;
+          }
+        }
+        if (list.length === 1 && !params.has("all") && !params.has("shortcut") && !sessionStorage.getItem("gamenight-opened")) {
           sessionStorage.setItem("gamenight-opened", "1");
           router.replace(`/groups/${list[0].id}`);
         }
@@ -144,7 +152,7 @@ function MyGroups({ userId, publicGroups }: { userId: string; publicGroups?: Rea
               <Icon name="plus" />
               Create a group
             </Link>
-            <ScanQr />
+            <ScanQr startOpen={params.get("shortcut") === "scan"} />
             <FriendsButton waiting={waiting} />
             <Link href="/global" className="btn">
               <Icon name="users" size={18} />
