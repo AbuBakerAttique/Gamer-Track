@@ -231,6 +231,30 @@ export function Confirm({
   );
 }
 
+// ---------- entry choreography ----------
+
+/**
+ * True for the first moments after a screen appears, then false: a screen's entry choreography
+ * runs on its first paint only, not again when data refreshes or a card is replaced.
+ */
+export function useIntro(ms = 3800) {
+  const [on, setOn] = useState(true);
+  useEffect(() => {
+    const t = setTimeout(() => setOn(false), ms);
+    return () => clearTimeout(t);
+  }, [ms]);
+  return on;
+}
+
+/**
+ * One step of an entry choreography: a motion class from globals.css (enter-rise, enter-slide-r,
+ * enter-line, ...), its delay and its duration in seconds. Nothing once `on` is false.
+ */
+export function enter(on: boolean, motion: string, delay: number, duration?: number): { className: string; style?: React.CSSProperties } {
+  if (!on) return { className: "" };
+  return { className: `enter ${motion}`, style: { "--d": `${delay}s`, ...(duration ? { "--t": `${duration}s` } : {}) } as React.CSSProperties };
+}
+
 /** Runs an async action with a busy flag and an error message. */
 export function useAction() {
   const [busy, setBusy] = useState(false);

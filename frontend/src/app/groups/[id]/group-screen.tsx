@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useParams, useSearchParams } from "next/navigation";
 import { useMemo } from "react";
 import { SignedIn } from "@/components/signed-in";
-import { ErrorNote, Icon, Screen, Spinner, TopBar, type IconName } from "@/components/ui";
+import { ErrorNote, Icon, Screen, Spinner, TopBar, enter, useIntro, type IconName } from "@/components/ui";
 import { useGroup } from "@/lib/use-group";
 import { BadgesTab } from "./badges-tab";
 import { GroupContext, useGroupContext, type Group } from "./context";
@@ -100,6 +100,11 @@ function Tabs() {
   const tab: Tab = tabs.some((t) => t.id === wanted) ? wanted! : "tonight";
   const waiting = view.toConfirm.length + (admin ? view.disputed.length : 0);
   const current = tabs.find((t) => t.id === tab)!;
+  // The header's entry choreography: once, when the group opens (not on each tab).
+  const intro = useIntro();
+  const title = enter(intro, "enter-rise", 0.14, 0.7);
+  const tool = (i: number) => enter(intro, "enter-pop", 0.3 + 0.065 * i, 0.58);
+  const [matchesTool, inviteTool, tvTool] = [tool(0), tool(waiting > 0 ? 1 : 0), tool((waiting > 0 ? 1 : 0) + (admin ? 1 : 0))];
   return (
     <Screen wide full>
       {/* Computers: the group's sections in a sidebar, like a chat app's channels. Phones: tabs on top. */}
@@ -166,7 +171,7 @@ function Tabs() {
           </nav>
           {/* Computers: where you are (the section, then the group), and the group's tools in round glass buttons. */}
           <header className="hidden items-center gap-4 lg:flex">
-            <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+            <div className={`flex min-w-0 flex-1 flex-col gap-0.5 ${title.className}`} style={title.style}>
               <p className="flex items-center gap-1.5 text-sm font-medium text-muted">
                 <Icon name={current.icon} size={16} className="text-accent" />
                 {tab === "tonight" ? "Tonight at" : current.label}
@@ -178,7 +183,7 @@ function Tabs() {
             </div>
             <div className="flex shrink-0 items-center gap-2.5">
               {waiting > 0 && (
-                <Link href={`/groups/${id}?tab=matches`} replace scroll={false} className="tool group relative" aria-label={`Matches: ${waiting} waiting for you`}>
+                <Link href={`/groups/${id}?tab=matches`} replace scroll={false} className={`tool group relative ${matchesTool.className}`} style={matchesTool.style} aria-label={`Matches: ${waiting} waiting for you`}>
                   <Icon name="list" size={22} />
                   <span className="absolute -top-0.5 -right-0.5 grid h-5 min-w-5 place-items-center rounded-full bg-accent px-1 text-xs font-bold text-on-accent" aria-hidden>
                     {waiting}
@@ -187,12 +192,12 @@ function Tabs() {
                 </Link>
               )}
               {admin && (
-                <Link href={`/groups/${id}/invite`} className="tool group relative" aria-label="Invite friends">
+                <Link href={`/groups/${id}/invite`} className={`tool group relative ${inviteTool.className}`} style={inviteTool.style} aria-label="Invite friends">
                   <Icon name="qr" size={22} />
                   <Tip>Invite friends</Tip>
                 </Link>
               )}
-              <Link href={`/groups/${id}/tv`} className="tool group relative" aria-label="TV mode">
+              <Link href={`/groups/${id}/tv`} className={`tool group relative ${tvTool.className}`} style={tvTool.style} aria-label="TV mode">
                 <Icon name="tv" size={22} />
                 <Tip>A big screen for game night: who is on, who is next and the table</Tip>
               </Link>

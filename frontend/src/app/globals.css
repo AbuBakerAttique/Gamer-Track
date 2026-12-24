@@ -407,6 +407,102 @@ body {
 }
 
 
+/* ---------- entry choreography ----------
+   Opt in: .enter plus one motion class, with --d (delay) and --t (duration). Runs on a screen's
+   first paint only (see useIntro in ui.tsx). Fills "backwards", for the backdrop-root reason above. */
+.enter {
+  animation-duration: var(--t, 0.7s);
+  animation-delay: var(--d, 0s);
+  animation-timing-function: var(--e-out);
+  animation-fill-mode: backwards;
+}
+.enter-rise {
+  animation-name: riseIn;
+}
+.enter-slide-l {
+  animation-name: slideL;
+}
+.enter-slide-r {
+  animation-name: slideR;
+}
+.enter-pop {
+  animation-name: popIn;
+}
+.enter-grow {
+  animation-name: growY;
+}
+.enter-line {
+  animation-name: lineUp;
+}
+.enter-wipe {
+  animation-name: wipeRight;
+}
+.enter-draw {
+  animation-name: drawLine;
+}
+.enter-star {
+  animation-name: starIn;
+}
+.enter-soft {
+  animation-timing-function: var(--e-soft);
+}
+.enter-pen {
+  animation-timing-function: var(--e-pen);
+}
+/* Phones: things rise in rather than slide in from the side. */
+@media (max-width: 63.99rem) {
+  .enter-slide-l,
+  .enter-slide-r {
+    animation-name: riseIn;
+  }
+}
+/* A headline line that rises out of a mask. */
+.ln {
+  display: block;
+  overflow: hidden;
+  /* Room for descenders inside the mask. */
+  padding-bottom: 0.1em;
+  margin-bottom: -0.1em;
+}
+.ln > span {
+  display: inline-block;
+}
+
+/* A faint orbit behind the Tonight hero, with a small light travelling along it. */
+.orbit-dot {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #5ee7ff;
+  box-shadow: 0 0 10px 2px rgb(94 231 255 / 0.6);
+  offset-path: path("M 10 130 A 250 80 0 1 1 510 130 A 250 80 0 1 1 10 130");
+  offset-distance: 62%;
+  animation: orbit 48s linear infinite;
+}
+@media (max-width: 63.99rem) {
+  .orbit-dot {
+    animation: none;
+  }
+}
+/* The constellation of tonight's matches: a line drawn through a star over each match. */
+.constellation-line {
+  fill: none;
+  stroke-width: 1;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 0;
+}
+.star-dot {
+  fill: #fff;
+  filter: drop-shadow(0 0 3px rgb(94 231 255 / 0.9));
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
 /* The closing flourish on a hero card: one pass of light across it. */
 .sheen::after {
   content: "";
@@ -490,6 +586,75 @@ body {
   100% {
     opacity: 0;
     transform: scale(2.8);
+  }
+}
+@keyframes riseIn {
+  from {
+    opacity: 0;
+    transform: translateY(var(--ry, 14px));
+  }
+}
+@keyframes slideL {
+  from {
+    opacity: 0;
+    transform: translateX(-26px);
+  }
+}
+@keyframes slideR {
+  from {
+    opacity: 0;
+    transform: translateX(30px) scale(0.985);
+  }
+}
+@keyframes popIn {
+  from {
+    opacity: 0;
+    transform: scale(0.7);
+  }
+}
+@keyframes growY {
+  from {
+    transform: scaleY(0);
+  }
+}
+@keyframes lineUp {
+  from {
+    transform: translateY(115%);
+  }
+}
+@keyframes wipeRight {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+@keyframes drawLine {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+@keyframes starIn {
+  0% {
+    opacity: 0;
+    transform: scale(0);
+  }
+  60% {
+    opacity: 1;
+    transform: scale(1.4);
+    filter: drop-shadow(0 0 7px rgb(94 231 255 / 1));
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+@keyframes orbit {
+  from {
+    offset-distance: 0%;
+  }
+  to {
+    offset-distance: 100%;
   }
 }
 @keyframes sheen {

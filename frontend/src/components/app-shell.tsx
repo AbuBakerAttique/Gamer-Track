@@ -9,7 +9,7 @@ import { APP_NAME } from "@/lib/brand";
 import { GROUPS_CHANGED } from "@/lib/data";
 import { db } from "@/lib/supabase";
 import { FRIENDS_CHANGED } from "./friend-alerts";
-import { Icon, type IconName } from "./ui";
+import { Icon, enter, useIntro, type IconName } from "./ui";
 
 /** Sent on window when the user's groups change here (created, left, deleted), so the rail reloads. */
 
@@ -166,6 +166,11 @@ function Rail() {
     setTip({ label: item.dataset.tip!, x: r.right + 14, y: r.top + r.height / 2 });
   };
   const hideTip = () => setTip(null);
+  // Entry choreography, once when the rail appears: it slides in, then its items rise in turn.
+  const intro = useIntro();
+  const slide = enter(intro, "enter-slide-l", 0.05, 0.9);
+  let n = 0;
+  const rise = () => enter(intro, "enter-rise", 0.15 + 0.05 * n++, 0.6);
   return (
     <>
       {/* A glass rail floating 14px from the top, left and bottom of the screen. */}
@@ -176,34 +181,35 @@ function Rail() {
         onFocus={(e) => showTip(e.target, true)}
         onBlur={hideTip}
         onScroll={hideTip}
-        className="glass-nav sticky top-3.5 my-3.5 ml-3.5 hidden h-[calc(100dvh-1.75rem)] w-[76px] shrink-0 flex-col items-center gap-2 overflow-y-auto rounded-[26px] py-3 [scrollbar-width:none] lg:flex"
+        className={`glass-nav sticky top-3.5 my-3.5 ml-3.5 hidden h-[calc(100dvh-1.75rem)] w-[76px] shrink-0 flex-col items-center gap-2 overflow-y-auto rounded-[26px] py-3 [scrollbar-width:none] lg:flex ${slide.className}`}
+        style={slide.style}
       >
-        <RailItem href="/?all=1" label={`${APP_NAME}: my groups`} active={pathname === "/"}>
+        <RailItem href="/?all=1" label={`${APP_NAME}: my groups`} active={pathname === "/"} enter={rise()} intro={intro}>
           <Image src="/icon.svg" alt="" width={30} height={30} />
         </RailItem>
         <span className="my-1 h-0.5 w-8 shrink-0 rounded-full bg-white/15" aria-hidden />
         {groups.map((g) => (
-          <RailItem key={g.id} href={`/groups/${g.id}`} label={g.live ? `${g.name} · live now` : g.name} active={g.id === groupId} dot={g.live}>
+          <RailItem key={g.id} href={`/groups/${g.id}`} label={g.live ? `${g.name} · live now` : g.name} active={g.id === groupId} dot={g.live} enter={rise()} intro={intro}>
             <span className="text-sm font-black tracking-tight">{initials(g.name)}</span>
           </RailItem>
         ))}
-        <RailItem href="/new" label="Create a group" active={pathname === "/new"} quiet>
+        <RailItem href="/new" label="Create a group" active={pathname === "/new"} quiet enter={rise()} intro={intro}>
           <Icon name="plus" size={22} />
         </RailItem>
         <span className="my-1 h-0.5 w-8 shrink-0 rounded-full bg-white/15" aria-hidden />
-        <RailItem href="/global" label="Global: challenge any player" active={pathname.startsWith("/global") || pathname.startsWith("/u/")} quiet>
+        <RailItem href="/global" label="Global: challenge any player" active={pathname.startsWith("/global") || pathname.startsWith("/u/")} quiet enter={rise()} intro={intro}>
           <Icon name="globe" size={22} />
         </RailItem>
-        <RailItem href="/friends" label={waiting ? `Friends · ${waiting} new` : "Friends"} active={pathname === "/friends"} quiet badge={waiting}>
+        <RailItem href="/friends" label={waiting ? `Friends · ${waiting} new` : "Friends"} active={pathname === "/friends"} quiet badge={waiting} enter={rise()} intro={intro}>
           <Icon name="users" size={22} />
         </RailItem>
-        <RailItem href="/rules" label="How points work" active={pathname === "/rules"} quiet>
+        <RailItem href="/rules" label="How points work" active={pathname === "/rules"} quiet enter={rise()} intro={intro}>
           <Icon name="trophy" size={22} />
         </RailItem>
 
         <div className="mt-auto flex flex-col items-center gap-2 pt-2">
           {profile && (
-            <RailItem href="/account" label={`@${profile.username} · my account`} active={pathname === "/account"}>
+            <RailItem href="/account" label={`@${profile.username} · my account`} active={pathname === "/account"} enter={rise()} intro={intro}>
               <span className="text-base font-black uppercase">{profile.username[0]}</span>
             </RailItem>
           )}
@@ -238,6 +244,8 @@ function RailItem({
   quiet = false,
   dot = false,
   badge = 0,
+  enter: motion,
+  intro = false,
   children,
 }: {
   href: string;
@@ -246,6 +254,10 @@ function RailItem({
   quiet?: boolean;
   dot?: boolean;
   badge?: number;
+  /** Its step in the rail's entry choreography. */
+  enter?: { className: string; style?: React.CSSProperties };
+  /** The rail is appearing: the open page's pip grows in. */
+  intro?: boolean;
   children: React.ReactNode;
 }) {
   const look = active
@@ -254,11 +266,20 @@ function RailItem({
       ? "rounded-full text-white/75 group-hover:-translate-y-px group-hover:bg-white/10 group-hover:text-white"
       : "planet rounded-full text-white/85 group-hover:-translate-y-px group-hover:border-accent/40 group-hover:text-white";
   return (
-    <Link href={href} aria-label={label} data-tip={label} aria-current={active ? "page" : undefined} className="group relative flex w-full shrink-0 justify-center">
+    <Link
+      href={href}
+      aria-label={label}
+      data-tip={label}
+      aria-current={active ? "page" : undefined}
+      className={`group relative flex w-full shrink-0 justify-center ${motion?.className ?? ""}`}
+      style={motion?.style}
+    >
       <span
         aria-hidden
         className={`absolute left-0 w-[5px] rounded-[3px] bg-white shadow-[0_0_12px_rgb(94_231_255/0.7)] transition-all ${
-          active ? "rail-pip top-[9.5px] h-[29px]" : "top-[18px] h-3 scale-y-0 opacity-0 group-hover:scale-y-100 group-hover:opacity-60"
+          active
+            ? `top-[9.5px] h-[29px] ${intro ? "enter enter-grow [--d:0.6s] [--t:0.5s]" : ""}`
+            : "top-[18px] h-3 scale-y-0 opacity-0 group-hover:scale-y-100 group-hover:opacity-60"
         }`}
       />
       <span className={`relative grid size-12 place-items-center transition-all duration-200 ${look}`}>
