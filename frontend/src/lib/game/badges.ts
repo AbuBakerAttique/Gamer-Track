@@ -132,18 +132,19 @@ export function earnedBadges(
   const goalsAgainst = (m: Match) => (m.sideA.includes(playerId) ? m.goalsB : m.goalsA);
 
   if (mine.some(won)) badges.push({ name: "First Win" });
-  for (const n of [5, 10, 25, 50, 100]) if (mine.length >= n) badges.push({ name: `${n} matches` });
+  for (const n of [5, 10, 25, 50, 100, 250]) if (mine.length >= n) badges.push({ name: `${n} matches` });
 
   const sets = [streakSet(matches, playerId, 1, now), streakSet(matches, playerId, 2, now)];
   const bestWin = Math.max(...sets.map((x) => x.bestWin));
-  for (const n of [3, 5, 10]) if (bestWin >= n) badges.push({ name: `${n} wins in a row` });
+  for (const n of [3, 5, 10, 15]) if (bestWin >= n) badges.push({ name: `${n} wins in a row` });
   const bestUnbeaten = Math.max(...sets.map((x) => x.bestUnbeaten));
   if (bestUnbeaten >= 5) badges.push({ name: "5 unbeaten" });
   if (bestUnbeaten >= 10) badges.push({ name: "10 unbeaten" });
+  if (bestUnbeaten >= 20) badges.push({ name: "20 unbeaten" });
 
   // Weekly streak: weeks in a row with at least one match, 1v1 and 2v2 together.
   const bestWeekly = weeklyRun(new Set(mine.map((m) => weekOf(m.playedAt))), now).best;
-  for (const n of [4, 8]) if (bestWeekly >= n) badges.push({ name: `${n} weeks in a row` });
+  for (const n of [4, 8, 12]) if (bestWeekly >= n) badges.push({ name: `${n} weeks in a row` });
 
   // Bounce Back: a win straight after 3 or more losses in a row (1v1 and 2v2 together).
   let losses = 0;
@@ -187,7 +188,7 @@ export function earnedBadges(
   }
   if (bestScoringRun >= 10) badges.push({ name: "Always Scores" });
   const totalGoals = mine.reduce((sum, m) => sum + goalsFor(m), 0);
-  for (const n of [50, 100, 200, 500]) if (totalGoals >= n) badges.push({ name: `${n} goals` });
+  for (const n of [50, 100, 200, 500, 1000]) if (totalGoals >= n) badges.push({ name: `${n} goals` });
   if (mine.filter((m) => sizeOf(m) === 2 && won(m)).length >= 10) badges.push({ name: "Dynamic Duo" });
   if (mine.filter((m) => sizeOf(m) === 2).length >= 25) badges.push({ name: "Team Player" });
   if (mine.filter((m) => resultFor(m, playerId) === 0.5).length >= 5) badges.push({ name: "Draw Specialist" });
@@ -248,6 +249,7 @@ export function earnedBadges(
   const cleanSheets = mine.filter((m) => goalsAgainst(m) === 0).length;
   if (cleanSheets >= 1) badges.push({ name: "Clean Sheet" });
   if (cleanSheets >= 10) badges.push({ name: "10 clean sheets" });
+  if (cleanSheets >= 25) badges.push({ name: "25 clean sheets" });
   let sheetRun = 0;
   let bestSheetRun = 0;
   for (const m of mine) {
@@ -255,6 +257,51 @@ export function earnedBadges(
     bestSheetRun = Math.max(bestSheetRun, sheetRun);
   }
   if (bestSheetRun >= 3) badges.push({ name: "Shutout Streak" });
+  if (bestSheetRun >= 5) badges.push({ name: "Fortress" });
+
+  // Wins in total.
+  const wins = mine.filter(won);
+  for (const n of [25, 50, 100]) if (wins.length >= n) badges.push({ name: `${n} wins` });
+  if (wins.filter((m) => sizeOf(m) === 1).length >= 25) badges.push({ name: "Lone Wolf" });
+  if (wins.filter((m) => sizeOf(m) === 2).length >= 25) badges.push({ name: "Brothers in Arms" });
+  // Close and tidy wins.
+  if (wins.filter((m) => goalsFor(m) - goalsAgainst(m) === 1).length >= 5) badges.push({ name: "Nail-biter" });
+  if (wins.filter((m) => goalsFor(m) === 1 && goalsAgainst(m) === 0).length >= 5) badges.push({ name: "One-Nil Merchant" });
+  if (mine.filter((m) => m.penaltyWinner && m.penaltyWinner === mySide(m)).length >= 5) badges.push({ name: "Shootout King" });
+
+  // Runs: 3 draws in a row; scoring in 20 in a row.
+  let drawRun = 0;
+  let bestDrawRun = 0;
+  for (const m of mine) {
+    drawRun = resultFor(m, playerId) === 0.5 ? drawRun + 1 : 0;
+    bestDrawRun = Math.max(bestDrawRun, drawRun);
+  }
+  if (bestDrawRun >= 3) badges.push({ name: "Even Steven" });
+  if (bestScoringRun >= 20) badges.push({ name: "Goal Streak" });
+
+  // Sharpshooter: 3 or more goals a match on average, over 10 or more matches.
+  if (mine.length >= 10 && totalGoals / mine.length >= 3) badges.push({ name: "Sharpshooter" });
+
+  // Nights: 20 matches, or 10 wins, in one session; and 10 different sessions played in.
+  if ([...nights.values()].some((n) => n.length >= 20)) badges.push({ name: "Iron Man" });
+  if ([...nights.values()].some((n) => n.filter(won).length >= 10)) badges.push({ name: "Unstoppable Night" });
+  if (nights.size >= 10) badges.push({ name: "Season Ticket" });
+
+  // 1v1 rivals: the same one 25 times, 10 different ones, and beating the one who beat you last time.
+  if ([...opponents.values()].some((n) => n >= 25)) badges.push({ name: "Arch Rivals" });
+  if (opponents.size >= 10) badges.push({ name: "Social Butterfly" });
+  const lastAgainst = new Map<string, number>();
+  let revenge = false;
+  for (const m of mine.filter((x) => sizeOf(x) === 1)) {
+    const other = m.sideA.includes(playerId) ? m.sideB[0] : m.sideA[0];
+    const r = resultFor(m, playerId)!;
+    if (r === 1 && lastAgainst.get(other) === 0) revenge = true;
+    lastAgainst.set(other, r);
+  }
+  if (revenge) badges.push({ name: "Revenge" });
+
+  // Club Hopper: 10 different clubs.
+  if (clubs.size >= 10) badges.push({ name: "Club Hopper" });
 
   for (const c of champions.filter((x) => x.playerId === playerId)) {
     badges.push({ name: "Season Champion", detail: `${c.size === 1 ? "1v1" : "2v2"} · ${monthName(c.season)}` });

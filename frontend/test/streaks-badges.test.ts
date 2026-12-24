@@ -105,7 +105,8 @@ describe("earned badges", () => {
     const badges = names(earnedBadges("a", ms, [], [], NOW));
     assert.deepEqual(badges, [
       "First Win", "5 matches", "10 matches", "3 wins in a row", "5 wins in a row", "10 wins in a row", "5 unbeaten", "10 unbeaten", "Always Scores",
-      "Rivals", "Big Night", "Marathon", "Goal Machine", "Clean Sheet", "10 clean sheets", "Shutout Streak",
+      "Rivals", "Big Night", "Marathon", "Goal Machine", "Clean Sheet", "10 clean sheets", "Shutout Streak", "Fortress", "Nail-biter",
+      "One-Nil Merchant", "Unstoppable Night",
     ]);
     assert.deepEqual(names(earnedBadges("b", ms, [], [], NOW)), ["5 matches", "10 matches", "Rivals", "Marathon"]);
   });
@@ -134,6 +135,29 @@ describe("earned badges", () => {
     assert.ok(win(0, 0).includes("Bore Draw") && !win(1, 1).includes("Bore Draw"));
     const scoring = Array.from({ length: 10 }, () => one("a", "b", 1, 1, { sessionId: null }));
     assert.ok(got("a", scoring).includes("Always Scores") && !got("a", scoring.slice(1)).includes("Always Scores"));
+  });
+
+  test("the 25 added later: wins, runs, rivals, nights and clubs", () => {
+    const got = (id: string, ms: Match[]) => names(earnedBadges(id, ms, [], [], NOW));
+    // Revenge: beat b straight after losing to b.
+    assert.ok(got("a", [one("a", "b", 0, 1), one("a", "b", 2, 0)]).includes("Revenge"));
+    assert.ok(!got("a", [one("a", "b", 2, 0), one("a", "b", 2, 0)]).includes("Revenge"));
+    // Even Steven: 3 draws in a row.
+    const draws = Array.from({ length: 3 }, () => one("a", "b", 1, 1));
+    assert.ok(got("a", draws).includes("Even Steven") && !got("a", draws.slice(1)).includes("Even Steven"));
+    // 25 wins and Lone Wolf (25 in 1v1).
+    const wins25 = Array.from({ length: 25 }, () => one("a", "b", 2, 0, { sessionId: null }));
+    assert.ok(got("a", wins25).includes("25 wins") && got("a", wins25).includes("Lone Wolf"));
+    assert.ok(!got("a", wins25.slice(1)).includes("25 wins"));
+    // Sharpshooter: 3 a match over 10; not over 9.
+    const sharp = Array.from({ length: 10 }, () => one("a", "b", 3, 4, { sessionId: null }));
+    assert.ok(got("a", sharp).includes("Sharpshooter") && !got("a", sharp.slice(1)).includes("Sharpshooter"));
+    // Club Hopper: 10 different clubs. Social Butterfly: 10 different opponents.
+    const clubs = Array.from({ length: 10 }, (_, i) => one("a", `o${i}`, 1, 0, { sessionId: null, clubA: `Club ${i}` }));
+    assert.ok(got("a", clubs).includes("Club Hopper") && got("a", clubs).includes("Social Butterfly"));
+    // Iron Man: 20 matches in one session.
+    const night = Array.from({ length: 20 }, () => one("a", "b", 0, 1));
+    assert.ok(got("a", night).includes("Iron Man") && !got("a", night.slice(1)).includes("Iron Man"));
   });
 
   test("newer badges: bounce back, draws, penalties, opponents, clubs, weeks in a row", () => {
