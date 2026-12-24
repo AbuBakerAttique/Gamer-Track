@@ -1,9 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useId, useState } from "react";
 import { ShareCardButton } from "@/components/share-card";
-import { Confirm, Empty, ErrorNote, Icon, Segmented, useAction } from "@/components/ui";
+import { Confirm, Empty, ErrorNote, Icon, Segmented, enter, useAction, useIntro } from "@/components/ui";
 import { monthName, ordinal, plural, shortDate } from "@/lib/format";
 import { seasonsPlayed } from "@/lib/game/cards";
 import { seasonOf } from "@/lib/game/rankings";
@@ -23,12 +23,21 @@ const MODES: { value: Mode; label: string; hint: string }[] = [
 
 export function TonightTab() {
   const { view } = useGroupContext();
-  // Phones: one column. Computers: the sections flow into two columns.
+  // Phones: one column. Computers: a live session has its own layout (the hero, and a column
+  // beside it); otherwise the sections flow into two columns.
+  if (view.session) {
+    return (
+      <div className="flex flex-col gap-5">
+        <SeasonCardReady />
+        <LiveSession />
+      </div>
+    );
+  }
   return (
     <div className="flex flex-col gap-5 lg:grid lg:grid-cols-2 lg:items-start">
       <SeasonCardReady />
-      {view.session ? <LiveSession /> : <NoSession />}
-      {!view.session && <ReadyToPlay />}
+      <NoSession />
+      <ReadyToPlay />
     </div>
   );
 }
@@ -82,143 +91,195 @@ function LiveSession() {
   const flip = useFlip(view.waiting.map((w) => w.playerId).join());
   const team = (ids: string[]) => ids.map(name).join(" + ");
   const streak = s && session.mode === "winner" ? view.streaks[s.sideA[0]]?.[session.size === 1 ? "1v1" : "2v2"]?.win ?? 0 : 0;
+  // The entry choreography runs when the tab opens, not when a new pairing replaces the hero.
+  const intro = useIntro();
+  const e = (motion: string, delay: number, duration?: number) => enter(intro, motion, delay, duration);
+  const [label, chip, line1, line2, meta, body, primary, tools, queueLine, waitingCard, soFarCard] = [
+    e("enter-rise", 0.4, 0.7),
+    e("enter-wipe", 0.44, 0.8),
+    e("enter-line", 0.56, 1.05),
+    e("enter-line", 0.67, 1.05),
+    e("enter-rise enter-soft", 0.85, 0.9),
+    e("enter-rise enter-soft", 0.9, 0.9),
+    e("enter-rise", 1.0, 0.7),
+    e("enter-rise", 1.08, 0.7),
+    e("enter-slide-r", 0.8, 0.95),
+    e("enter-slide-r", 0.8, 0.95),
+    e("enter-slide-r", 0.91, 0.95),
+  ];
 
   return (
-    <>
-      {s ? (
-        <section key={[...s.sideA, ...s.sideB].join()} className="card animate-slide-in flex flex-col gap-3 p-5">
-          <div className="flex items-center justify-between">
-            <span className="label">Now playing · {session.size === 1 ? "1v1" : "2v2"}{chosenNow && " · chosen"}</span>
-            <span className="tag tag-live">Live now</span>
-          </div>
-          <h2 className="display text-[40px]">
-            {team(s.sideA)} <span className="italic text-muted">v</span> <span className="glow text-accent">{team(s.sideB)}</span>
-          </h2>
-          <p className="text-sm text-muted">
-            {view.defaultHalfLength} minute halves
-            {s.teamRatings && ` · team ratings ${s.teamRatings[0]} v ${s.teamRatings[1]}, gap ${Math.abs(s.teamRatings[0] - s.teamRatings[1])}`}
-            {streak >= 1 && ` · ${name(s.sideA[0])} is on ${plural(streak, "win")} in a row`}
-          </p>
-          <p className="text-sm">
-            <span className="font-semibold text-accent">Why: </span>
-            {s.reason}
-          </p>
-          {(admin || inSuggestion) && (
-            <button className="btn-primary" onClick={() => setDraft({ sideA: s.sideA, sideB: s.sideB, size: session.size })}>
-              Enter result
-              <Icon name="arrow" />
-            </button>
-          )}
-          {admin && (
-            <div className="flex gap-2">
-              <button
-                className="btn flex-1"
-                disabled={busy}
-                onClick={() =>
-                  run(async () => {
-                    setChosen(null);
-                    const skipping = [...s.sideA, ...s.sideB];
-                    await db().skip(view.id, skipping);
-                    // 2v2 with four left: save the even split as the order of who is here, so
-                    // every screen shows the same teams (see suggest).
-                    const left = session.present.filter((id) => !skipping.includes(id) && !session.skipped.includes(id));
-                    if (session.size === 2 && left.length === 4) {
-                      const split = bestSplit(left, rating2v2);
-                      const ordered = withTeamsInOrder(session.present, split.sideA, split.sideB);
-                      if (ordered.join() !== session.present.join()) await db().setSession(view.id, session.mode, session.size, ordered);
-                    }
-                    // Round robin with two left who have played each other: skip them too, so the
-                    // skip is set aside and the next pair still to play is suggested (as before).
-                    const playedEachOther = (x: string, y: string) =>
-                      sessionMatches.some((m) => m.sideA.length === 1 && [m.sideA[0], m.sideB[0]].sort().join() === [x, y].sort().join());
-                    if (session.mode === "round_robin" && left.length === 2 && playedEachOther(left[0], left[1])) await db().skip(view.id, left);
-                    await reload();
-                  })
-                }
-              >
-                <Icon name="skip" size={18} />
-                Skip
-              </button>
-              <button className="btn flex-1" onClick={() => setChoosing(true)}>
-                <Icon name="swap" size={18} />
-                Change players
-              </button>
+    // Computers: the hero with the session's controls, and a 320px column beside it for the queue
+    // and tonight's results. Phones: one column, in the order the parts appear below (order-*).
+    <div className="flex flex-col gap-5 lg:grid lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start lg:gap-6">
+      <div className="flex flex-col gap-5 max-lg:contents">
+        {s ? (
+          <section
+            key={[...s.sideA, ...s.sideB].join()}
+            className={`card card-hero animate-slide-in flex flex-col gap-3 p-5 max-lg:order-1 lg:p-7 ${intro ? "sheen" : ""}`}
+            style={{ "--sheen-delay": "2.4s" } as React.CSSProperties}
+          >
+            <Orbit />
+            <div className="flex items-center justify-between gap-2">
+              <span className={`label ${label.className}`} style={label.style}>
+                Now playing · {session.size === 1 ? "1v1" : "2v2"}
+                {chosenNow && " · chosen"}
+              </span>
+              <span className={`tag tag-live ${chip.className}`} style={chip.style}>
+                Live now
+              </span>
             </div>
-          )}
-        </section>
-      ) : view.roundRobinDone ? (
-        <section className="card flex flex-col gap-3 p-5">
-          <h2 className="display text-3xl">Round robin done</h2>
-          <p className="text-muted">Everyone here has played everyone. Time to end the session?</p>
-          {admin && (
-            <button className="btn-primary" onClick={() => setEnding(true)}>
-              End session
-            </button>
-          )}
-        </section>
-      ) : (
-        <Empty title="Not enough players yet">
-          Tick at least {session.size * 2} players who are here to get a suggestion.
-        </Empty>
-      )}
-      {error && <ErrorNote message={error} />}
-
-      {myPlace >= 0 && !inSuggestion && <p className="text-center font-semibold">You are {ordinal(myPlace + 1)} in the queue</p>}
-
-      {view.waiting.length > 0 && (
-        <section className="flex flex-col gap-2">
-          <h3 className="label">Waiting</h3>
-          <ol ref={flip} className="flex flex-col gap-1">
-            {view.waiting.map((w, i) => (
-              <li key={w.playerId} data-flip={w.playerId} className="flex min-h-11 items-center gap-3 rounded-2xl bg-surface px-4">
-                <span className="w-5 text-muted tabular-nums">{i + 1}</span>
-                <span className="flex flex-1 items-center gap-2 font-semibold">
-                  {name(w.playerId)}
-                  {w.playerId === me && <span className="text-muted">(you)</span>}
-                  <StreakChip playerId={w.playerId} size={session.size} />
+            <h2 className="display text-[clamp(2rem,9vw,2.75rem)] lg:text-[3.25rem]">
+              <span className="ln">
+                <span className={line1.className} style={line1.style}>
+                  <span className="glow">{team(s.sideA)}</span> <span className="font-normal text-muted italic">v</span>
                 </span>
-                <span className="text-sm text-muted">played {w.played}</span>
-              </li>
-            ))}
-          </ol>
-        </section>
-      )}
-
-      {admin ? <SessionControls /> : <MyPresence />}
-
-      {sessionMatches.length > 0 && (
-        <section className="flex flex-col gap-2">
-          <div className="flex items-center justify-between">
-            <h3 className="label">Tonight so far</h3>
-            <ShareCardButton
-              title="Result card"
-              label="Share last result"
-              className="btn-quiet -mr-3 min-h-9 px-3 text-sm"
-              iconSize={16}
-              request={() => {
-                const latest = sessionMatches[sessionMatches.length - 1];
-                return latest ? { kind: "result", groupId: view.id, ref: latest.id } : null;
-              }}
-            />
+              </span>{" "}
+              <span className="ln">
+                <span className={line2.className} style={line2.style}>
+                  <span className="glow">{team(s.sideB)}</span>
+                </span>
+              </span>
+            </h2>
+            <p className={`text-sm text-muted ${meta.className}`} style={meta.style}>
+              {view.defaultHalfLength} minute halves
+              {s.teamRatings && ` · team ratings ${s.teamRatings[0]} v ${s.teamRatings[1]}, gap ${Math.abs(s.teamRatings[0] - s.teamRatings[1])}`}
+              {streak >= 1 && ` · ${name(s.sideA[0])} is on ${plural(streak, "win")} in a row`}
+            </p>
+            <p className={`text-[15px] leading-6 font-medium text-foreground/92 ${body.className}`} style={body.style}>
+              <span className="font-semibold text-accent">Why: </span>
+              {s.reason}
+            </p>
+            {(admin || inSuggestion) && (
+              <button className={`btn-primary ${primary.className}`} style={primary.style} onClick={() => setDraft({ sideA: s.sideA, sideB: s.sideB, size: session.size })}>
+                Enter result
+                <Icon name="arrow" />
+              </button>
+            )}
+            {admin && (
+              <div className={`flex gap-2 ${tools.className}`} style={tools.style}>
+                <button
+                  className="btn flex-1"
+                  disabled={busy}
+                  onClick={() =>
+                    run(async () => {
+                      setChosen(null);
+                      const skipping = [...s.sideA, ...s.sideB];
+                      await db().skip(view.id, skipping);
+                      // 2v2 with four left: save the even split as the order of who is here, so
+                      // every screen shows the same teams (see suggest).
+                      const left = session.present.filter((id) => !skipping.includes(id) && !session.skipped.includes(id));
+                      if (session.size === 2 && left.length === 4) {
+                        const split = bestSplit(left, rating2v2);
+                        const ordered = withTeamsInOrder(session.present, split.sideA, split.sideB);
+                        if (ordered.join() !== session.present.join()) await db().setSession(view.id, session.mode, session.size, ordered);
+                      }
+                      // Round robin with two left who have played each other: skip them too, so the
+                      // skip is set aside and the next pair still to play is suggested (as before).
+                      const playedEachOther = (x: string, y: string) =>
+                        sessionMatches.some((m) => m.sideA.length === 1 && [m.sideA[0], m.sideB[0]].sort().join() === [x, y].sort().join());
+                      if (session.mode === "round_robin" && left.length === 2 && playedEachOther(left[0], left[1])) await db().skip(view.id, left);
+                      await reload();
+                    })
+                  }
+                >
+                  <Icon name="skip" size={18} />
+                  Skip
+                </button>
+                <button className="btn flex-1" onClick={() => setChoosing(true)}>
+                  <Icon name="swap" size={18} />
+                  Change players
+                </button>
+              </div>
+            )}
+            {sessionMatches.length > 0 && <Constellation matches={sessionMatches} intro={intro} />}
+          </section>
+        ) : view.roundRobinDone ? (
+          <section className="card flex flex-col gap-3 p-5 max-lg:order-1">
+            <h2 className="display text-3xl">Round robin done</h2>
+            <p className="text-muted">Everyone here has played everyone. Time to end the session?</p>
+            {admin && (
+              <button className="btn-primary" onClick={() => setEnding(true)}>
+                End session
+              </button>
+            )}
+          </section>
+        ) : (
+          <div className="max-lg:order-1">
+            <Empty title="Not enough players yet">
+              Tick at least {session.size * 2} players who are here to get a suggestion.
+            </Empty>
           </div>
-          {admin && <p className="text-xs text-muted">Tap a result to fix the score or who played.</p>}
-          <ResultList
-            ids={sessionMatches.map((m) => m.id).reverse()}
-            onEdit={admin ? (m) => setDraft({ sideA: m.sideA, sideB: m.sideB, size: m.sideA.length === 2 ? 2 : 1, edit: m }) : undefined}
-          />
-        </section>
-      )}
+        )}
+        {error && (
+          <div className="max-lg:order-1">
+            <ErrorNote message={error} />
+          </div>
+        )}
 
-      <Link href={`/groups/${view.id}/tv`} className="btn lg:hidden">
-        <Icon name="tv" size={18} />
-        Show on a TV
-      </Link>
+        <div className="max-lg:order-4">{admin ? <SessionControls /> : <MyPresence />}</div>
 
-      {admin && (
-        <button className="btn-danger" onClick={() => setEnding(true)}>
-          End session
-        </button>
-      )}
+        <Link href={`/groups/${view.id}/tv`} className="btn max-lg:order-6 lg:hidden">
+          <Icon name="tv" size={18} />
+          Show on a TV
+        </Link>
+
+        {admin && (
+          <button className="btn-danger max-lg:order-7" onClick={() => setEnding(true)}>
+            End session
+          </button>
+        )}
+      </div>
+
+      <div className="flex flex-col gap-5 max-lg:contents">
+        {myPlace >= 0 && !inSuggestion && (
+          <p className={`text-center font-semibold max-lg:order-2 ${queueLine.className}`} style={queueLine.style}>
+            You are {ordinal(myPlace + 1)} in the queue
+          </p>
+        )}
+
+        {view.waiting.length > 0 && (
+          <section className={`card flex flex-col gap-2 max-lg:order-3 ${waitingCard.className}`} style={waitingCard.style}>
+            <h3 className="label">Waiting</h3>
+            <ol ref={flip} className="flex flex-col gap-1">
+              {view.waiting.map((w, i) => (
+                <li key={w.playerId} data-flip={w.playerId} className="flex min-h-11 items-center gap-3 rounded-2xl bg-white/6 px-4">
+                  <span className="w-5 text-muted tabular-nums">{i + 1}</span>
+                  <span className="flex flex-1 items-center gap-2 font-semibold">
+                    {name(w.playerId)}
+                    {w.playerId === me && <span className="text-muted">(you)</span>}
+                    <StreakChip playerId={w.playerId} size={session.size} />
+                  </span>
+                  <span className="text-sm whitespace-nowrap text-muted">played {w.played}</span>
+                </li>
+              ))}
+            </ol>
+          </section>
+        )}
+
+        {sessionMatches.length > 0 && (
+          <section className={`card flex flex-col gap-2 max-lg:order-5 ${soFarCard.className}`} style={soFarCard.style}>
+            <div className="flex items-center justify-between">
+              <h3 className="label">Tonight so far</h3>
+              <ShareCardButton
+                title="Result card"
+                label="Share last result"
+                className="btn-quiet -mr-3 min-h-9 px-3 text-sm"
+                iconSize={16}
+                request={() => {
+                  const latest = sessionMatches[sessionMatches.length - 1];
+                  return latest ? { kind: "result", groupId: view.id, ref: latest.id } : null;
+                }}
+              />
+            </div>
+            {admin && <p className="text-xs text-muted">Tap a result to fix the score or who played.</p>}
+            <ResultList
+              ids={sessionMatches.map((m) => m.id).reverse()}
+              onEdit={admin ? (m) => setDraft({ sideA: m.sideA, sideB: m.sideB, size: m.sideA.length === 2 ? 2 : 1, edit: m }) : undefined}
+            />
+          </section>
+        )}
+      </div>
 
       <MatchSheet draft={draft} onClose={() => setDraft(null)} />
       <PickPlayersSheet
@@ -255,7 +316,78 @@ function LiveSession() {
         onClose={() => setEnding(false)}
         onConfirm={async () => (await db().endSession(view.id), await reload())}
       />
-    </>
+    </div>
+  );
+}
+
+/** A faint orbit behind the hero, with a small light travelling along it (still on phones). */
+function Orbit() {
+  return (
+    <div aria-hidden className="pointer-events-none absolute -top-12 -right-40 -z-10 h-[260px] w-[520px] -rotate-[14deg]">
+      <svg width="520" height="260" viewBox="0 0 520 260" fill="none" stroke="rgb(255 255 255 / 0.08)">
+        <ellipse cx="260" cy="130" rx="250" ry="80" />
+        <ellipse cx="260" cy="130" rx="178" ry="54" />
+      </svg>
+      <span className="orbit-dot" />
+    </div>
+  );
+}
+
+const initialsOf = (name: string) => {
+  const words = name.split(/\s+/).filter(Boolean);
+  return (words.length > 1 ? words.slice(0, 2).map((w) => [...w][0]).join("") : [...(words[0] ?? "?")].slice(0, 2).join("")).toUpperCase();
+};
+
+/**
+ * Tonight's matches as a constellation along the bottom of the hero: a small glass cell per match
+ * (the score and the winner's initials), joined by a line through a star over each. Bigger wins sit
+ * higher. Decorative: "Tonight so far" lists the same results.
+ */
+function Constellation({ matches, intro }: { matches: Match[]; intro: boolean }) {
+  const { name } = useGroupContext();
+  // React's ids can hold characters that don't belong in url(#...).
+  const gradient = `line${useId().replace(/[^\w-]/g, "")}`;
+  const CELL = 64;
+  const STEP = CELL + 10;
+  const width = matches.length * STEP - 10;
+  const points = matches.map((m, i) => [i * STEP + CELL / 2, 22 - Math.min(Math.abs(m.goalsA - m.goalsB), 4) * 4] as const);
+  const lineAt = 1.5;
+  const lineFor = 1.6;
+  const line = enter(intro, "enter-draw enter-pen", lineAt, lineFor);
+  return (
+    <div aria-hidden className="-mx-5 -mb-5 mt-1 overflow-x-auto border-t border-white/10 px-5 pt-3 pb-4 [scrollbar-width:none] lg:-mx-7 lg:-mb-7 lg:px-7">
+      <div style={{ width }}>
+        <svg width={width} height="28" className="block overflow-visible">
+          <defs>
+            <linearGradient id={gradient} gradientUnits="userSpaceOnUse" x1="0" y1="0" x2={width} y2="0">
+              <stop offset="0" stopColor="rgb(94 231 255 / 0.7)" />
+              <stop offset="1" stopColor="rgb(167 139 250 / 0.6)" />
+            </linearGradient>
+          </defs>
+          {points.length > 1 && (
+            <polyline points={points.map((p) => p.join(",")).join(" ")} pathLength={1} stroke={`url(#${gradient})`} className={`constellation-line ${line.className}`} style={line.style} />
+          )}
+          {points.map(([x, y], i) => {
+            const star = enter(intro, "enter-star", lineAt + lineFor * 0.85 * (points.length > 1 ? i / (points.length - 1) : 0), 0.6);
+            return <circle key={matches[i].id} cx={x} cy={y} r="2.5" className={`star-dot ${star.className}`} style={star.style} />;
+          })}
+        </svg>
+        <ol className="mt-1 flex gap-2.5">
+          {matches.map((m, i) => {
+            const winners = m.goalsA > m.goalsB ? m.sideA : m.goalsB > m.goalsA ? m.sideB : [];
+            const cell = enter(intro, "enter-rise", 1.26 + 0.07 * Math.min(i, 12), 0.6);
+            return (
+              <li key={m.id} style={{ width: CELL, ...cell.style }} className={`glass-chip flex flex-col items-center rounded-xl py-1.5 ${cell.className}`}>
+                <span className="num text-sm font-semibold">
+                  {m.goalsA}-{m.goalsB}
+                </span>
+                <span className="text-[11px] font-semibold tracking-wide text-muted">{winners.length ? winners.map((id) => initialsOf(name(id))).join("+") : "–"}</span>
+              </li>
+            );
+          })}
+        </ol>
+      </div>
+    </div>
   );
 }
 
