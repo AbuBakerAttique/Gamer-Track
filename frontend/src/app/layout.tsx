@@ -25,7 +25,10 @@ export const metadata: Metadata = {
   metadataBase: new URL(siteUrl()),
   title: { default: APP_NAME, template: `%s · ${APP_NAME}` },
   description: "Run your game night from one phone: whose turn it is, the scores and the table.",
-  appleWebApp: { capable: true, title: APP_NAME, statusBarStyle: "black-translucent" },
+  // "default", not "black-translucent": with the page drawn under the status bar, recent iOS gives the
+  // installed app a page that is short by the status bar's height, so the bottom of the screen showed
+  // an empty strip and anything pinned to the bottom (the tab bar) sat that much too high.
+  appleWebApp: { capable: true, title: APP_NAME, statusBarStyle: "default" },
 };
 
 export const viewport: Viewport = {
