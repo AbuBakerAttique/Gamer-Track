@@ -186,7 +186,7 @@ test.describe("signed in", () => {
     await expect(page.getByRole("button", { name: "Player card" })).toBeVisible();
   });
   test("friends", async () => visit(page, "/friends", "Friends"));
-  test("tab bar: four tabs on phones, the current one marked; none on computers (#72)", async ({}, info) => {
+  test("tab bar: five tabs on phones, the current one marked; none on computers (#72)", async ({}, info) => {
     await visit(page, "/friends", "Friends");
     const bar = page.getByRole("navigation", { name: "Main" });
     if (info.project.name === "computer") {
@@ -194,7 +194,7 @@ test.describe("signed in", () => {
       return;
     }
     await expect(bar).toBeVisible();
-    await expect(bar.getByRole("link")).toHaveText(["Groups", "Global", "Friends", "Account"]);
+    await expect(bar.getByRole("link")).toHaveText(["Groups", "Global", "Friends", "Badges", "Account"]);
     await expect(bar.locator('[aria-current="page"]')).toHaveText("Friends");
     await bar.getByRole("link", { name: "Account" }).click();
     await expect(page).toHaveURL(/\/account$/);
