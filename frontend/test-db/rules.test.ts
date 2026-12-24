@@ -764,9 +764,13 @@ describe("global", () => {
     assert.deepEqual(await kid.data.myGlobal(), { publicProfile: false, country: "PK", psnId: "", adult: false });
     await kid.data.confirmAdult();
     await refused(kid.data.setGlobalProfile(true, "PK", "1bad id"), 400, /PSN/);
-    // A public profile without a PSN ID is allowed; challenges still need one.
+    // A public profile without a PSN ID is allowed, and so is a challenge (owner, 24 December 2026).
     await kid.data.setGlobalProfile(true, "PK", "");
-    await refused(kid.data.sendChallenge((await globalUser("kidfoe", "PsnKidFoe")).username, 4), 400, /PSN/);
+    const kidFoe = await globalUser("kidfoe", "");
+    const sent = await kid.data.sendChallenge(kidFoe.username, 4);
+    await kidFoe.data.respondChallenge(sent, true);
+    // Accepted: neither has a PSN ID, so none is shown.
+    assert.ok(!(await kid.data.myChallenges()).find((x) => x.id === sent)!.psnId, "no PSN ID to show");
     await kid.data.setGlobalProfile(true, "PK", "KidGamer");
     for (const table of ["private_profiles", "challenges", "blocks", "reports"]) {
       const { data } = await kid.db.from(table).select("*");

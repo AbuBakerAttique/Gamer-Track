@@ -2,8 +2,9 @@
 
 import { useParams } from "next/navigation";
 import { useMemo, useState } from "react";
+import { ChallengeForm } from "@/components/challenge-form";
 import { SignedIn } from "@/components/signed-in";
-import { Confirm, Empty, ErrorNote, Screen, Segmented, Sheet, Spinner, TopBar, useAction } from "@/components/ui";
+import { Confirm, Empty, ErrorNote, Screen, Sheet, Spinner, TopBar, useAction } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
 import { countryName } from "@/lib/countries";
 import { globalTable, PROVISIONAL_UNTIL } from "@/lib/game/global";
@@ -61,7 +62,7 @@ function Profile() {
               ) : open ? (
                 <p className="text-sm text-muted">You have an open challenge with @{row.username}. See it on the Global page.</p>
               ) : (
-                <ChallengeButton username={row.username} canChallenge={g.me.adult && !!g.me.psnId} onDone={g.reload} />
+                <ChallengeButton username={row.username} adult={g.me.adult} onDone={g.reload} />
               )}
               <SafetyButtons username={row.username} blocked={blocked} onDone={g.reload} />
             </>
@@ -72,23 +73,11 @@ function Profile() {
   );
 }
 
-function ChallengeButton({ username, canChallenge, onDone }: { username: string; canChallenge: boolean; onDone: () => Promise<void> }) {
-  const [half, setHalf] = useState(4);
-  const [sent, setSent] = useState(false);
-  const { busy, error, run } = useAction();
-  if (!canChallenge) return <p className="text-sm text-muted">To send a challenge, confirm you are 18 or over and add your PSN ID on the Global page.</p>;
+function ChallengeButton({ username, adult, onDone }: { username: string; adult: boolean; onDone: () => Promise<void> }) {
   return (
     <section className="card flex flex-col gap-3 p-5">
       <h2 className="font-bold">Challenge @{username}</h2>
-      <div className="flex flex-col gap-2">
-        <span className="label">Half length (minutes)</span>
-        <Segmented label="Half length" value={half} onChange={setHalf} options={[3, 4, 5, 6].map((n) => ({ value: n, label: n }))} />
-      </div>
-      <p className="text-xs text-muted">If they accept, you each see the other&apos;s PSN ID and arrange the match on PlayStation.</p>
-      {error && <ErrorNote message={error} />}
-      <button className="btn-primary" disabled={busy || sent} onClick={() => run(async () => (await db().sendChallenge(username, half), setSent(true), await onDone()))}>
-        {sent ? "Challenge sent" : "Send challenge"}
-      </button>
+      <ChallengeForm username={username} adult={adult} onDone={onDone} />
     </section>
   );
 }

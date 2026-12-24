@@ -2,10 +2,11 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
+import { ChallengeForm } from "@/components/challenge-form";
 import { OfflineBar } from "@/components/offline-bar";
 import { ShareCardButton } from "@/components/share-card";
 import { SignedIn } from "@/components/signed-in";
-import { Confirm, Empty, ErrorNote, Icon, Screen, Spinner, TopBar, useAction } from "@/components/ui";
+import { Confirm, Empty, ErrorNote, Icon, Screen, Sheet, Spinner, TopBar, useAction } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
 import { countries, countryFlag, countryName } from "@/lib/countries";
 import { plural } from "@/lib/format";
@@ -75,7 +76,14 @@ function Global() {
       )}
       {g.me.publicProfile && mine && <MyCards />}
       <Challenges list={g.challenges} onDone={g.reload} />
-      <GlobalTable rows={rows.filter((r) => !g.blocks.includes(r.username))} me={profile?.username ?? ""} jump={jump} />
+      <GlobalTable
+        rows={rows.filter((r) => !g.blocks.includes(r.username))}
+        me={profile?.username ?? ""}
+        jump={jump}
+        open={new Set(g.challenges.filter((c) => c.status === "pending" || c.status === "accepted").map((c) => c.other))}
+        adult={g.me.adult}
+        onDone={g.reload}
+      />
     </Screen>
   );
 }
@@ -224,8 +232,8 @@ function ProfileFields({ country, setCountry, psn, setPsn }: { country: string; 
         </span>
         <input className="field" value={psn} onChange={(e) => setPsn(e.target.value.trim())} maxLength={16} placeholder="Your PlayStation name" autoComplete="off" />
         <span className="text-xs text-muted">
-          No PSN ID? You still show on the global list, and your group games against other public players count. You only need one to play online challenges. It is only shown to a
-          player once you both agree to a challenge.
+          No PSN ID? You can still challenge and be challenged, and your group games against other public players count. If you add one, it is only shown to a player once
+          you both agree to a challenge.
         </span>
       </label>
     </>
@@ -314,7 +322,15 @@ function ChallengeCard({ c, onDone }: { c: Challenge; onDone: () => Promise<void
       {c.status === "accepted" && (
         <>
           <p className="text-sm">
-            Add <b className="select-all">{c.psnId}</b> on PlayStation, play one match with {c.halfLength} minute halves, then enter the score.
+            {c.psnId ? (
+              <>
+                Add <b className="select-all">{c.psnId}</b> on PlayStation, play one match with {c.halfLength} minute halves, then enter the score.
+              </>
+            ) : (
+              <>
+                @{c.other} has not added a PSN ID, so arrange the match with them another way. Play one match with {c.halfLength} minute halves, then enter the score.
+              </>
+            )}
           </p>
           {c.myGoals === null ? (
             <div className="flex flex-col gap-2">
@@ -380,8 +396,25 @@ function Goals({ value, onChange, label }: { value: number; onChange: (n: number
   );
 }
 
-function GlobalTable({ rows, me, jump }: { rows: GlobalRow[]; me: string; jump: number }) {
+function GlobalTable({
+  rows,
+  me,
+  jump,
+  open,
+  adult,
+  onDone,
+}: {
+  rows: GlobalRow[];
+  me: string;
+  jump: number;
+  /** Players you already have an open challenge with. */
+  open: Set<string>;
+  adult: boolean;
+  onDone: () => Promise<void>;
+}) {
   const [country, setCountry] = useState("");
+  // The player being challenged from the table, in a sheet.
+  const [challenging, setChallenging] = useState<string | null>(null);
   const present = useMemo(() => [...new Set(rows.map((r) => r.country).filter(Boolean))].map((code) => ({ code, name: countryName(code) })).sort((x, y) => x.name.localeCompare(y.name)), [rows]);
   const shown = country ? rows.filter((r) => r.country === country) : rows;
   // From the home page's ranking (/global#me) or the My ranking chip: jump to your row and mark it for a moment.
@@ -426,12 +459,13 @@ function GlobalTable({ rows, me, jump }: { rows: GlobalRow[]; me: string; jump: 
             <span className="w-8 text-right" title="Points">Pts</span>
             <span className="w-12 text-right">Rating</span>
             <span className="hidden w-3.5 sm:inline" />
+            <span className="w-24 sm:w-28" />
           </li>
           {shown.map((r, i) => (
-            <li key={r.id} id={r.username === me ? "me" : undefined} className="scroll-mt-24">
+            <li key={r.id} id={r.username === me ? "me" : undefined} className="flex scroll-mt-24 items-center gap-2">
               <Link
                 href={`/u/${r.username}`}
-                className={`flex min-h-11 items-center gap-2 rounded-2xl px-3 py-1.5 text-sm transition-shadow duration-500 sm:gap-3 sm:px-4 ${r.username === me ? "bg-foreground/10" : "bg-surface"} ${r.username === me && flash ? "ring-2 ring-accent" : ""}`}
+                className={`flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-2xl px-3 py-1.5 text-sm transition-shadow duration-500 sm:gap-3 sm:px-4 ${r.username === me ? "bg-foreground/10" : "bg-surface"} ${r.username === me && flash ? "ring-2 ring-accent" : ""}`}
               >
                 <span className={`w-6 num font-semibold ${i === 0 && r.played > 0 ? "text-gold" : "text-muted"}`}>{i + 1}</span>
                 {/* Phones: W-D-L sits under the name, so the name keeps its room. */}
@@ -449,10 +483,34 @@ function GlobalTable({ rows, me, jump }: { rows: GlobalRow[]; me: string; jump: 
                 <span className="w-12 text-right font-bold tabular-nums">{r.rating}</span>
                 <Icon name="arrow" size={14} className="hidden shrink-0 text-muted sm:block" />
               </Link>
+              <span className="flex w-24 shrink-0 justify-end sm:w-28">
+                {r.username === me ? (
+                  <span className="text-xs text-muted">You</span>
+                ) : open.has(r.username) ? (
+                  <span className="tag text-muted">Sent</span>
+                ) : (
+                  <button className="btn min-h-9 w-full px-3 text-sm" onClick={() => setChallenging(r.username)} aria-label={`Challenge @${r.username}`}>
+                    Challenge
+                  </button>
+                )}
+              </span>
             </li>
           ))}
         </ol>
       )}
+      <Sheet open={challenging !== null} onClose={() => setChallenging(null)} title={challenging ? `Challenge @${challenging}` : "Challenge"}>
+        {challenging && (
+          <ChallengeForm
+            key={challenging}
+            username={challenging}
+            adult={adult}
+            onDone={async () => {
+              await onDone();
+              setChallenging(null);
+            }}
+          />
+        )}
+      </Sheet>
       <p className="text-xs text-muted">
         W-D-L is wins, draws and losses. Pts: win 3, draw 1, plus 1 per goal (goals scaled to 4-minute halves). Ratings start at 1000. Players with fewer than {PROVISIONAL_UNTIL} counted matches are listed after the others, by points. Only the first 3 results between the same two players each month count.{" "}
         <Link href="/rules#global" className="font-semibold text-accent underline">
