@@ -433,48 +433,93 @@ function MyPresence() {
   );
 }
 
-function PresentList({ present, onToggle, disabled }: { present: string[]; onToggle: (id: string) => void; disabled?: boolean }) {
+/** A ticked choice stands out: a lit edge and a lighter fill. */
+const CHOICE =
+  "rounded-2xl bg-raised ring-1 ring-transparent transition has-checked:bg-accent/14 has-checked:ring-accent/45 has-disabled:opacity-60 hover:bg-white/16";
+
+function PresentList({
+  present,
+  onToggle,
+  onAll,
+  disabled,
+}: {
+  present: string[];
+  onToggle: (id: string) => void;
+  /** Ticks everyone, or unticks everyone when all are ticked. Hidden when not given. */
+  onAll?: (ids: string[]) => void;
+  disabled?: boolean;
+}) {
   const { view } = useGroupContext();
+  const all = view.players.length > 0 && view.players.every((p) => present.includes(p.id));
   return (
-    <fieldset className="flex flex-col gap-1">
-      <legend className="label mb-2">Who is here?</legend>
-      {view.players.map((p) => (
-        <label key={p.id} className="flex min-h-11 items-center gap-3 rounded-2xl bg-raised px-4">
-          <input type="checkbox" className="size-5 accent-accent" checked={present.includes(p.id)} onChange={() => onToggle(p.id)} disabled={disabled} />
-          <span className="flex-1 font-semibold">{p.name}</span>
-          {p.guest && <span className="text-xs text-muted">guest</span>}
-        </label>
-      ))}
+    <fieldset className="flex flex-col gap-2">
+      <div className="flex items-center justify-between gap-2">
+        <legend className="label">
+          Who is here? · {present.filter((id) => view.players.some((p) => p.id === id)).length} of {view.players.length}
+        </legend>
+        {onAll && (
+          <button type="button" className="text-xs font-semibold text-accent underline-offset-2 hover:underline" onClick={() => onAll(all ? [] : view.players.map((p) => p.id))}>
+            {all ? "Clear" : "Select all"}
+          </button>
+        )}
+      </div>
+      <div className="grid grid-cols-2 gap-2">
+        {view.players.map((p) => (
+          <label key={p.id} className={`flex min-h-11 cursor-pointer items-center gap-2.5 px-3 sm:gap-3 sm:px-4 ${CHOICE}`}>
+            <input type="checkbox" className="size-5 shrink-0 accent-accent" checked={present.includes(p.id)} onChange={() => onToggle(p.id)} disabled={disabled} />
+            <span className="min-w-0 flex-1 truncate font-semibold">{p.name}</span>
+            {p.guest && <span className="text-xs text-muted">guest</span>}
+          </label>
+        ))}
+      </div>
     </fieldset>
   );
 }
 
-function ModePicker({ mode, size, onChange, disabled }: { mode: Mode; size: Size; onChange: (m: Mode, s: Size) => void; disabled?: boolean }) {
+function ModePicker({
+  mode,
+  size,
+  onChange,
+  disabled,
+  action,
+}: {
+  mode: Mode;
+  size: Size;
+  onChange: (m: Mode, s: Size) => void;
+  disabled?: boolean;
+  /** Shown beside the match type on wider screens, such as the Start button. */
+  action?: React.ReactNode;
+}) {
   return (
     <>
-      <fieldset className="flex flex-col gap-1" disabled={disabled}>
+      <fieldset className="flex flex-col gap-2" disabled={disabled}>
         <legend className="label mb-2">How do turns work?</legend>
-        {MODES.map((m) => (
-          <label key={m.value} className="flex min-h-11 items-center gap-3 rounded-2xl bg-raised px-4 py-2">
-            <input type="radio" name="mode" className="size-5 accent-accent" checked={mode === m.value} onChange={() => onChange(m.value, m.value === "round_robin" ? 1 : size)} />
-            <span className="flex flex-col">
-              <span className="font-semibold">{m.label}</span>
-              <span className="text-xs text-muted">{m.hint}</span>
-            </span>
-          </label>
-        ))}
+        <div className="grid gap-2 sm:grid-cols-3">
+          {MODES.map((m) => (
+            <label key={m.value} className={`flex min-h-11 cursor-pointer items-start gap-3 px-4 py-2.5 sm:px-3 ${CHOICE}`}>
+              <input type="radio" name="mode" className="mt-0.5 size-4.5 shrink-0 accent-accent" checked={mode === m.value} onChange={() => onChange(m.value, m.value === "round_robin" ? 1 : size)} />
+              <span className="flex min-w-0 flex-col gap-0.5">
+                <span className="font-semibold leading-tight">{m.label}</span>
+                <span className="text-xs text-muted">{m.hint}</span>
+              </span>
+            </label>
+          ))}
+        </div>
       </fieldset>
-      <div className="flex flex-col gap-2">
-        <span className="label">Match type</span>
-        <Segmented<Size>
-          label="Match type"
-          value={size}
-          onChange={(s) => onChange(mode, s)}
-          options={[
-            { value: 1, label: "1v1" },
-            { value: 2, label: "2v2", disabled: mode === "round_robin" },
-          ]}
-        />
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
+        <div className="flex flex-col gap-2 sm:flex-1">
+          <span className="label">Match type</span>
+          <Segmented<Size>
+            label="Match type"
+            value={size}
+            onChange={(s) => onChange(mode, s)}
+            options={[
+              { value: 1, label: "1v1" },
+              { value: 2, label: "2v2", disabled: mode === "round_robin" },
+            ]}
+          />
+        </div>
+        {action && <div className="flex flex-col sm:flex-1">{action}</div>}
       </div>
     </>
   );
@@ -494,13 +539,19 @@ function NoSession() {
       {admin ? (
         <section className="card flex flex-col gap-4 p-5">
           <h2 className="display text-3xl">Start tonight</h2>
-          <PresentList present={present} onToggle={toggle} />
-          <ModePicker mode={mode} size={size} onChange={(m, s) => (setMode(m), setSize(s))} />
+          <PresentList present={present} onToggle={toggle} onAll={setPresent} />
+          <ModePicker
+            mode={mode}
+            size={size}
+            onChange={(m, s) => (setMode(m), setSize(s))}
+            action={
+              <button className="btn-primary" disabled={busy || present.length < size * 2} onClick={() => run(async () => (await db().setSession(view.id, mode, size, present), await reload()))}>
+                Start
+                <Icon name="arrow" />
+              </button>
+            }
+          />
           {error && <ErrorNote message={error} />}
-          <button className="btn-primary" disabled={busy || present.length < size * 2} onClick={() => run(async () => (await db().setSession(view.id, mode, size, present), await reload()))}>
-            Start
-            <Icon name="arrow" />
-          </button>
           {present.length < size * 2 && <p className="text-center text-xs text-muted">Tick at least {size * 2} players.</p>}
         </section>
       ) : (
