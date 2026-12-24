@@ -58,7 +58,7 @@ function TabBarWhenSignedIn() {
   return <TabBar pathname={pathname} />;
 }
 
-/** Phones: a floating dark tab bar, in the computer rail's colours, always the same distance from the bottom. */
+/** Phones: a floating glass tab bar, like the computer rail, always the same distance from the bottom. */
 function TabBar({ pathname }: { pathname: string }) {
   const [waiting, setWaiting] = useState(0);
   useEffect(() => {
@@ -78,7 +78,7 @@ function TabBar({ pathname }: { pathname: string }) {
   return (
     <nav
       aria-label="Main"
-      // A floating capsule, dark like the computer rail. Its distance from the bottom is fixed (12px
+      // A floating glass capsule, like the computer rail. Its distance from the bottom is fixed (12px
       // in the browser; in the installed app, just over the top of the Home indicator, whose space
       // never changes there), so it doesn't move when the browser's own toolbar shows or hides.
       className="pointer-events-none fixed inset-x-0 bottom-3 z-40 flex justify-center px-4 lg:hidden [@media(display-mode:standalone)]:bottom-[max(0.5rem,calc(env(safe-area-inset-bottom)-0.5rem))]"
@@ -94,7 +94,7 @@ function TabBar({ pathname }: { pathname: string }) {
               aria-current={here ? "page" : undefined}
               aria-label={badge ? `${t.label}: ${badge} new requests` : t.label}
               className={`relative flex min-h-13 flex-1 flex-col items-center justify-center gap-0.5 rounded-full text-[11px] font-semibold transition active:scale-95 ${
-                here ? "bg-accent text-on-accent shadow-[0_0_18px_rgb(94_231_255/0.35)]" : "text-white/75 hover:text-white"
+                here ? "bg-accent text-on-accent shadow-[0_0_18px_rgb(94_231_255/0.35)]" : "text-white/75 hover:-translate-y-px hover:text-white"
               }`}
             >
               <Icon name={t.icon} size={22} />
@@ -157,62 +157,80 @@ function Rail() {
   }, [pathname]);
 
   const groupId = pathname.match(/^\/groups\/([^/]+)/)?.[1];
+  // One tooltip for the whole rail, drawn outside it: the rail scrolls, so it would clip its own.
+  const [tip, setTip] = useState<{ label: string; x: number; y: number } | null>(null);
+  const showTip = (target: EventTarget, focus = false) => {
+    const item = (target as HTMLElement).closest<HTMLElement>("[data-tip]");
+    if (!item || (focus && !item.matches(":focus-visible"))) return setTip(null);
+    const r = item.getBoundingClientRect();
+    setTip({ label: item.dataset.tip!, x: r.right + 14, y: r.top + r.height / 2 });
+  };
+  const hideTip = () => setTip(null);
   return (
-    <nav aria-label="Your groups" className="sticky top-0 hidden h-dvh w-[76px] shrink-0 flex-col items-center gap-2 overflow-y-auto border-y-0 border-l-0 glass-nav py-3 [scrollbar-width:none] lg:flex">
-      <RailItem href="/?all=1" label={`${APP_NAME}: my groups`} active={pathname === "/"}>
-        <Image src="/icon.svg" alt="" width={30} height={30} />
-      </RailItem>
-      <span className="my-1 h-0.5 w-8 shrink-0 rounded-full bg-white/15" aria-hidden />
-      {groups.map((g) => (
-        <RailItem key={g.id} href={`/groups/${g.id}`} label={g.live ? `${g.name} · live now` : g.name} active={g.id === groupId} dot={g.live}>
-          <span className="text-sm font-black tracking-tight">{initials(g.name)}</span>
+    <>
+      {/* A glass rail floating 14px from the top, left and bottom of the screen. */}
+      <nav
+        aria-label="Your groups"
+        onMouseOver={(e) => showTip(e.target)}
+        onMouseLeave={hideTip}
+        onFocus={(e) => showTip(e.target, true)}
+        onBlur={hideTip}
+        onScroll={hideTip}
+        className="glass-nav sticky top-3.5 my-3.5 ml-3.5 hidden h-[calc(100dvh-1.75rem)] w-[76px] shrink-0 flex-col items-center gap-2 overflow-y-auto rounded-[26px] py-3 [scrollbar-width:none] lg:flex"
+      >
+        <RailItem href="/?all=1" label={`${APP_NAME}: my groups`} active={pathname === "/"}>
+          <Image src="/icon.svg" alt="" width={30} height={30} />
         </RailItem>
-      ))}
-      <RailItem href="/new" label="Create a group" active={pathname === "/new"} quiet>
-        <Icon name="plus" size={22} />
-      </RailItem>
-      <span className="my-1 h-0.5 w-8 shrink-0 rounded-full bg-white/15" aria-hidden />
-      <RailItem href="/global" label="Global: challenge any player" active={pathname.startsWith("/global") || pathname.startsWith("/u/")} quiet>
-        <Icon name="globe" size={22} />
-      </RailItem>
-      <RailItem href="/friends" label={waiting ? `Friends · ${waiting} new` : "Friends"} active={pathname === "/friends"} quiet badge={waiting}>
-        <Icon name="users" size={22} />
-      </RailItem>
-      <RailItem href="/rules" label="How points work" active={pathname === "/rules"} quiet>
-        <Icon name="trophy" size={22} />
-      </RailItem>
-
-      <div className="mt-auto flex flex-col items-center gap-2 pt-2">
-        {profile && (
-          <RailItem href="/account" label={`@${profile.username} · my account`} active={pathname === "/account"}>
-            <span className="text-base font-black uppercase">{profile.username[0]}</span>
+        <span className="my-1 h-0.5 w-8 shrink-0 rounded-full bg-white/15" aria-hidden />
+        {groups.map((g) => (
+          <RailItem key={g.id} href={`/groups/${g.id}`} label={g.live ? `${g.name} · live now` : g.name} active={g.id === groupId} dot={g.live}>
+            <span className="text-sm font-black tracking-tight">{initials(g.name)}</span>
           </RailItem>
-        )}
-        <button
-          onClick={() => signOut()}
-          className="group relative grid size-12 place-items-center rounded-full text-white/60 transition hover:bg-white/10 hover:text-white"
-          aria-label="Sign out"
+        ))}
+        <RailItem href="/new" label="Create a group" active={pathname === "/new"} quiet>
+          <Icon name="plus" size={22} />
+        </RailItem>
+        <span className="my-1 h-0.5 w-8 shrink-0 rounded-full bg-white/15" aria-hidden />
+        <RailItem href="/global" label="Global: challenge any player" active={pathname.startsWith("/global") || pathname.startsWith("/u/")} quiet>
+          <Icon name="globe" size={22} />
+        </RailItem>
+        <RailItem href="/friends" label={waiting ? `Friends · ${waiting} new` : "Friends"} active={pathname === "/friends"} quiet badge={waiting}>
+          <Icon name="users" size={22} />
+        </RailItem>
+        <RailItem href="/rules" label="How points work" active={pathname === "/rules"} quiet>
+          <Icon name="trophy" size={22} />
+        </RailItem>
+
+        <div className="mt-auto flex flex-col items-center gap-2 pt-2">
+          {profile && (
+            <RailItem href="/account" label={`@${profile.username} · my account`} active={pathname === "/account"}>
+              <span className="text-base font-black uppercase">{profile.username[0]}</span>
+            </RailItem>
+          )}
+          <button
+            onClick={() => signOut()}
+            className="group relative grid size-12 place-items-center rounded-full text-white/70 transition hover:-translate-y-px hover:bg-white/10 hover:text-white"
+            aria-label="Sign out"
+            data-tip="Sign out"
+          >
+            <Icon name="signout" size={20} />
+          </button>
+        </div>
+      </nav>
+      {tip && (
+        <span
+          role="presentation"
+          style={{ left: tip.x, top: tip.y }}
+          className="pointer-events-none fixed z-50 hidden -translate-y-1/2 rounded-xl border border-white/12 bg-[rgb(14_16_34/0.95)] px-3 py-2 text-sm font-semibold whitespace-nowrap text-white lg:block"
         >
-          <Icon name="signout" size={20} />
-          <Tip>Sign out</Tip>
-        </button>
-      </div>
-    </nav>
+          {tip.label}
+        </span>
+      )}
+    </>
   );
 }
 
-function Tip({ children }: { children: React.ReactNode }) {
-  return (
-    <span
-      role="presentation"
-      className="pointer-events-none absolute left-full z-50 ml-4 rounded-xl border border-white/12 bg-[rgb(14_16_34/0.95)] px-3 py-2 text-sm font-semibold whitespace-nowrap text-white opacity-0 transition group-hover:opacity-100 group-focus-visible:opacity-100"
-    >
-      {children}
-    </span>
-  );
-}
-
-/** One round button on the rail: a pill on its left marks the open page, as in chat apps. */
+/** One button on the rail: a glowing pip on the rail's left edge marks the open page. Groups are glass "planets". */
 function RailItem({
   href,
   label,
@@ -230,28 +248,28 @@ function RailItem({
   badge?: number;
   children: React.ReactNode;
 }) {
-  const shape = active ? "rounded-2xl" : "rounded-[24px] hover:rounded-2xl";
-  const colour = active
-    ? "bg-accent text-on-accent"
+  const look = active
+    ? "rounded-2xl bg-accent text-on-accent shadow-[0_0_18px_rgb(94_231_255/0.35)]"
     : quiet
-      ? "bg-white/[0.06] text-gain hover:bg-gain hover:text-on-accent"
-      : "bg-white/10 text-white hover:bg-accent hover:text-on-accent";
+      ? "rounded-full text-white/75 group-hover:-translate-y-px group-hover:bg-white/10 group-hover:text-white"
+      : "planet rounded-full text-white/85 group-hover:-translate-y-px group-hover:border-accent/40 group-hover:text-white";
   return (
-    <Link href={href} aria-label={label} aria-current={active ? "page" : undefined} className="group relative flex w-full shrink-0 justify-center">
+    <Link href={href} aria-label={label} data-tip={label} aria-current={active ? "page" : undefined} className="group relative flex w-full shrink-0 justify-center">
       <span
         aria-hidden
-        className={`absolute left-0 w-1 rounded-r-full bg-white transition-all ${active ? "top-1 h-10" : "top-4 h-4 scale-y-0 group-hover:scale-y-100"}`}
+        className={`absolute left-0 w-[5px] rounded-[3px] bg-white shadow-[0_0_12px_rgb(94_231_255/0.7)] transition-all ${
+          active ? "rail-pip top-[9.5px] h-[29px]" : "top-[18px] h-3 scale-y-0 opacity-0 group-hover:scale-y-100 group-hover:opacity-60"
+        }`}
       />
-      <span className={`relative grid size-12 place-items-center transition-all duration-200 ${shape} ${colour}`}>
+      <span className={`relative grid size-12 place-items-center transition-all duration-200 ${look}`}>
         {children}
-        {dot && <span className="absolute -right-0.5 -bottom-0.5 size-3.5 rounded-full border-[3px] border-background bg-accent" aria-hidden />}
+        {dot && <span className="live-dot absolute -right-0.5 -bottom-0.5 size-3.5 rounded-full border-[3px] border-background" aria-hidden />}
         {badge > 0 && (
           <span className="absolute -right-1 -bottom-1 grid h-5 min-w-5 place-items-center rounded-full border-[3px] border-background bg-danger px-1 text-[10px] font-bold text-on-accent" aria-hidden>
             {badge}
           </span>
         )}
       </span>
-      <Tip>{label}</Tip>
     </Link>
   );
 }
