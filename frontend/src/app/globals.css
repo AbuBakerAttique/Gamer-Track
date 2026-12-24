@@ -188,7 +188,8 @@ body {
   .glass-chip,
   .btn,
   .tag,
-  .segmented {
+  .segmented,
+  .tool {
     background: var(--glass-solid);
     border: 1px solid rgb(255 255 255 / 0.16);
   }
@@ -303,6 +304,28 @@ body {
     @apply bg-accent text-on-accent;
     box-shadow: 0 0 18px rgb(94 231 255 / 0.35);
   }
+  /* A round 52px glass tool (the group header's invite, TV mode and matches buttons). */
+  .tool {
+    @apply grid size-13 shrink-0 place-items-center rounded-full text-white/85 transition hover:-translate-y-px hover:border-accent/30 hover:text-white active:scale-[0.97];
+  }
+  /* A group on the rail: a small glass planet, lit from the upper left. */
+  .planet {
+    border: 1px solid rgb(255 255 255 / 0.14);
+    background: radial-gradient(circle at 32% 28%, rgb(255 255 255 / 0.24), rgb(255 255 255 / 0.07) 62%);
+  }
+  /* A group that is live right now: a cyan dot with a pulse (the ring scales and fades). */
+  .live-dot {
+    background: var(--color-accent);
+  }
+  .live-dot::after {
+    content: "";
+    position: absolute;
+    inset: -3px;
+    border: 2px solid var(--color-accent);
+    border-radius: 50%;
+    opacity: 0;
+    animation: signal 1.6s var(--e-out) infinite;
+  }
   /* A sheet or dialog: card glass at a higher blur, over a dark scrim. */
   .glass-sheet {
     background: var(--glass-solid);
@@ -316,7 +339,8 @@ body {
 @layer components {
   @supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
     .glass-nav {
-      /* A faint dark base under the light, so the labels stay clear over a busy page. */
+      /* A dark base under the light, so the labels stay clear over a busy page even where the
+         blur is weak (it measured weaker over scrolling content in mobile emulation). */
       background:
         linear-gradient(
           180deg,
@@ -325,7 +349,7 @@ body {
           rgb(255 255 255 / 0.075) 34%,
           rgb(255 255 255 / 0.07) 100%
         ),
-        rgb(5 6 15 / 0.3);
+        rgb(5 6 15 / 0.55);
       -webkit-backdrop-filter: blur(18px) saturate(140%) brightness(0.75);
       backdrop-filter: blur(18px) saturate(140%) brightness(0.75);
     }
@@ -344,12 +368,14 @@ body {
     .glass-chip,
     .btn,
     .tag,
-    .segmented {
+    .segmented,
+    .tool {
       background: rgb(255 255 255 / 0.12);
       -webkit-backdrop-filter: blur(16px) saturate(140%) brightness(0.75);
       backdrop-filter: blur(16px) saturate(140%) brightness(0.75);
     }
-    .btn:hover:not(:disabled) {
+    .btn:hover:not(:disabled),
+    .tool:hover {
       background: rgb(255 255 255 / 0.2);
     }
     .glass-sheet {

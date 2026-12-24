@@ -15,6 +15,18 @@ import { SettingsTab } from "./settings-tab";
 import { TableTab } from "./table-tab";
 import { TonightTab } from "./tonight-tab";
 
+/** A tooltip under a round header tool. */
+function Tip({ children }: { children: React.ReactNode }) {
+  return (
+    <span
+      role="presentation"
+      className="pointer-events-none absolute top-full right-0 z-50 mt-2 rounded-xl border border-white/12 bg-[rgb(14_16_34/0.95)] px-3 py-2 text-sm font-semibold whitespace-nowrap text-white opacity-0 transition group-hover:opacity-100 group-focus-visible:opacity-100"
+    >
+      {children}
+    </span>
+  );
+}
+
 const TABS = [
   { id: "tonight", label: "Tonight", icon: "live" },
   { id: "table", label: "Table", icon: "table" },
@@ -92,16 +104,10 @@ function Tabs() {
     <Screen wide full>
       {/* Computers: the group's sections in a sidebar, like a chat app's channels. Phones: tabs on top. */}
       <div className="flex flex-col gap-5 lg:grid lg:grid-cols-[15rem_minmax(0,1fr)] lg:items-start lg:gap-10">
-        <aside className="sticky top-4 hidden flex-col gap-4 lg:flex" aria-label={view.name}>
-          <div className="flex flex-col gap-1 px-3">
-            <span className="flex items-center gap-2">
-              <h1 className="min-w-0 truncate text-xl font-black">{view.name}</h1>
-              {view.session && <span className="tag tag-live">Live</span>}
-            </span>
-            <span className="text-sm text-muted">
-              {view.players.filter((p) => !p.removed).length} players{view.session ? ` · ${view.session.present.length} here tonight` : ""}
-            </span>
-          </div>
+        <aside className="glass-card sticky top-4 hidden flex-col gap-3 p-3 lg:flex" aria-label={view.name}>
+          <span className="px-3 pt-1 text-sm text-muted">
+            {view.players.filter((p) => !p.removed).length} players{view.session ? ` · ${view.session.present.length} here tonight` : ""}
+          </span>
           <nav className="flex flex-col gap-1" aria-label="Group">
             {tabs.map((t) => (
               <Link
@@ -111,7 +117,7 @@ function Tabs() {
                 scroll={false}
                 aria-current={t.id === tab ? "page" : undefined}
                 className={`flex min-h-11 items-center gap-3 rounded-2xl px-3 font-semibold transition ${
-                  t.id === tab ? "bg-surface text-foreground shadow-sm" : "text-muted hover:bg-surface/60 hover:text-foreground"
+                  t.id === tab ? "bg-white/12 text-foreground shadow-[inset_0_0_0_1px_rgb(255_255_255/0.1)]" : "text-muted hover:-translate-y-px hover:bg-white/6 hover:text-foreground"
                 }`}
               >
                 <Icon name={t.icon} size={20} className={t.id === tab ? "text-accent" : ""} />
@@ -124,16 +130,6 @@ function Tabs() {
               </Link>
             ))}
           </nav>
-          {admin && (
-            <Link href={`/groups/${id}/invite`} className="btn mx-1">
-              <Icon name="qr" size={18} />
-              Invite friends
-            </Link>
-          )}
-          <Link href={`/groups/${id}/tv`} className="btn mx-1" title="A big screen for game night: who is on, who is next and the table">
-            <Icon name="tv" size={18} />
-            TV mode
-          </Link>
         </aside>
 
         <div className="flex min-w-0 flex-col gap-5">
@@ -168,10 +164,39 @@ function Tabs() {
               </Link>
             ))}
           </nav>
-          {/* Computers: the section's name, like a channel header. */}
-          <header className="hidden items-center gap-3 border-b border-foreground/10 pb-4 lg:flex">
-            <Icon name={current.icon} size={24} className="text-accent" />
-            <h2 className="text-2xl font-black">{current.label}</h2>
+          {/* Computers: where you are (the section, then the group), and the group's tools in round glass buttons. */}
+          <header className="hidden items-center gap-4 lg:flex">
+            <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+              <p className="flex items-center gap-1.5 text-sm font-medium text-muted">
+                <Icon name={current.icon} size={16} className="text-accent" />
+                {tab === "tonight" ? "Tonight at" : current.label}
+              </p>
+              <span className="flex min-w-0 items-center gap-2">
+                <h1 className="min-w-0 truncate text-xl font-bold">{view.name}</h1>
+                {view.session && <span className="tag tag-live">Live</span>}
+              </span>
+            </div>
+            <div className="flex shrink-0 items-center gap-2.5">
+              {waiting > 0 && (
+                <Link href={`/groups/${id}?tab=matches`} replace scroll={false} className="tool group relative" aria-label={`Matches: ${waiting} waiting for you`}>
+                  <Icon name="list" size={22} />
+                  <span className="absolute -top-0.5 -right-0.5 grid h-5 min-w-5 place-items-center rounded-full bg-accent px-1 text-xs font-bold text-on-accent" aria-hidden>
+                    {waiting}
+                  </span>
+                  <Tip>Matches · {waiting} waiting for you</Tip>
+                </Link>
+              )}
+              {admin && (
+                <Link href={`/groups/${id}/invite`} className="tool group relative" aria-label="Invite friends">
+                  <Icon name="qr" size={22} />
+                  <Tip>Invite friends</Tip>
+                </Link>
+              )}
+              <Link href={`/groups/${id}/tv`} className="tool group relative" aria-label="TV mode">
+                <Icon name="tv" size={22} />
+                <Tip>A big screen for game night: who is on, who is next and the table</Tip>
+              </Link>
+            </div>
           </header>
           <PublicPageAsk />
           <div key={tab} className="animate-fade-in flex flex-col gap-5">
