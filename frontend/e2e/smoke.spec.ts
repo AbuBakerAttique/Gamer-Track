@@ -276,19 +276,17 @@ test.describe("signed in", () => {
       await saved.context().close();
     }
   });
-  test("update: a new version waits until Reload is tapped", async ({ page }) => {
+  test("update: a new version takes over by itself, with no banner", async ({ page }) => {
     await page.goto("/rules");
     await page.waitForFunction(() => navigator.serviceWorker?.controller !== null, null, { timeout: 20_000 });
     // A "new version": the worker under another script URL counts as an update, like a changed sw.js.
     // (Playwright can't intercept the browser's own fetch of sw.js to change its bytes.)
     await page.evaluate(() => navigator.serviceWorker.register("/sw.js?v=next", { scope: "/" }));
-    const banner = page.getByRole("status").filter({ hasText: "A new version of GameNight is ready" });
-    await expect(banner).toBeVisible({ timeout: 20_000 });
-    // It waits: the page is still run by the old version until the tap.
     const active = () => page.evaluate(async () => (await navigator.serviceWorker.getRegistration("/"))?.active?.scriptURL ?? "");
-    expect(await active()).not.toContain("v=next");
-    await Promise.all([page.waitForEvent("load"), banner.getByRole("button", { name: "Reload" }).click()]);
-    await expect.poll(active).toContain("v=next");
+    await expect.poll(active, { timeout: 20_000 }).toContain("v=next");
+    await expect(page.getByText("A new version of GameNight is ready")).toHaveCount(0);
+    // The open page is not reloaded under the player.
+    await expect(page.getByRole("heading", { name: "How points work" })).toBeVisible();
   });
   test("TV mode", async () => visit(page, `/groups/${seed.group}/tv`, "Now playing"));
   test("offline: a group and Global show their saved data with an Offline bar", async ({ browser }, info) => {

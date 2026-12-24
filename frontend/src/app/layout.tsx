@@ -7,7 +7,6 @@ import { PwaBoot } from "@/components/app-setup";
 import { FirstNamePrompt } from "@/components/first-name-prompt";
 import { FriendAlerts } from "@/components/friend-alerts";
 import { PullToRefresh } from "@/components/pull-refresh";
-import { UpdatePrompt } from "@/components/update-prompt";
 import { AuthProvider } from "@/lib/auth";
 import { APP_NAME } from "@/lib/brand";
 import { siteUrl } from "@/lib/site";
@@ -67,7 +66,6 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
               <FirstNamePrompt />
             </Suspense>
             <PwaBoot />
-            <UpdatePrompt />
             <PullToRefresh />
             {children}
           </AppShell>

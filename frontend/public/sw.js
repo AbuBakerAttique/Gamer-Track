@@ -1,13 +1,14 @@
 // GameNight service worker:
 // - opens instantly and works offline: the app's files are saved once (their names change with
 //   every build), and each page is saved when it loads, for when there is no connection;
-// - a new version waits until the player taps "Reload" on the banner (UpdatePrompt), so it never
-//   swaps out under someone mid-game;
+// - a new version takes over by itself, with no banner. The open page is not reloaded: build files
+//   keep their names per build and pages are fetched network first, so nobody is interrupted mid-game;
+//   the next page they open is the new version;
 // - shows push notifications and opens the app when one is tapped.
 
-// Raise VERSION whenever this file or offline.html changes: phones then see "a new version is ready",
-// and the caches of the old version are deleted once the new one takes over.
-const VERSION = 2;
+// Raise VERSION whenever this file or offline.html changes: the caches of the old version are
+// deleted once the new one takes over.
+const VERSION = 3;
 const STATIC_CACHE = `gamenight-static-v${VERSION}`;
 const PAGE_CACHE = `gamenight-pages-v${VERSION}`;
 const OFFLINE_URL = "/offline.html";
@@ -21,8 +22,8 @@ self.addEventListener("install", (event) => {
       const cache = await caches.open(STATIC_CACHE);
       // "reload" skips the browser's HTTP cache, so the saved copies are the current ones.
       await cache.addAll(PRECACHE.map((url) => new Request(url, { cache: "reload" })));
-      // No skipWaiting() here: the first install takes over by itself, and an update waits for the
-      // player (see "message" below).
+      // An update takes over at once, without waiting for every open tab to close.
+      await self.skipWaiting();
     })(),
   );
 });
@@ -38,7 +39,7 @@ self.addEventListener("activate", (event) => {
   );
 });
 
-// The page's "Reload" button: the waiting version takes over, and the page reloads.
+// Pages still running the old banner (before version 3) send this when Reload is tapped.
 self.addEventListener("message", (event) => {
   if (event.data?.type === "SKIP_WAITING") self.skipWaiting();
 });
