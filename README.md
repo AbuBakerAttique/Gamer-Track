@@ -1,24 +1,269 @@
 # GameNight
 
-Game night tracker for groups of friends: whose turn it is, the scores and the table. See [PLAN.md](PLAN.md) for the product and [docs/DEVELOPMENT_PLAN.md](docs/DEVELOPMENT_PLAN.md) for how it is built. [docs/walkthrough/index.html](docs/walkthrough/index.html) shows every feature screen by screen (download the folder and open the page in a browser).
+Game night tracker for groups of friends. One phone runs the night: it says whose turn it is, records the scores and keeps a live table. Nobody else has to sign up.
+
+Built for friends playing EA FC (FIFA) on one console in one room, 1v1 and 2v2. It also keeps tables for board and card games (Ludo, UNO, Rung...) and has a global table for 1v1 games online.
+
+<p>
+  <img src="docs/screenshots/desktop-tonight.jpg" alt="A live game night on a computer: who is playing now, why, who waits next, and tonight's results" width="100%">
+</p>
+
+More reading: [PLAN.md](PLAN.md) (the product and its rules), [docs/DEVELOPMENT_PLAN.md](docs/DEVELOPMENT_PLAN.md) (how it is built), [docs/walkthrough/index.html](docs/walkthrough/index.html) (each feature screen by screen; download the folder and open the page in a browser).
+
+**Contents:** [Screenshots](#screenshots) · [Features](#features) · [Who uses it](#who-uses-it) · [Use cases](#use-cases) · [Architecture](#architecture) · [Data model](#data-model) · [Code map](#code-map) · [Run locally](#run-locally) · [Checks](#checks) · [Environment variables](#environment-variables) · [Push notifications](#push-notifications) · [Deploy](#deploy)
+
+## Screenshots
+
+Taken on a local test run, 24 December 2026. Players and groups are test data.
+
+**On a phone**
+
+| Tonight | Table | Matches |
+|---|---|---|
+| <img src="docs/screenshots/tonight.jpg" width="250" alt="Tonight tab: now playing, why, skip or change players"> | <img src="docs/screenshots/table.jpg" width="250" alt="Table tab: monthly rating with titles"> | <img src="docs/screenshots/matches.jpg" width="250" alt="Matches tab: results with edit and share"> |
+| **Confirm or dispute** | **Players** | **Player page** |
+| <img src="docs/screenshots/to-confirm.jpg" width="250" alt="Results waiting for the player to confirm"> | <img src="docs/screenshots/players.jpg" width="250" alt="Players tab: rating and badges won"> | <img src="docs/screenshots/player.jpg" width="250" alt="One player's ratings, record and streaks"> |
+| **Badges** | **Global** | **Friends** |
+| <img src="docs/screenshots/badges.jpg" width="250" alt="Badges tab: who in the group earned each badge"> | <img src="docs/screenshots/global.jpg" width="250" alt="Global: profile, share cards, challenges, global table"> | <img src="docs/screenshots/friends.jpg" width="250" alt="Friends: QR code, scan, username"> |
+| **Settings (admins)** | **Every badge** (trophy in the menu) | |
+| <img src="docs/screenshots/settings.jpg" width="250" alt="Group settings: name, half length, win limit"> | <img src="docs/screenshots/rules-badges-phone.jpg" width="250" alt="The full list of badges and how to earn them"> | |
+
+**On a computer and a TV**
+
+| Landing page | TV mode |
+|---|---|
+| <img src="docs/screenshots/landing.jpg" alt="Landing page with sign up"> | <img src="docs/screenshots/tv.jpg" alt="TV mode: now playing, next up, tonight and the table"> |
+| **How points work, with every badge** | **Recap card for the group chat** |
+| <img src="docs/screenshots/rules-badges.jpg" alt="How points work page, every badge"> | <img src="docs/walkthrough/img/recap-card.png" alt="Session recap card"> |
+
+Share cards (made on the server as pictures): [result](docs/walkthrough/img/result-card.png), [recap](docs/walkthrough/img/recap-card.png), [season](docs/walkthrough/img/season-card.png), [player card for stories](docs/walkthrough/img/player-card.png).
+
+## Features
+
+### Game night
+- **Sessions.** An admin starts the night, ticks who is here and picks how turns work. Players with an account can mark themselves present.
+- **Turn queue** with three rules: *winner stays on* (the winner sits out after a set number of wins, 3 by default), *fair rotation* (fewest matches, then longest wait, then a new opponent, then a close rating) and *round robin*. Every suggestion says why, e.g. "Hamza won the last match and stays on. Ali has waited longest."
+- **Skip** or **change players** by hand. In 2v2 the app picks the split with the smallest rating gap.
+- **Enter a result in seconds:** the players are already filled in. Clubs, half length (3 to 6 minutes) and a penalty shootout winner are optional.
+- **Score from a photo:** photograph the full-time screen and the score and clubs fill in. Read on the phone with Tesseract.js; the photo is not uploaded and it costs nothing.
+- **TV mode** (`/groups/<id>/tv`): who is on, who is next, tonight's results and the table on a big screen.
+- **Live on every phone** through Supabase Realtime, and the last data stays readable offline.
+
+### Tables and ratings
+- **Rating table** (Elo, start 1000, K 32, bigger wins count slightly more) and a **Goal Points** table (win 3, draw 1, plus 1 per goal). Separate for 1v1 and 2v2.
+- Goals are adjusted for half length, so 6-minute halves and 4-minute halves compare fairly.
+- **Monthly seasons.** Ratings start again at 1000 on the 1st. Past months, champions and an all-time table are kept, and every player gets a **season card** (rating, record, best win, biggest rival).
+- Ratings, tables, streaks and badges are never stored: they are worked out from match history, so editing or deleting a match fixes everything at once.
+- The **How points work** page (trophy in the menu, `/rules`) explains it all with examples.
+
+### Streaks, badges and titles
+- **Streaks:** wins in a row, unbeaten, and weeks in a row with a match.
+- **74 badges**, given out by the app after every match and kept for good: match and win milestones, hat-tricks up to Perfect 10, clean sheets, big wins, rivalries, Penalty Hero, Perfect Night, Streak Ender, Season Champion and more.
+- **9 titles** with one holder at a time: Champion, On Fire, Top Scorer, Golden Boot, Brick Wall, Giant Killer, Grinder, Best Duo, and Wooden Spoon if the group turns on banter badges.
+- Who can see them: everyone, signed in or not, sees the full list and how to earn each one on **How points work**. Members see who in their group has each badge on the group's **Badges** tab (badges nobody has yet are blurred), and each player's badges on their page.
+
+### Groups and people
+- **Guests:** a name the admin types in. A guest has a rating and full history, and can **claim** it later by joining with the invite link.
+- **Invite link and QR code** (full screen, or save the picture). Admins can reset the link and can choose to approve each join.
+- **Roles:** admin and member; more than one admin; merge a guest typed twice; remove and restore players.
+- **Confirm and dispute:** a result counts at once and confirms itself after 24 hours. A disputed result leaves the table until an admin settles it.
+- **Friends:** add by QR code or username, then add a friend straight into a group.
+- **Other games:** an admin adds Ludo, Carrom, Chess, UNO, Teen Patti, Rung, Spades, Tekken... or any name. Only the finishing order is saved, and each game has its own rating table.
+
+### Sharing and going public
+- **Share cards** with a short link (`/s/<code>`): a result, the night's recap, a season card, and a player card or rank card sized for stories and status. In WhatsApp the link preview is the card.
+- **Public group page** (`/p/<id>`): only when every member with an account agrees. Guests are never named.
+
+### Global play
+- **Public profile** (18 and over) with country and optional PSN ID, a **global table** with a country filter, and **challenges** to any public player. The PSN ID shows only once a challenge is accepted.
+- Counts confirmed challenges and group 1v1 games between two public players, at most 3 per pair a month.
+- **Block and report** on every profile.
+
+### App
+- Installable on Android and iPhone (PWA), with **push notifications** for friend requests, challenges, disputes and join requests.
+- Sign in with email and password, or Google. Change username or delete the account at `/account`; a deleted account's players stay in their groups as guests.
+
+## Who uses it
+
+| Role | Who | Can do |
+|---|---|---|
+| Visitor | No account | Landing page, How points work, a shared card, a public group page, the global table, an invite preview |
+| Guest | A name in a group, no account | Be picked for matches, have a rating, badges and history. Cannot use the app until they claim the name |
+| Member | Has an account and is in the group | See everything in their groups, mark themselves present, enter results for their own matches, confirm or dispute, share cards, leave |
+| Admin | Member who runs the group | Plus: players, invite link, sessions and turn rule, edit or delete any match, settle disputes, other games, public page, make admins, delete the group |
+| Global player | Member with a public profile | Challenge anyone, appear on the global table, block and report |
+
+## Use cases
+
+```mermaid
+flowchart LR
+  V([Visitor])
+  M([Member])
+  A([Admin])
+  G([Global player])
+
+  subgraph GameNight
+    UC1(Read how points work and every badge)
+    UC2(Open a shared card or public page)
+    UC3(Join with invite link or QR, claim a guest name)
+    UC4(Mark myself present)
+    UC5(Enter a result, or scan it from a photo)
+    UC6(Confirm or dispute a result)
+    UC7(See table, matches, players, badges)
+    UC8(Share a result, recap or season card)
+    UC9(Start and end a session, pick the turn rule)
+    UC10(Manage players, invite, admins, games)
+    UC11(Settle a dispute, edit or delete a match)
+    UC12(Turn the public page on)
+    UC13(Challenge a player, play on PS5)
+    UC14(Block or report)
+  end
+
+  V --> UC1 & UC2 & UC3
+  M --> UC4 & UC5 & UC6 & UC7 & UC8
+  A --> UC9 & UC10 & UC11 & UC12
+  G --> UC13 & UC14
+```
+
+Main flows, step by step (full list in [PLAN.md](PLAN.md#user-flows)):
+
+1. **First game night.** Ali signs in, creates "Hostel 4B", types six names as guests, starts a session with the five who are here and picks winner stays on. The app says "Ali v Hamza". After each match Ali enters the score; the table updates and the next match appears. At the end he shares the recap card in the group chat. Only Ali has an account.
+2. **A friend joins.** Ali shares the invite link. Hamza opens it, signs in, picks "Hamza" from "Are you one of these players?" and his guest history becomes his.
+3. **A wrong score.** Bilal sees 4-1 for a match that ended 2-1, taps "That's wrong" and sets 2-1. The match leaves the table until an admin settles it; ratings are worked out again.
+4. **End of the month.** The champion is recorded, everyone gets a season card, and ratings start again at 1000.
+5. **Online.** A player taps "Ready to play" (lasts 3 hours) and gets a suggested opponent. One player enters the score and the other confirms it.
+6. **Global.** A player turns on a public profile, challenges someone from the global table, sees their PSN ID once accepted, plays, and both confirm the score.
+
+## Architecture
+
+No separate API server. The browser talks to Supabase directly; every rule is checked in the database.
+
+```mermaid
+flowchart TB
+  subgraph Phone["Phone or computer (Next.js app, PWA)"]
+    UI["Screens: React 19 + Tailwind 4"]
+    LOGIC["lib/game: ratings, queue, streaks,<br/>badges, cards (pure functions)"]
+    OCR["Tesseract.js: score from photo"]
+    OFF["Offline copy in localStorage"]
+    SW["Service worker: install, push"]
+  end
+
+  subgraph Vercel["Vercel (Next.js server)"]
+    SHARE["/api/share: builds and saves share cards"]
+    IMG["/s/code/image: card picture (PNG)"]
+    PUSH["/api/push: sends web push"]
+    PAGES["Server-rendered public pages<br/>/s, /p, /join, /u"]
+  end
+
+  subgraph Supabase
+    AUTH["Auth: email, Google"]
+    DB[("Postgres<br/>row-level security on every table")]
+    RPC["Database functions:<br/>every change, with its rules"]
+    RT["Realtime: 'changed' on group:id"]
+  end
+
+  UI --> LOGIC
+  UI -- "reads (RLS)" --> DB
+  UI -- "writes: supabase.rpc()" --> RPC --> DB
+  DB -- "trigger" --> RT -- "reload" --> UI
+  UI --> AUTH
+  UI --> SHARE --> DB
+  UI --> PUSH --> SW
+  PAGES --> DB
+```
+
+How it fits together:
+
+- **Reads** go through row-level security: members read only their own groups' rows. Signed-out visitors can only call a few functions (invite preview, public group, shared card, global table).
+- **Writes** are always a Postgres function (`supabase.rpc`) that checks who is calling and the rules in [PLAN.md](PLAN.md). The browser cannot write a table directly.
+- **Nothing derived is stored.** Tables, the turn queue, streaks and badges are worked out from match history in `frontend/src/lib/game/`, so edits and deletes are always safe.
+- **Live updates:** a trigger on each table sends an empty `changed` event on the group's private channel, and open screens reload.
+- **Share cards** are built on the server from real results (with the secret key), saved with a short code, and drawn as a PNG for link previews.
+- **Push:** the database queues a notification; the app of whoever caused it calls `/api/push`, which signs it with the VAPID key and sends it.
+- **Deploys:** CI on every pull request; migrations go live from `main` through the **Deploy database** workflow, and Vercel deploys the app.
+
+| Part | Choice |
+|---|---|
+| App | Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS 4, installable PWA |
+| Data, sign-in, live updates | Supabase: Postgres, Auth, Realtime |
+| Rules | SQL migrations in `supabase/migrations/`: tables, row-level security, one function per change |
+| Hosting | Vercel |
+| Other libraries | Tesseract.js (photo), jsQR and qrcode (QR), web-push |
+| Tests | Node test runner (game logic), database rule tests as real users, Playwright (every page, phone and computer) |
+
+## Data model
+
+```mermaid
+erDiagram
+  profiles ||--o{ players : "is (when not a guest)"
+  groups ||--o{ players : has
+  groups ||--o{ sessions : has
+  groups ||--o{ matches : has
+  groups ||--o{ games : "other games"
+  games ||--o{ card_results : has
+  sessions ||--o{ matches : "played in"
+  groups ||--o{ join_requests : has
+  groups ||--o{ shares : "share cards"
+  profiles ||--o{ challenges : "sends / receives"
+  profiles ||--o{ friendships : has
+  profiles ||--o{ push_subscriptions : has
+
+  groups {
+    uuid id
+    text name
+    int default_half_length
+    int win_limit
+    text invite_code
+    bool join_approval
+  }
+  players {
+    uuid id
+    uuid group_id
+    text name
+    uuid user_id "empty for a guest"
+    text role "admin or member"
+  }
+  sessions {
+    uuid id
+    text mode "winner, fair, round_robin"
+    int size "1 or 2"
+    uuid_array present
+    timestamptz ended_at
+  }
+  matches {
+    uuid id
+    uuid_array side_a
+    uuid_array side_b
+    int goals_a
+    int goals_b
+    int half_length
+    text club_a
+    text club_b
+  }
+  profiles {
+    uuid id
+    text username
+  }
+```
+
+A guest is a `players` row with no `user_id`. Claiming a guest sets its `user_id`, so the history stays with the player. The full schema is in [supabase/migrations/](supabase/migrations/).
+
+## Code map
 
 | Folder | What it is |
 |---|---|
-| `frontend/` | Next.js app. Talks to Supabase directly with the Supabase SDK. |
+| `frontend/src/app/` | Pages: `/` (landing or My groups), `/groups/<id>` (Tonight, Table, Matches, Players, Badges, Settings), `/groups/<id>/tv`, `/join/<code>`, `/friends`, `/global`, `/u/<username>`, `/rules`, `/account`, public `/s/<code>` and `/p/<id>` |
 | `frontend/src/lib/game/` | Ratings, Goal Points, the turn queue, streaks and badges, worked out from match history |
-| `supabase/migrations/` | Tables, row-level security, and one database function per change the app can make |
-| `frontend/src/lib/game/card-games.ts` | Card games (UNO, Rung...): finishing-order results and one rating table per game |
+| `frontend/src/lib/game/badge-info.ts` | Every badge and title, with its icon and how to earn it |
+| `frontend/src/lib/game/card-games.ts` | Other games (UNO, Rung...): finishing-order results and one rating table per game |
 | `frontend/src/lib/game/cards.ts` | Result cards, session recaps, season cards and the public page, worked out from match history |
+| `frontend/src/lib/game/confirm.ts`, `ready.ts`, `global.ts`, `scan.ts`, `tv.ts` | Confirmation and disputes, "Ready to play", the global rating, reading a full-time photo, TV mode |
 | `frontend/src/lib/card-image.tsx` | Draws a shared card as a PNG on the server (`/s/<code>/image`), with the Geist fonts in `frontend/assets/fonts` |
-| `frontend/src/lib/game/confirm.ts`, `ready.ts`, `global.ts`, `scan.ts` | Confirmation and disputes, "Ready to play", the global rating, and reading a full-time photo |
+| `frontend/src/app/api/` | `/api/share` (save share cards) and `/api/push` (send notifications) |
+| `supabase/migrations/` | Tables, row-level security, and one database function per change the app can make |
+| `frontend/test/`, `test-db/`, `e2e/` | Game logic tests, database rule tests, browser smoke tests |
 
-Signed-in pages for global play: `/global` (profile, challenges, global table) and `/u/<username>` (profile, challenge, block, report). Reports are stored in the `reports` table, readable only by the database owner in the Supabase dashboard.
-
-`/account` (opened from your avatar): change your username, sign out, or delete your account. A deleted account's players stay in their groups as guests (`delete_account`).
-
-Photo entry reads the photo on the phone with Tesseract.js; the photo is not uploaded. Its engine and English data are downloaded from jsDelivr on first use.
-
-Public pages, open without signing in: `/s/<code>` is one shared card, `/p/<group id>` is a group's public page (only while every member with an account has agreed).
+Reports from `/u/<username>` are stored in the `reports` table, readable only by the database owner in the Supabase dashboard.
 
 ## Run locally
 
