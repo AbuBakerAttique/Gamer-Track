@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { BadgeCard } from "@/components/badge-card";
 import { Screen, TopBar } from "@/components/ui";
+import { BADGES, TITLES } from "@/lib/game/badge-info";
 
 export const metadata: Metadata = { title: "How points work", description: "How GameNight counts points, ratings, seasons, streaks and badges." };
 
@@ -63,6 +65,7 @@ export default function Rules() {
           ["seasons", "Seasons"],
           ["confirm", "Confirming scores"],
           ["streaks", "Streaks and badges"],
+          ["badges", "Every badge"],
           ["global", "Global table"],
         ].map(([id, label]) => (
           <a key={id} href={`#${id}`} className="tag min-h-9 px-3">
@@ -166,7 +169,7 @@ export default function Rules() {
           <P>
             These are for bragging and give <b className="text-foreground">no rating points</b>. Streaks: wins in a row, matches unbeaten, and weeks in a row with a match.
             Badges are earned once and kept for good; titles (like Champion or Top Scorer) go to one player at a time and can change hands. See them all in a
-            group&apos;s Badges tab.
+            group&apos;s Badges tab, or in the full list <a href="#badges" className="text-accent underline">below</a>.
           </P>
         </Section>
 
@@ -205,6 +208,30 @@ export default function Rules() {
           </Link>
         </Section>
       </div>
+
+      <section id="badges" className="flex scroll-mt-4 flex-col gap-4">
+        <h2 className="display text-3xl">Every badge</h2>
+        <p className="-mt-2 text-sm text-muted">
+          {BADGES.length} badges. The app gives them out by itself after every match, in each group, guests included. Once earned, a badge is kept for good. Football
+          matches only, 1v1 and 2v2.
+        </p>
+        <ul className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
+          {BADGES.map((b) => (
+            <BadgeCard key={b.name} {...b} earned />
+          ))}
+        </ul>
+        <h2 id="titles" className="display mt-4 scroll-mt-4 text-3xl">
+          Titles
+        </h2>
+        <p className="-mt-2 text-sm text-muted">
+          A title has one holder at a time (1v1 and 2v2 separately) and changes hands during the month. Nobody gives titles out by hand, not even an admin.
+        </p>
+        <ul className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
+          {TITLES.map((t) => (
+            <BadgeCard key={t.name} {...t} earned />
+          ))}
+        </ul>
+      </section>
     </Screen>
   );
 }
