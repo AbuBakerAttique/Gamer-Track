@@ -176,3 +176,15 @@ describe("challenge deadlines", () => {
     assert.equal(timeLeft("2026-12-20T12:20:00.000Z", now), "less than an hour");
   });
 });
+
+test("global table: in the first 10 games, anyone who has played comes before new players, by points", () => {
+  const gm = (id: string, a: string, b: string, goalsA: number, goalsB: number, confirmedAt: string): GlobalMatch => ({ id, a, b, goalsA, goalsB, halfLength: 4, confirmedAt });
+  const players = ["a", "b", "c", "d"].map((id) => ({ id, username: id, country: "" }));
+  const rows = globalTable({
+    players,
+    matches: [gm("m1", "a", "b", 3, 0, "2026-12-01T10:00:00.000Z"), gm("m2", "a", "b", 2, 1, "2026-12-02T10:00:00.000Z")],
+  });
+  // b lost twice and is rated below the 1000 that c and d start on, but has played, so is second.
+  assert.deepEqual(rows.map((r) => r.username), ["a", "b", "c", "d"]);
+  assert.ok(rows[1].rating < rows[2].rating);
+});

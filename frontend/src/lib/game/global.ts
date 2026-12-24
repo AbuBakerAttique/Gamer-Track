@@ -114,5 +114,14 @@ export function globalTable(data: GlobalData): GlobalRow[] {
       const r = rows.get(p.id) ?? { id: p.id, rating: START, played: 0, won: 0, drawn: 0, lost: 0, points: 0 };
       return { ...r, rating: Math.round(r.rating), points: Math.round(r.points), username: p.username, country: p.country, provisional: r.played < PROVISIONAL_UNTIL };
     })
-    .sort((x, y) => Number(x.provisional) - Number(y.provisional) || y.rating - x.rating || y.played - x.played || x.username.localeCompare(y.username));
+    .sort(
+      (x, y) =>
+        // Ranked players (10 or more games) first, by rating. Then players still in their first 10, by points,
+        // so someone who has played sits above someone who has not; then those with no games yet.
+        Number(x.provisional) - Number(y.provisional) ||
+        (x.provisional ? Number(x.played === 0) - Number(y.played === 0) || y.points - x.points : 0) ||
+        y.rating - x.rating ||
+        y.played - x.played ||
+        x.username.localeCompare(y.username),
+    );
 }
