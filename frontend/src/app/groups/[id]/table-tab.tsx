@@ -124,7 +124,7 @@ function FootballTable() {
               ))}
             </tbody>
           </table>
-          {table.unranked.length > 0 && <p className="border-t border-white/10 px-4 py-3 text-xs text-muted">– means fewer than 3 matches: no place in the table yet.</p>}
+          {table.unranked.length > 0 && <p className="border-t border-white/10 px-4 py-3 text-xs text-muted">– means fewer than 3 matches: no place in the table yet. New means no matches yet; everyone starts on a rating of 1000.</p>}
         </div>
       )}
 
@@ -189,7 +189,10 @@ function TableRow({ row, rank, metric, size, tonight, current }: { row: Row; ran
       </td>
       <td className="px-1 text-right tabular-nums">{signed(Math.round(row.adjustedDiff * 10) / 10)}</td>
       <td className="px-1 pr-3 text-right font-bold sm:pr-4">
-        {rank === 1 ? (
+        {row.played === 0 ? (
+          // No matches yet: everyone starts on 1000, but showing it before a game says nothing.
+          <span className="text-xs font-semibold text-muted">New</span>
+        ) : rank === 1 ? (
           // The leader: big number, in star gold, with the star.
           <span className="inline-flex items-center gap-1 text-gold">
             <Icon name="star" size={12} />
