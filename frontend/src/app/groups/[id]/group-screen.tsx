@@ -5,7 +5,9 @@ import { useParams, useSearchParams } from "next/navigation";
 import { useMemo } from "react";
 import { SignedIn } from "@/components/signed-in";
 import { ErrorNote, Icon, Screen, Spinner, TopBar, type IconName } from "@/components/ui";
+import { OutboxCard } from "@/components/outbox-card";
 import { useGroup } from "@/lib/use-group";
+import { useOutbox } from "@/lib/use-outbox";
 import { BadgesTab } from "./badges-tab";
 import { GroupContext, useGroupContext, type Group } from "./context";
 import { MatchesTab } from "./matches-tab";
@@ -66,8 +68,21 @@ export function GroupLoader({ userId, children }: { userId: string; children: Re
           <ErrorNote message={error.message} onRetry={reload} />
         </div>
       )}
+      <GroupOutbox />
       {children}
     </GroupContext.Provider>
+  );
+}
+
+/** Results entered offline on this phone: what is waiting to send, or was refused. */
+function GroupOutbox() {
+  const { view, userId, reload } = useGroupContext();
+  const { items, dismiss } = useOutbox(view.id, userId, reload);
+  if (!items.length) return null;
+  return (
+    <div className="mx-auto w-full max-w-md px-4 pt-3 md:max-w-3xl md:px-8 lg:max-w-5xl">
+      <OutboxCard items={items} onDismiss={dismiss} />
+    </div>
   );
 }
 
