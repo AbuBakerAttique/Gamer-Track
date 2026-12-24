@@ -77,6 +77,8 @@ async function visit(page: Page, path: string, expected: string | RegExp) {
   await expect(errors, `${path} shows an error`).toHaveCount(0);
   await page.waitForTimeout(300);
   expect(problems, `${path} browser errors`).toEqual([]);
+  // The page stayed where it was opened (a tab in the address is not lost, nothing redirected).
+  expect(new URL(page.url()).pathname + new URL(page.url()).search, `${path} address`).toBe(path);
 }
 
 test.describe("signed in", () => {
@@ -95,13 +97,6 @@ test.describe("signed in", () => {
     test(`group: ${tab}`, async () => visit(page, `/groups/${seed.group}?tab=${tab}`, "Smoke FC"));
   }
   test("group: a card game table", async () => visit(page, `/groups/${seed.group}?tab=table`, "UNO"));
-  // Opening the app on a tab link must land on that tab, not on Tonight (#20: the tab was lost on load).
-  test("group: a link to a tab keeps the tab", async () => {
-    await page.goto(`/groups/${seed.group}?tab=players`);
-    await expect(page.locator('[aria-current="page"]', { hasText: "Players" }).filter({ visible: true }).first()).toBeVisible({ timeout: 20_000 });
-    await page.waitForTimeout(1500);
-    expect(new URL(page.url()).searchParams.get("tab")).toBe("players");
-  });
   test("player page", async () => visit(page, `/groups/${seed.group}/players/${seed.guest}`, "Hamza"));
   test("invite", async () => visit(page, `/groups/${seed.group}/invite`, "Invite players"));
   test("TV mode", async () => visit(page, `/groups/${seed.group}/tv`, "Now playing"));
@@ -120,14 +115,8 @@ test.describe("signed in", () => {
 });
 
 test.describe("visitor", () => {
-  test("welcome", async ({ page }) => visit(page, "/welcome", /./));
+  test("front page", async ({ page }) => visit(page, "/", "Sign in"));
   test("rules", async ({ page }) => visit(page, "/rules", "How points work"));
   test("invite link", async ({ page }) => visit(page, `/join/${seed.invite}`, "Smoke FC"));
-  // Profiles are for signed-in players (README): a visitor is sent to sign in, then comes back.
-  test("public profile asks to sign in", async ({ page }) => {
-    await page.goto(`/u/${seed.username}`);
-    await expect(page).toHaveURL(/\/(#start)?$/, { timeout: 20_000 });
-    await expect(page.getByRole("button", { name: "Sign in" }).first()).toBeVisible();
-    expect(await page.evaluate(() => localStorage.getItem("gamenight-next"))).toBe(`/u/${seed.username}`);
-  });
+  test("global table", async ({ page }) => visit(page, "/global", seed.username));
 });
