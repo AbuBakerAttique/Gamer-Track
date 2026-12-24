@@ -95,7 +95,7 @@ function TabBar({ pathname }: { pathname: string }) {
               aria-current={here ? "page" : undefined}
               aria-label={badge ? `${t.label}: ${badge} new requests` : t.label}
               className={`relative flex min-h-13 flex-1 flex-col items-center justify-center gap-0.5 rounded-full text-[11px] font-semibold transition active:scale-95 ${
-                here ? "bg-accent text-on-accent shadow-[0_0_18px_rgb(94_231_255/0.35)]" : "text-white/75 hover:-translate-y-px hover:text-white"
+                here ? "bg-accent text-on-accent shadow-[0_0_18px_rgb(217_216_227/0.35)]" : "text-white/75 hover:-translate-y-px hover:text-white"
               }`}
             >
               <Icon name={t.icon} size={22} />
@@ -265,7 +265,7 @@ function RailItem({
   children: React.ReactNode;
 }) {
   const look = active
-    ? "rounded-2xl bg-accent text-on-accent shadow-[0_0_18px_rgb(94_231_255/0.35)]"
+    ? "rounded-2xl bg-accent text-on-accent shadow-[0_0_18px_rgb(217_216_227/0.35)]"
     : quiet
       ? "rounded-full text-white/75 group-hover:-translate-y-px group-hover:bg-white/10 group-hover:text-white"
       : "planet rounded-full text-white/85 group-hover:-translate-y-px group-hover:border-accent/40 group-hover:text-white";
@@ -280,7 +280,7 @@ function RailItem({
     >
       <span
         aria-hidden
-        className={`absolute left-0 w-[5px] rounded-[3px] bg-white shadow-[0_0_12px_rgb(94_231_255/0.7)] transition-all ${
+        className={`absolute left-0 w-[5px] rounded-[3px] bg-white shadow-[0_0_12px_rgb(217_216_227/0.7)] transition-all ${
           active
             ? `top-[9.5px] h-[29px] ${intro ? "enter enter-grow [--d:0.6s] [--t:0.5s]" : ""}`
             : "top-[18px] h-3 scale-y-0 opacity-0 group-hover:scale-y-100 group-hover:opacity-60"

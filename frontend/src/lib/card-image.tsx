@@ -13,12 +13,12 @@ export const CARD_SIZE = { width: 1200, height: 630 };
 export const STORY_SIZE = { width: 1080, height: 1920 };
 export const isStory = (card: Card) => card.kind === "player" || card.kind === "rank";
 
-// Game night, like the app: deep ink, white and lime.
+// Game night, like the app: deep ink, white and silver grey.
 const INK = "#131126";
 const SURFACE = "#1f1c38";
 const TEXT = "#f6f5ff";
 const MUTED = "#b5b2d6";
-const ACCENT = "#c6f432";
+const ACCENT = "#d9d8e3";
 const GOLD = "#ffd25e";
 const CORAL = "#ff9b94";
 const GAIN = "#8affb4";

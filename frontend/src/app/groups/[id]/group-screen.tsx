@@ -123,7 +123,7 @@ function Tabs() {
                 scroll={false}
                 aria-current={t.id === tab ? "page" : undefined}
                 className={`flex min-h-11 items-center gap-3 rounded-2xl px-3 font-semibold transition ${
-                  t.id === tab ? "bg-accent/14 text-foreground shadow-[inset_0_0_0_1px_rgb(198_244_50/0.35)]" : "text-muted hover:-translate-y-px hover:bg-white/6 hover:text-foreground"
+                  t.id === tab ? "bg-accent/14 text-foreground shadow-[inset_0_0_0_1px_rgb(217_216_227/0.35)]" : "text-muted hover:-translate-y-px hover:bg-white/6 hover:text-foreground"
                 }`}
               >
                 <Icon name={t.icon} size={20} className={t.id === tab ? "text-accent" : ""} />
@@ -172,7 +172,7 @@ function Tabs() {
                 scroll={false}
                 aria-current={t.id === tab ? "page" : undefined}
                 className={`relative flex min-h-14 flex-col items-center justify-center gap-1 rounded-2xl px-0.5 text-[11px] font-semibold transition active:scale-[0.95] ${
-                  t.id === tab ? "bg-accent text-on-accent shadow-[0_0_18px_rgb(198_244_50/0.35)]" : "text-muted hover:bg-white/6 hover:text-foreground"
+                  t.id === tab ? "bg-accent text-on-accent shadow-[0_0_18px_rgb(217_216_227/0.35)]" : "text-muted hover:bg-white/6 hover:text-foreground"
                 }`}
               >
                 <Icon name={t.icon} size={20} />

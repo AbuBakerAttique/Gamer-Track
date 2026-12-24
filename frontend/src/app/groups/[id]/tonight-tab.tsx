@@ -362,7 +362,7 @@ function Constellation({ matches, intro }: { matches: Match[]; intro: boolean })
         <svg width={width} height="28" className="block overflow-visible">
           <defs>
             <linearGradient id={gradient} gradientUnits="userSpaceOnUse" x1="0" y1="0" x2={width} y2="0">
-              <stop offset="0" stopColor="rgb(198 244 50 / 0.75)" />
+              <stop offset="0" stopColor="rgb(217 216 227 / 0.75)" />
               <stop offset="1" stopColor="rgb(255 106 213 / 0.6)" />
             </linearGradient>
           </defs>
