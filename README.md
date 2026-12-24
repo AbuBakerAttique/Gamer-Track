@@ -64,6 +64,33 @@ GitHub Actions runs all of these, `test:db` and `test:smoke` included, on every 
 | `NEXT_PUBLIC_GOOGLE_SIGN_IN` | `1` to show "Continue with Google" (needs Google set up in Supabase). Unset: email and password only. |
 | `NEXT_PUBLIC_EMAIL_SIGN_IN` | `1` for local testing only. Leave unset in production. |
 | `SUPABASE_SECRET_KEY` | **Server only, never `NEXT_PUBLIC_`.** The Supabase secret key, used by `/api/share` to save shared cards it has built from real results. Without it, sharing a card says "Sharing is not set up". Locally, the secret key `supabase start` printed. |
+| `NEXT_PUBLIC_VAPID_PUBLIC_KEY` | Push notifications: the public key of a VAPID key pair (see below). Built into the app, so set it before `npm run build`. Unset: no "Turn on notifications". |
+| `VAPID_PRIVATE_KEY` | **Server only.** The private key of the same pair, used by `/api/push` to sign notifications. Needs `SUPABASE_SECRET_KEY` too. |
+
+## Push notifications
+
+The database queues a notification when something happens to someone (a friend request, a challenge, a dispute, a join request). The app of whoever caused it then calls `/api/push`, which sends the queue to every phone the person turned notifications on for. `test:db` checks the queue and who gets what; the steps below check the browser end.
+
+**Make a key pair** (once per environment; never commit it):
+
+```bash
+cd frontend
+npx web-push generate-vapid-keys
+```
+
+**Try it locally** (Chrome on a computer; not in a private window, where Chrome has no push):
+
+```bash
+npm run build                                    # with NEXT_PUBLIC_VAPID_PUBLIC_KEY set, inline or in .env.local
+NEXT_PUBLIC_VAPID_PUBLIC_KEY=<public> VAPID_PRIVATE_KEY=<private> \
+  SUPABASE_SECRET_KEY=$(cd .. && supabase status -o json | jq -r .SECRET_KEY) npx next start -p 3300
+```
+
+1. Sign in as one user at http://localhost:3300, and on My groups tap **Turn on notifications** and allow them. The `push_subscriptions` table now has a row for that user (Supabase Studio, http://127.0.0.1:54423).
+2. In another browser, sign in as a second user and send the first a friend request, a challenge, or dispute a match they're in.
+3. A notification appears for the first user. Tapping it opens GameNight on the right page (Friends, Global or the group).
+
+Installed apps: Android gets notifications from Chrome. iPhone needs iOS 16.4 or later and GameNight added to the Home Screen first; then turn notifications on inside the installed app.
 
 ## Deploy
 
@@ -71,3 +98,4 @@ GitHub Actions runs all of these, `test:db` and `test:smoke` included, on every 
    After that, new migrations go live by themselves: the **Deploy database** workflow runs `supabase db push` each time CI passes on `main`. It needs three repository secrets (GitHub > Settings > Secrets and variables > Actions): `SUPABASE_ACCESS_TOKEN` (a personal access token from supabase.com/dashboard/account/tokens), `SUPABASE_DB_PASSWORD` (the database password) and `SUPABASE_PROJECT_ID` (the project ref in `https://<ref>.supabase.co`). Until they are set it fails (a red run), so a live database left behind the app does not go unnoticed. It can also be run by hand from the Actions tab, with a dry run that only lists what it would apply.
 2. In Supabase, under Authentication: switch on Google with a Google OAuth client ID and secret, and add `https://<your domain>/auth/callback` and `http://localhost:3000/auth/callback` to the redirect URLs. Set the site URL to the production URL.
 3. Create one Vercel project with Root Directory `frontend`, the two `NEXT_PUBLIC_SUPABASE_*` variables, and `SUPABASE_SECRET_KEY` (the project's secret key, for sharing cards; keep it out of anything `NEXT_PUBLIC_`). The old backend Vercel project is no longer used.
+4. For push notifications, add `NEXT_PUBLIC_VAPID_PUBLIC_KEY` and `VAPID_PRIVATE_KEY` from a key pair made for production (see Push notifications), then redeploy: the public key is built into the app.
