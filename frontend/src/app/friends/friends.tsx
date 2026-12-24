@@ -287,5 +287,5 @@ function Person({ friend, action, confirm, note, onDone }: { friend: Friend; act
 }
 
 const Avatar = ({ name }: { name: string }) => (
-  <span className="grid size-10 shrink-0 place-items-center rounded-full bg-accent/10 font-bold uppercase text-accent">{name[0]}</span>
+  <span className="grid size-10 shrink-0 place-items-center rounded-full bg-raised font-bold uppercase">{name[0]}</span>
 );

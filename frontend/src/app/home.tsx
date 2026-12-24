@@ -146,10 +146,10 @@ function MyGroups({ userId, publicGroups }: { userId: string; publicGroups?: Rea
             {groups?.map((g) => (
               <li key={g.id}>
                 <Link href={`/groups/${g.id}`} className="card flex items-center gap-4 p-3 transition active:scale-[0.99]">
-                  {/* The group's initials on a glossy tile, the same for any game it plays. */}
+                  {/* The group's initials, the same for any game it plays. */}
                   <span
                     aria-hidden
-                    className="planet grid h-[54px] w-[72px] shrink-0 place-items-center rounded-[20px] font-display text-xl font-extrabold text-accent"
+                    className="w-12 shrink-0 text-center font-display text-2xl font-extrabold"
                   >
                     {initials(g.name)}
                   </span>

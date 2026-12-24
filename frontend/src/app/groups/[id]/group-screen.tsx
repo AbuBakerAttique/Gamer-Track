@@ -21,7 +21,7 @@ function Tip({ children }: { children: React.ReactNode }) {
   return (
     <span
       role="presentation"
-      className="pointer-events-none absolute top-full right-0 z-50 mt-2 rounded-xl border border-white/12 bg-[rgb(14_16_34/0.95)] px-3 py-2 text-sm font-semibold whitespace-nowrap text-foreground opacity-0 transition group-hover:opacity-100 group-focus-visible:opacity-100"
+      className="pointer-events-none absolute top-full right-0 z-50 mt-2 rounded-xl border border-white/12 bg-raised px-3 py-2 text-sm font-semibold whitespace-nowrap text-foreground opacity-0 transition group-hover:opacity-100 group-focus-visible:opacity-100"
     >
       {children}
     </span>
@@ -123,13 +123,13 @@ function Tabs() {
                 scroll={false}
                 aria-current={t.id === tab ? "page" : undefined}
                 className={`flex min-h-11 items-center gap-3 rounded-2xl px-3 font-semibold transition ${
-                  t.id === tab ? "bg-accent/14 text-foreground shadow-[inset_0_0_0_1px_rgb(242_201_160/0.35)]" : "text-muted hover:-translate-y-px hover:bg-white/6 hover:text-foreground"
+                  t.id === tab ? "bg-accent text-on-accent" : "text-muted hover:-translate-y-px hover:bg-white/6 hover:text-foreground"
                 }`}
               >
-                <Icon name={t.icon} size={20} className={t.id === tab ? "text-accent" : ""} />
+                <Icon name={t.icon} size={20} />
                 <span className="flex-1">{t.label}</span>
                 {t.id === "matches" && waiting > 0 && (
-                  <span className="grid min-w-5 place-items-center rounded-full bg-accent px-1.5 text-xs font-bold text-on-accent" aria-label="waiting for you">
+                  <span className={`grid min-w-5 place-items-center rounded-full px-1.5 text-xs font-bold ${t.id === tab ? "bg-on-accent text-accent" : "bg-accent text-on-accent"}`} aria-label="waiting for you">
                     {waiting}
                   </span>
                 )}
@@ -172,7 +172,7 @@ function Tabs() {
                 scroll={false}
                 aria-current={t.id === tab ? "page" : undefined}
                 className={`relative flex min-h-14 flex-col items-center justify-center gap-1 rounded-2xl px-0.5 text-[11px] font-semibold transition active:scale-[0.95] ${
-                  t.id === tab ? "bg-accent text-on-accent shadow-[0_0_18px_rgb(242_201_160/0.35)]" : "text-muted hover:bg-white/6 hover:text-foreground"
+                  t.id === tab ? "bg-accent text-on-accent" : "text-muted hover:bg-white/6 hover:text-foreground"
                 }`}
               >
                 <Icon name={t.icon} size={20} />
@@ -188,7 +188,7 @@ function Tabs() {
               </Link>
             ))}
           </nav>
-          {/* Computers: where you are (the section, then the group), and the group's tools in round glass buttons. */}
+          {/* Computers: where you are (the section, then the group), and the group's tools in round buttons. */}
           <header className="hidden items-center gap-4 lg:flex">
             <div className={`flex min-w-0 flex-1 flex-col gap-0.5 ${title.className}`} style={title.style}>
               <p className="flex items-center gap-1.5 text-sm font-medium text-muted">

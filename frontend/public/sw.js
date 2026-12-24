@@ -8,7 +8,7 @@
 
 // Raise VERSION whenever this file or offline.html changes: the caches of the old version are
 // deleted once the new one takes over.
-const VERSION = 4;
+const VERSION = 5;
 const STATIC_CACHE = `gamenight-static-v${VERSION}`;
 const PAGE_CACHE = `gamenight-pages-v${VERSION}`;
 const OFFLINE_URL = "/offline.html";

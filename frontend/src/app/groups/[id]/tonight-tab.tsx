@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useId, useState } from "react";
+import { useState } from "react";
 import { ShareCardButton } from "@/components/share-card";
 import { Confirm, Empty, ErrorNote, Icon, Segmented, enter, useAction, useIntro } from "@/components/ui";
 import { monthName, ordinal, plural, shortDate } from "@/lib/format";
@@ -118,8 +118,7 @@ function LiveSession() {
         {s ? (
           <section
             key={[...s.sideA, ...s.sideB].join()}
-            className={`card card-hero animate-slide-in flex flex-col gap-3 p-5 max-lg:order-1 lg:p-7 ${intro ? "sheen" : ""}`}
-            style={{ "--sheen-delay": "2.4s" } as React.CSSProperties}
+            className="card card-hero on-white animate-slide-in flex flex-col gap-3 p-5 max-lg:order-1 lg:p-7"
           >
             <Orbit />
             <div className="flex items-center justify-between gap-2">
@@ -326,7 +325,7 @@ function LiveSession() {
 function Orbit() {
   return (
     <div aria-hidden className="pointer-events-none absolute -top-16 -right-16 -z-10 h-[260px] w-[260px]">
-      <svg width="260" height="260" viewBox="0 0 260 260" fill="none" stroke="rgb(255 255 255 / 0.09)" strokeWidth="1.5">
+      <svg width="260" height="260" viewBox="0 0 260 260" fill="none" stroke="rgb(0 0 0 / 0.16)" strokeWidth="1.5">
         <circle cx="130" cy="130" r="90" />
         <circle cx="130" cy="130" r="58" />
       </svg>
@@ -341,14 +340,12 @@ const initialsOf = (name: string) => {
 };
 
 /**
- * Tonight's matches as a constellation along the bottom of the hero: a small glass cell per match
+ * Tonight's matches as a constellation along the bottom of the hero: a small cell per match
  * (the score and the winner's initials), joined by a line through a star over each. Bigger wins sit
  * higher. Decorative: "Tonight so far" lists the same results.
  */
 function Constellation({ matches, intro }: { matches: Match[]; intro: boolean }) {
   const { name } = useGroupContext();
-  // React's ids can hold characters that don't belong in url(#...).
-  const gradient = `line${useId().replace(/[^\w-]/g, "")}`;
   const CELL = 64;
   const STEP = CELL + 10;
   const width = matches.length * STEP - 10;
@@ -360,14 +357,8 @@ function Constellation({ matches, intro }: { matches: Match[]; intro: boolean })
     <div aria-hidden className="-mx-5 -mb-5 mt-1 overflow-x-auto border-t border-white/10 px-5 pt-3 pb-4 [scrollbar-width:none] lg:-mx-7 lg:-mb-7 lg:px-7">
       <div style={{ width }}>
         <svg width={width} height="28" className="block overflow-visible">
-          <defs>
-            <linearGradient id={gradient} gradientUnits="userSpaceOnUse" x1="0" y1="0" x2={width} y2="0">
-              <stop offset="0" stopColor="rgb(242 201 160 / 0.75)" />
-              <stop offset="1" stopColor="rgb(255 106 213 / 0.6)" />
-            </linearGradient>
-          </defs>
           {points.length > 1 && (
-            <polyline points={points.map((p) => p.join(",")).join(" ")} pathLength={1} stroke={`url(#${gradient})`} className={`constellation-line ${line.className}`} style={line.style} />
+            <polyline points={points.map((p) => p.join(",")).join(" ")} pathLength={1} stroke="var(--color-accent)" className={`constellation-line ${line.className}`} style={line.style} />
           )}
           {points.map(([x, y], i) => {
             const star = enter(intro, "enter-star", lineAt + lineFor * 0.85 * (points.length > 1 ? i / (points.length - 1) : 0), 0.6);
@@ -435,7 +426,7 @@ function MyPresence() {
 
 /** A ticked choice stands out: a lit edge and a lighter fill. */
 const CHOICE =
-  "rounded-2xl bg-raised ring-1 ring-transparent transition has-checked:bg-accent/14 has-checked:ring-accent/45 has-disabled:opacity-60 hover:bg-white/16";
+  "rounded-2xl bg-raised ring-1 ring-transparent transition has-checked:ring-accent has-disabled:opacity-60 hover:bg-white/16";
 
 function PresentList({
   present,

@@ -17,7 +17,7 @@ function Status() {
   if (p.live)
     return (
       <p className="text-sm">
-        <span className="tag tag-live tag-plain mr-2">Public</span>
+        <span className="tag mr-2">Public</span>
         Everyone with an account agreed.{" "}
         <Link href={`/p/${view.id}`} className="font-semibold underline">
           Open the public page

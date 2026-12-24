@@ -47,7 +47,7 @@ function Tv() {
 
         <main className="grid flex-1 gap-[3vh] lg:min-h-0 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
           <div className="flex flex-col gap-[3vh] lg:min-h-0">
-            <section className="glass-card flex flex-1 flex-col justify-center rounded-[4vh] p-6 lg:min-h-0 lg:p-[4vh]">
+            <section className="glass-card on-white flex flex-1 flex-col justify-center rounded-[4vh] p-6 lg:min-h-0 lg:p-[4vh]">
               {board.state === "playing" && board.nowPlaying ? (
                 <div key={[...board.nowPlaying.sideA, ...board.nowPlaying.sideB].join()} className="animate-slide-in flex flex-col gap-[2vh]">
                   <span className="label text-[clamp(0.8rem,1.8vh,1.25rem)] text-foreground/80">Now playing</span>
@@ -120,7 +120,7 @@ function Tv() {
               {board.table.map((r, i) => (
                 <li
                   key={r.playerId}
-                  className={`flex items-center gap-[2vh] border-white/[0.06] px-[2.5vh] py-[1.4vh] text-[clamp(1rem,2.5vh,1.9rem)] not-first:border-t ${i === 0 && r.ranked ? "bg-gradient-to-r from-gold/20 to-transparent" : ""}`}
+                  className={`flex items-center gap-[2vh] border-white/[0.06] px-[2.5vh] py-[1.4vh] text-[clamp(1rem,2.5vh,1.9rem)] not-first:border-t ${i === 0 && r.ranked ? "text-gold" : ""}`}
                 >
                   <span className="w-[3ch] shrink-0 num font-semibold text-foreground/80">{r.ranked ? i + 1 : "–"}</span>
                   <span className="min-w-0 flex-1 truncate font-bold">{name(r.playerId)}</span>
@@ -150,7 +150,7 @@ function FullTime({ match, team }: { match: MatchView; team: (ids: string[]) => 
   const winB = match.goalsB > match.goalsA || match.penaltyWinner === "b";
   const change = Math.round(match.change);
   return (
-    <div className="animate-fade-in fixed inset-0 z-10 grid place-items-center bg-[rgb(5_6_15/0.92)] p-[6vh]" role="status" aria-live="polite">
+    <div className="animate-fade-in fixed inset-0 z-10 grid place-items-center bg-background p-[6vh]" role="status" aria-live="polite">
       <div className="animate-slide-in flex flex-col items-center gap-[3vh] text-center">
         <span className="label text-[clamp(1rem,2.5vh,2rem)] text-accent">Full time</span>
         <p className="display flex flex-wrap items-center justify-center gap-x-[3vh] text-[clamp(2.5rem,9vh,8rem)]">

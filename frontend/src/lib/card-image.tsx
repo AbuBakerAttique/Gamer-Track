@@ -13,15 +13,15 @@ export const CARD_SIZE = { width: 1200, height: 630 };
 export const STORY_SIZE = { width: 1080, height: 1920 };
 export const isStory = (card: Card) => card.kind === "player" || card.kind === "rank";
 
-// Game night, like the app: deep ink, white and silver grey.
-const INK = "#131126";
-const SURFACE = "#1f1c38";
+// Game night, like the app: flat black and white, with yellow for first place and gains.
+const INK = "#000000";
+const SURFACE = "#1c1c1c";
 const TEXT = "#ffffff";
-const MUTED = "#ddd6ca";
-const ACCENT = "#f2c9a0";
-const GOLD = "#ffd25e";
-const CORAL = "#ff9b94";
-const GAIN = "#8affb4";
+const MUTED = "#d6d6d6";
+const ACCENT = "#ffffff";
+const GOLD = "#ffd60a";
+const CORAL = "#ffa199";
+const GAIN = "#ffd60a";
 
 const font = (file: string) => readFile(join(process.cwd(), "assets/fonts", file));
 const fonts = Promise.all([font("Geist-Regular.ttf"), font("Geist-Bold.ttf"), font("Geist-Black.ttf"), font("Geist-BlackItalic.ttf")]).then(
@@ -52,7 +52,7 @@ function Frame({ groupName, link, card }: { groupName: string; link: string; car
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", fontSize: 26 }}>
         <div style={{ display: "flex", alignItems: "center", gap: 14, fontWeight: 700 }}>
           <svg width="34" height="34" viewBox="0 0 40 40">
-            <rect x="2" y="2" width="36" height="36" rx="9" fill={ACCENT} />
+            <rect x="2" y="2" width="36" height="36" rx="9" fill={GOLD} />
             <circle cx="12" cy="12" r="3.6" fill={INK} />
             <circle cx="20" cy="20" r="3.6" fill={INK} />
             <circle cx="28" cy="28" r="3.6" fill={INK} />
@@ -89,7 +89,7 @@ function Story({ link, card }: { link: string; card: PlayerCard | RankCard }) {
     <div style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column", background: INK, color: TEXT, fontFamily: "Geist", padding: "120px 90px" }}>
       <div style={{ display: "flex", alignItems: "center", gap: 20, fontSize: 40, fontWeight: 700 }}>
         <svg width="56" height="56" viewBox="0 0 40 40">
-          <rect x="2" y="2" width="36" height="36" rx="9" fill={ACCENT} />
+          <rect x="2" y="2" width="36" height="36" rx="9" fill={GOLD} />
           <circle cx="12" cy="12" r="3.6" fill={INK} />
           <circle cx="20" cy="20" r="3.6" fill={INK} />
           <circle cx="28" cy="28" r="3.6" fill={INK} />

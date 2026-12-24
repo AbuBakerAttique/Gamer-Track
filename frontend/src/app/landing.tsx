@@ -7,10 +7,6 @@ import { APP_NAME } from "@/lib/brand";
 export function Landing() {
   return (
     <main className="relative flex min-h-svh flex-1 flex-col overflow-hidden">
-      <div className="pointer-events-none absolute inset-0 overflow-hidden opacity-50" aria-hidden>
-        <div className="hero-bg" />
-      </div>
-
       <header className="relative mx-auto flex w-full max-w-md items-center justify-between px-5 pt-6 lg:max-w-6xl">
         <span className="flex items-center gap-2 text-sm font-bold tracking-tight">
           <Image src="/icon.svg" alt="" width={26} height={26} />
@@ -61,7 +57,7 @@ export function Landing() {
           </dl>
         </div>
 
-        <div id="start" className="card flex w-full flex-col gap-4 !p-5 sm:!p-8 lg:justify-self-end lg:max-w-md">
+        <div id="start" className="card on-white flex w-full flex-col gap-4 !p-5 sm:!p-8 lg:justify-self-end lg:max-w-md">
           <div className="flex flex-col gap-1">
             <h2 className="text-2xl font-bold tracking-tight">Start your group</h2>
             <p className="text-sm text-muted">Make an account with your email. Friends join later with your invite link.</p>

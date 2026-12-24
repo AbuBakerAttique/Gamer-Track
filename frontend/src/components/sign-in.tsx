@@ -20,7 +20,7 @@ export function SignInButtons({ next = "/" }: { next?: string }) {
   return (
     <div className="flex w-full flex-col gap-3">
       {installed && (
-        <p className="rounded-2xl bg-accent/10 p-3 text-sm" role="note">
+        <p className="rounded-2xl bg-raised p-3 text-sm" role="note">
           GameNight on your Home Screen keeps its own sign-in, separate from your browser. Sign in here once with your email and password.
         </p>
       )}
@@ -134,7 +134,7 @@ function ForgotPassword({ initialEmail, onBack }: { initialEmail: string; onBack
         <span className="text-sm text-muted">Enter your email and we will send you a link to choose a new one.</span>
       </div>
       {iosApp && (
-        <p className="rounded-2xl bg-accent/10 p-3 text-sm" role="note">
+        <p className="rounded-2xl bg-raised p-3 text-sm" role="note">
           On iPhone, the link opens in Safari, which can&apos;t finish a reset asked for here. Open GameNight in Safari, use Forgot password there, then sign in here with your new password.
         </p>
       )}
@@ -158,9 +158,7 @@ function CheckEmail({ email, onBack }: { email: string; onBack: () => void }) {
   const [resent, setResent] = useState(false);
   return (
     <div className="flex flex-col gap-3" role="status">
-      <span className="grid size-12 place-items-center rounded-2xl bg-accent/10 text-accent">
-        <Icon name="check" />
-      </span>
+      <Icon name="check" size={28} />
       <span className="text-lg font-bold">Check your email</span>
       <span className="text-sm text-muted">
         We sent a link to <b className="text-foreground">{email}</b>. Tap it to confirm your email, then come back here and sign in. Check spam if it is not there in a minute.

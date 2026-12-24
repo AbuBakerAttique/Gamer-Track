@@ -168,7 +168,7 @@ function TableRow({ row, rank, metric, size, tonight, current }: { row: Row; ran
   // A member shown by first name (or a name the group gave them) also gets their @username, so two Alis can be told apart.
   const username = view.players.find((p) => p.id === row.playerId)?.username;
   const handle = username && username !== name(row.playerId) ? username : null;
-  // First, second and third: a gold, silver or bronze glow along the row's left edge.
+  // First, second and third: a yellow or grey bar along the row's left edge.
   const podium = rank === 1 ? "podium podium-1" : rank === 2 ? "podium podium-2" : rank === 3 ? "podium podium-3" : "";
   const place = rank === 1 ? "text-gold" : rank === 2 ? "text-silver" : rank === 3 ? "text-bronze" : "text-muted";
   const value = Math.round(metric === "rating" ? row.rating : row.goalPoints);

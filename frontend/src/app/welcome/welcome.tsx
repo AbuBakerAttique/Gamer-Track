@@ -54,7 +54,7 @@ export default function Welcome() {
   return (
     <Screen className="justify-center">
       <h1 className="display text-5xl">
-        Pick your <span className="glow text-accent">name</span>
+        Pick your <span className="glow">name</span>
       </h1>
       <p className="text-muted">Your first name and username are what friends see in tables and invites. Your email is never shown.</p>
       <form
