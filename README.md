@@ -180,7 +180,7 @@ How it fits together:
 - **Live updates:** a trigger on each table sends an empty `changed` event on the group's private channel, and open screens reload.
 - **Share cards** are built on the server from real results (with the secret key), saved with a short code, and drawn as a PNG for link previews.
 - **Push:** the database queues a notification; the app of whoever caused it calls `/api/push`, which signs it with the VAPID key and sends it.
-- **Deploys:** CI on every pull request; migrations go live from `main` through the **Deploy database** workflow, and Vercel deploys the app.
+- **Deploys:** CI on every pull request; migrations are pushed by hand with `supabase db push`, and Vercel deploys the app.
 
 | Part | Choice |
 |---|---|
@@ -348,7 +348,7 @@ Installed apps: Android gets notifications from Chrome. iPhone needs iOS 16.4 or
 ## Deploy
 
 1. Create a Supabase project. Link it and push the migrations: `supabase link --project-ref <ref>` then `supabase db push`.
-   After that, new migrations go live by themselves: the **Deploy database** workflow runs `supabase db push` each time CI passes on `main`. It needs three repository secrets (GitHub > Settings > Secrets and variables > Actions): `SUPABASE_ACCESS_TOKEN` (a personal access token from supabase.com/dashboard/account/tokens), `SUPABASE_DB_PASSWORD` (the database password) and `SUPABASE_PROJECT_ID` (the project ref in `https://<ref>.supabase.co`). Until they are set it fails (a red run), so a live database left behind the app does not go unnoticed. It can also be run by hand from the Actions tab, with a dry run that only lists what it would apply.
+   Run `supabase db push` again whenever a change adds a new migration.
 2. In Supabase, under Authentication: switch on Google with a Google OAuth client ID and secret, and add `https://<your domain>/auth/callback` and `http://localhost:3000/auth/callback` to the redirect URLs. Set the site URL to the production URL.
 3. Create one Vercel project with Root Directory `frontend`, the two `NEXT_PUBLIC_SUPABASE_*` variables, and `SUPABASE_SECRET_KEY` (the project's secret key, for sharing cards; keep it out of anything `NEXT_PUBLIC_`). The old backend Vercel project is no longer used.
 4. For push notifications, add `NEXT_PUBLIC_VAPID_PUBLIC_KEY` and `VAPID_PRIVATE_KEY` from a key pair made for production (see Push notifications), then redeploy: the public key is built into the app.

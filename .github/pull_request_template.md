@@ -24,4 +24,4 @@ Closes #
 -
 
 ## Risk
-<!-- Migrations go to production automatically after merge (Deploy database workflow). Behaviour changes, how to roll back. "None" if none. -->
+<!-- New migrations need `supabase db push` to production after merge. Behaviour changes, how to roll back. "None" if none. -->
