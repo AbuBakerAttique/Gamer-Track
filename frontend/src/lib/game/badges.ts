@@ -156,11 +156,38 @@ export function earnedBadges(
   if (bounced) badges.push({ name: "Bounce Back" });
 
   // Big scores: real goals, as shown in match history.
-  if (mine.some((m) => goalsFor(m) >= 3)) badges.push({ name: "Hat-trick" });
-  if (mine.some((m) => goalsFor(m) >= 5)) badges.push({ name: "Goal Fest" });
-  if (mine.some((m) => won(m) && goalsFor(m) - goalsAgainst(m) >= 4)) badges.push({ name: "Thrashing" });
+  // Goals in one match, a badge for each step from 3 to 10.
+  const mostGoals = Math.max(0, ...mine.map(goalsFor));
+  for (const [n, name] of [
+    [3, "Hat-trick"],
+    [4, "Poker"],
+    [5, "Goal Fest"],
+    [6, "Double Hat-trick"],
+    [7, "Magnificent 7"],
+    [8, "Super 8"],
+    [9, "Cloud 9"],
+    [10, "Perfect 10"],
+  ] as const) {
+    if (mostGoals >= n) badges.push({ name });
+  }
+  // Winning margins.
+  const biggestWin = Math.max(0, ...mine.filter(won).map((m) => goalsFor(m) - goalsAgainst(m)));
+  if (biggestWin >= 4) badges.push({ name: "Thrashing" });
+  if (biggestWin >= 6) badges.push({ name: "Demolition" });
+  if (biggestWin >= 8) badges.push({ name: "Annihilation" });
+  // Both sides together: a goal feast, or nothing at all.
+  if (mine.some((m) => m.goalsA + m.goalsB >= 8)) badges.push({ name: "Thriller" });
+  if (mine.some((m) => m.goalsA === 0 && m.goalsB === 0 && !m.penaltyWinner)) badges.push({ name: "Bore Draw" });
+  // Scoring in 10 matches in a row.
+  let scoringRun = 0;
+  let bestScoringRun = 0;
+  for (const m of mine) {
+    scoringRun = goalsFor(m) > 0 ? scoringRun + 1 : 0;
+    bestScoringRun = Math.max(bestScoringRun, scoringRun);
+  }
+  if (bestScoringRun >= 10) badges.push({ name: "Always Scores" });
   const totalGoals = mine.reduce((sum, m) => sum + goalsFor(m), 0);
-  for (const n of [50, 100, 200]) if (totalGoals >= n) badges.push({ name: `${n} goals` });
+  for (const n of [50, 100, 200, 500]) if (totalGoals >= n) badges.push({ name: `${n} goals` });
   if (mine.filter((m) => sizeOf(m) === 2 && won(m)).length >= 10) badges.push({ name: "Dynamic Duo" });
   if (mine.filter((m) => sizeOf(m) === 2).length >= 25) badges.push({ name: "Team Player" });
   if (mine.filter((m) => resultFor(m, playerId) === 0.5).length >= 5) badges.push({ name: "Draw Specialist" });
@@ -189,7 +216,9 @@ export function earnedBadges(
   for (const m of mine) if (m.sessionId) nights.set(m.sessionId, [...(nights.get(m.sessionId) ?? []), m]);
   if ([...nights.values()].some((n) => n.filter(won).length >= 5)) badges.push({ name: "Big Night" });
   if ([...nights.values()].some((n) => n.length >= 10)) badges.push({ name: "Marathon" });
-  if ([...nights.values()].some((n) => n.reduce((sum, m) => sum + goalsFor(m), 0) >= 10)) badges.push({ name: "Goal Machine" });
+  const nightGoals = Math.max(0, ...[...nights.values()].map((n) => n.reduce((sum, m) => sum + goalsFor(m), 0)));
+  if (nightGoals >= 10) badges.push({ name: "Goal Machine" });
+  if (nightGoals >= 20) badges.push({ name: "Goal Rush" });
 
   // Streak Ender: was on the other side when someone's win streak of 5 or more ended.
   let ended = 0;

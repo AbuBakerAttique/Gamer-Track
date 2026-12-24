@@ -104,8 +104,8 @@ describe("earned badges", () => {
     const ms = Array.from({ length: 10 }, () => one("a", "b", 1, 0));
     const badges = names(earnedBadges("a", ms, [], [], NOW));
     assert.deepEqual(badges, [
-      "First Win", "5 matches", "10 matches", "3 wins in a row", "5 wins in a row", "10 wins in a row", "5 unbeaten", "10 unbeaten", "Rivals",
-      "Big Night", "Marathon", "Goal Machine", "Clean Sheet", "10 clean sheets", "Shutout Streak",
+      "First Win", "5 matches", "10 matches", "3 wins in a row", "5 wins in a row", "10 wins in a row", "5 unbeaten", "10 unbeaten", "Always Scores",
+      "Rivals", "Big Night", "Marathon", "Goal Machine", "Clean Sheet", "10 clean sheets", "Shutout Streak",
     ]);
     assert.deepEqual(names(earnedBadges("b", ms, [], [], NOW)), ["5 matches", "10 matches", "Rivals", "Marathon"]);
   });
@@ -116,6 +116,24 @@ describe("earned badges", () => {
     const close = names(earnedBadges("a", [one("a", "b", 3, 2)], [], [], NOW));
     assert.ok(close.includes("Hat-trick") && !close.includes("Thrashing") && !close.includes("Goal Fest"));
     assert.ok(!names(earnedBadges("b", [one("a", "b", 5, 1)], [], [], NOW)).includes("Thrashing"), "losing side gets no thrashing");
+  });
+
+  test("goals in one match: a badge for each step up to 10, margins, thrillers and bore draws", () => {
+    const got = (id: string, ms: Match[]) => names(earnedBadges(id, ms, [], [], NOW));
+    const ladder = ["Hat-trick", "Poker", "Goal Fest", "Double Hat-trick", "Magnificent 7", "Super 8", "Cloud 9", "Perfect 10"];
+    for (let goals = 3; goals <= 10; goals++) {
+      const badges = got("a", [one("a", "b", goals, 0)]);
+      ladder.forEach((b, i) => assert.equal(badges.includes(b), i + 3 <= goals, `${goals} goals: ${b}`));
+    }
+    const win = (a: number, b: number) => got("a", [one("a", "b", a, b)]);
+    assert.ok(win(6, 0).includes("Demolition") && !win(6, 0).includes("Annihilation"));
+    assert.ok(win(9, 1).includes("Annihilation"));
+    assert.ok(!got("b", [one("a", "b", 9, 1)]).includes("Demolition"), "the losing side gets no margin badge");
+    assert.ok(got("b", [one("a", "b", 5, 3)]).includes("Thriller"), "both sides get a thriller");
+    assert.ok(!win(4, 3).includes("Thriller"));
+    assert.ok(win(0, 0).includes("Bore Draw") && !win(1, 1).includes("Bore Draw"));
+    const scoring = Array.from({ length: 10 }, () => one("a", "b", 1, 1, { sessionId: null }));
+    assert.ok(got("a", scoring).includes("Always Scores") && !got("a", scoring.slice(1)).includes("Always Scores"));
   });
 
   test("newer badges: bounce back, draws, penalties, opponents, clubs, weeks in a row", () => {
