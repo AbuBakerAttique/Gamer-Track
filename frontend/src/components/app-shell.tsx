@@ -9,7 +9,7 @@ import { APP_NAME } from "@/lib/brand";
 import { GROUPS_CHANGED } from "@/lib/data";
 import { db } from "@/lib/supabase";
 import { FRIENDS_CHANGED } from "./friend-alerts";
-import { Icon } from "./ui";
+import { Icon, type IconName } from "./ui";
 
 /** Sent on window when the user's groups change here (created, left, deleted), so the rail reloads. */
 
@@ -19,9 +19,9 @@ const BARE = ["/welcome", "/auth/callback", "/auth/reset"];
 const TV = /^\/groups\/[^/]+\/tv$/;
 
 /**
- * The app's frame. Phones: just the page, as before. Computers (1024 px and up), once signed
- * in: a rail on the left like a chat app's server list, with home, each group, new group,
- * global and friends, and the page beside it.
+ * The app's frame, once signed in. Computers (1024 px and up): a rail on the left like a chat
+ * app's server list, with home, each group, new group, global and friends, and the page beside
+ * it. Phones: a floating tab bar at the bottom (Groups, Global, Friends, Account).
  */
 export function AppShell({ children }: { children: React.ReactNode }) {
   return (
@@ -31,14 +31,87 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <RailWhenSignedIn />
       </Suspense>
       <div className="flex min-w-0 flex-1 flex-col">{children}</div>
+      <Suspense fallback={null}>
+        <TabBarWhenSignedIn />
+      </Suspense>
     </div>
   );
 }
 
-function RailWhenSignedIn() {
+/** Where the rail and the tab bar show: signed in with a username, not mid-sign-in, not on TV. */
+function useFrame() {
   const { userId, profile } = useAuth();
   const pathname = usePathname();
-  if (!userId || !profile || BARE.some((p) => pathname.startsWith(p)) || TV.test(pathname)) return null;
+  return { show: !!userId && !!profile && !BARE.some((p) => pathname.startsWith(p)) && !TV.test(pathname), pathname };
+}
+
+const TABS: { href: string; label: string; icon: IconName; at: (path: string) => boolean }[] = [
+  { href: "/?all=1", label: "Groups", icon: "home", at: (p) => p === "/" || p === "/new" || p.startsWith("/groups/") || p.startsWith("/join/") },
+  { href: "/global", label: "Global", icon: "globe", at: (p) => p.startsWith("/global") || p.startsWith("/u/") },
+  { href: "/friends", label: "Friends", icon: "users", at: (p) => p === "/friends" },
+  { href: "/account", label: "Account", icon: "user", at: (p) => p === "/account" },
+];
+
+function TabBarWhenSignedIn() {
+  const { show, pathname } = useFrame();
+  if (!show) return null;
+  return <TabBar pathname={pathname} />;
+}
+
+/** Phones: an iOS-style floating tab bar, frosted glass over the page, above the Home indicator. */
+function TabBar({ pathname }: { pathname: string }) {
+  const [waiting, setWaiting] = useState(0);
+  useEffect(() => {
+    let live = true;
+    const load = () =>
+      db()
+        .myFriends()
+        .then((f) => live && setWaiting(f.filter((x) => x.status === "received").length), () => {});
+    load();
+    window.addEventListener(FRIENDS_CHANGED, load);
+    return () => {
+      live = false;
+      window.removeEventListener(FRIENDS_CHANGED, load);
+    };
+  }, []);
+
+  return (
+    <nav
+      aria-label="Main"
+      className="pointer-events-none fixed inset-x-0 bottom-0 z-40 flex justify-center px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:hidden"
+    >
+      <div className="pointer-events-auto flex w-full max-w-sm items-stretch gap-1 rounded-full border border-white/70 bg-white/60 p-1.5 shadow-[0_10px_34px_-10px_rgb(124_74_30/0.45)] ring-1 ring-[#1c1612]/[0.06] backdrop-blur-xl backdrop-saturate-150">
+        {TABS.map((t) => {
+          const here = t.at(pathname);
+          const badge = t.href === "/friends" && waiting > 0 ? waiting : 0;
+          return (
+            <Link
+              key={t.href}
+              href={t.href}
+              aria-current={here ? "page" : undefined}
+              aria-label={badge ? `${t.label}: ${badge} new requests` : t.label}
+              className={`relative flex min-h-12 flex-1 flex-col items-center justify-center gap-0.5 rounded-full text-[11px] font-semibold transition active:scale-95 ${
+                here ? "bg-accent/[0.12] text-accent" : "text-foreground/70"
+              }`}
+            >
+              <Icon name={t.icon} size={22} />
+              {t.label}
+              {badge > 0 && (
+                <span className="absolute top-1 right-[calc(50%-1.4rem)] inline-grid min-w-4.5 place-items-center rounded-full bg-accent px-1 text-[10px] leading-4 font-bold text-white" aria-hidden>
+                  {badge}
+                </span>
+              )}
+            </Link>
+          );
+        })}
+      </div>
+    </nav>
+  );
+}
+
+function RailWhenSignedIn() {
+  const { show } = useFrame();
+  if (!show) return null;
   return <Rail />;
 }
 
