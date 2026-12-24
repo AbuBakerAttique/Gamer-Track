@@ -329,7 +329,7 @@ test.describe("signed in", () => {
     const safari = await signedInPage(browser, info.project.use);
     await safari.addInitScript(() => delete (window as { BarcodeDetector?: unknown }).BarcodeDetector);
     await visit(safari, "/?all=1", "My groups");
-    await safari.getByRole("button", { name: "Scan a QR code" }).click();
+    await safari.getByRole("button", { name: "Scan QR" }).click();
     await safari.getByLabel("Paste invite link").fill(`Join Smoke FC on GameNight: http://localhost/join/${seed.invite}`);
     await safari.getByRole("button", { name: "Open", exact: true }).click();
     await safari.waitForURL(new RegExp(`/join/${seed.invite}$`));
