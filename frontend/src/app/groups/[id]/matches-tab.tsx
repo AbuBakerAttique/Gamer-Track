@@ -118,7 +118,12 @@ function MatchRow({ match: m, onEdit }: { match: MatchView; onEdit?: () => void 
       <div className="flex items-center justify-between text-xs tabular-nums">
         <span className={change >= 0 ? "text-gain" : "text-danger"}>{signed(change)}</span>
         <span className="flex items-center gap-1">
-          {onEdit && <Icon name="edit" size={14} className="text-muted" />}
+          {onEdit && (
+            <button type="button" className="btn-quiet min-h-9 gap-1 px-2 text-xs" onClick={onEdit} aria-label={`Edit or delete ${side(m.sideA)} ${m.goalsA}-${m.goalsB} ${side(m.sideB)}`}>
+              <Icon name="edit" size={14} />
+              Edit
+            </button>
+          )}
           <ShareCardButton
             title="Result card"
             label="Share"

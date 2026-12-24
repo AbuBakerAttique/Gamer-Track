@@ -30,6 +30,7 @@ test.beforeAll(async ({ browser }, info) => {
     return r.data as T;
   };
   await rpc("set_username", { username });
+  await rpc("set_first_name", { first_name: "Session" });
   group = await rpc<string>("create_group", { name: "Session FC", guests: ["Hamza", "Bilal", "Usman"] });
   const { data: players } = await db.from("players").select("id").eq("group_id", group);
   await rpc("set_session", { g: group, mode: "fair", size: 1, present: players!.map((p) => p.id) });

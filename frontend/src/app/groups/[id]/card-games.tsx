@@ -45,14 +45,19 @@ function CardResultForm({ draft, onDone }: { draft: CardDraft; onDone: () => voi
   const [gameId, setGameId] = useState(draft.gameId);
   const game = pickable.find((g) => g.id === gameId) ?? pickable[0];
   const [order, setOrder] = useState<string[]>(edit?.placings ?? []);
+  // Team games: who is in which team, and which team won. A saved result lists the winners first.
+  const [teamA, setTeamA] = useState<string[]>(edit ? edit.placings.slice(0, 2) : []);
+  const [teamB, setTeamB] = useState<string[]>(edit ? edit.placings.slice(2, 4) : []);
+  const [winner, setWinner] = useState<"a" | "b" | null>(edit ? "a" : null);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const { busy, error, run } = useAction();
 
   if (!game) return <Empty title="No other games yet">An admin adds them in Settings, like Ludo or UNO.</Empty>;
 
   const teams = game.format === "teams";
-  const max = teams ? 4 : 8;
-  const ready = teams ? order.length === 4 : order.length >= 2;
+  const max = 8;
+  const ready = teams ? teamA.length === 2 && teamB.length === 2 && winner !== null : order.length >= 2;
+  const placings = teams ? (winner === "b" ? [...teamB, ...teamA] : [...teamA, ...teamB]) : order;
   // Players here tonight first, then everyone else.
   const present = new Set(view.session?.present ?? []);
   const choices = view.players
@@ -67,7 +72,7 @@ function CardResultForm({ draft, onDone }: { draft: CardDraft; onDone: () => voi
       onSubmit={(e) => {
         e.preventDefault();
         run(async () => {
-          await db().saveCardResult(view.id, edit?.id ?? null, game.id, order);
+          await db().saveCardResult(view.id, edit?.id ?? null, game.id, placings);
           await reload();
           onDone();
         });
@@ -85,7 +90,12 @@ function CardResultForm({ draft, onDone }: { draft: CardDraft; onDone: () => voi
                 aria-pressed={g.id === game.id}
                 onClick={() => {
                   // A different format means a different kind of order.
-                  if (g.format !== game.format) setOrder([]);
+                  if (g.format !== game.format) {
+                    setOrder([]);
+                    setTeamA([]);
+                    setTeamB([]);
+                    setWinner(null);
+                  }
                   setGameId(g.id);
                 }}
               >
@@ -96,10 +106,23 @@ function CardResultForm({ draft, onDone }: { draft: CardDraft; onDone: () => voi
         </div>
       )}
 
+      {teams ? (
+        <TeamsPicker
+          choices={choices.map((p) => ({ id: p.id, name: p.name, here: present.has(p.id) }))}
+          teamA={teamA}
+          teamB={teamB}
+          winner={winner}
+          onChange={(a, b) => {
+            setTeamA(a);
+            setTeamB(b);
+          }}
+          onWinner={setWinner}
+          admin={admin}
+        />
+      ) : (
+        <>
       <p className="text-sm text-muted">
-        {teams
-          ? "Tap the winning pair, then the losing pair."
-          : "Tap the players in the order they finished: the winner first."}
+        Tap the players in the order they finished: the winner first.
         {!admin && " Include yourself: you can enter a game you played in."}
       </p>
 
@@ -131,6 +154,9 @@ function CardResultForm({ draft, onDone }: { draft: CardDraft; onDone: () => voi
           ))}
       </div>
 
+        </>
+      )}
+
       {error && <ErrorNote message={error} />}
       <button className="btn-primary" disabled={busy || !ready}>
         <Icon name="check" />
@@ -159,6 +185,122 @@ function CardResultForm({ draft, onDone }: { draft: CardDraft; onDone: () => voi
         </>
       )}
     </form>
+  );
+}
+
+/**
+ * A team game's result: put each player in Team 1 or Team 2 (2 each), move them across if needed,
+ * then pick the team that won.
+ */
+function TeamsPicker({
+  choices,
+  teamA,
+  teamB,
+  winner,
+  onChange,
+  onWinner,
+  admin,
+}: {
+  choices: { id: string; name: string; here: boolean }[];
+  teamA: string[];
+  teamB: string[];
+  winner: "a" | "b" | null;
+  onChange: (a: string[], b: string[]) => void;
+  onWinner: (w: "a" | "b") => void;
+  admin: boolean;
+}) {
+  const { name } = useGroupContext();
+  const [adding, setAdding] = useState<"a" | "b">("a");
+  const SIZE = 2;
+  const add = (id: string) => {
+    // Into the team being filled; when that one is full, the other.
+    const into = (adding === "a" ? teamA : teamB).length < SIZE ? adding : adding === "a" ? "b" : "a";
+    if (into === "a" && teamA.length < SIZE) onChange([...teamA, id], teamB);
+    else if (into === "b" && teamB.length < SIZE) onChange(teamA, [...teamB, id]);
+  };
+  const remove = (id: string) => onChange(teamA.filter((x) => x !== id), teamB.filter((x) => x !== id));
+  // To the other team; when it is full, swap with its last player.
+  const move = (id: string) => {
+    const fromA = teamA.includes(id);
+    const [from, to] = fromA ? [teamA, teamB] : [teamB, teamA];
+    let nextFrom = from.filter((x) => x !== id);
+    let nextTo = [...to, id];
+    if (to.length >= SIZE) {
+      const swapped = to[to.length - 1];
+      nextTo = [...to.slice(0, -1), id];
+      nextFrom = [...nextFrom, swapped];
+    }
+    if (fromA) onChange(nextFrom, nextTo);
+    else onChange(nextTo, nextFrom);
+  };
+  const picked = new Set([...teamA, ...teamB]);
+  const full = teamA.length >= SIZE && teamB.length >= SIZE;
+
+  const team = (key: "a" | "b", label: string, ids: string[]) => (
+    <div
+      className={`flex flex-col gap-2 rounded-[18px] border p-3 transition ${
+        winner === key ? "border-gold/70 bg-gold/8" : adding === key && !full ? "border-accent/50" : "border-foreground/12"
+      }`}
+    >
+      <button type="button" className="flex items-center justify-between text-left" onClick={() => setAdding(key)} aria-pressed={adding === key}>
+        <span className="label">{label}</span>
+        {winner === key ? <span className="tag tag-gold">Won</span> : <span className="text-xs text-muted">{ids.length}/{SIZE}</span>}
+      </button>
+      <ul className="flex flex-col gap-1.5">
+        {ids.map((id) => (
+          <li key={id} className="flex items-center gap-1 rounded-xl bg-raised py-1 pr-1 pl-3">
+            <span className="flex-1 truncate text-sm font-semibold">{name(id)}</span>
+            <button type="button" className="btn-quiet min-h-9 px-2" onClick={() => move(id)} aria-label={`Move ${name(id)} to the other team`}>
+              <Icon name="swap" size={16} />
+            </button>
+            <button type="button" className="btn-quiet min-h-9 px-2" onClick={() => remove(id)} aria-label={`Take ${name(id)} out`}>
+              <Icon name="close" size={16} />
+            </button>
+          </li>
+        ))}
+        {Array.from({ length: SIZE - ids.length }, (_, i) => (
+          <li key={`empty-${i}`} className="rounded-xl border border-dashed border-foreground/15 px-3 py-2 text-xs text-muted">
+            Tap a player below
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+
+  return (
+    <div className="flex flex-col gap-3">
+      <p className="text-sm text-muted">
+        Put the players in their teams, then pick who won. Tap a team to fill it, and use the arrows to move someone across.
+        {!admin && " Include yourself: you can enter a game you played in."}
+      </p>
+      <div className="grid gap-2 sm:grid-cols-2">
+        {team("a", "Team 1", teamA)}
+        {team("b", "Team 2", teamB)}
+      </div>
+      {!full && (
+        <div className="flex flex-wrap gap-2" role="group" aria-label="Players">
+          {choices
+            .filter((p) => !picked.has(p.id))
+            .map((p) => (
+              <button key={p.id} type="button" className="tag min-h-10 px-4 text-sm normal-case tracking-normal" onClick={() => add(p.id)}>
+                {p.name}
+                {p.here && <span className="sr-only"> (here tonight)</span>}
+              </button>
+            ))}
+        </div>
+      )}
+      <div className="flex flex-col gap-2">
+        <span className="label">Who won?</span>
+        <div className="segmented" role="group" aria-label="Who won">
+          <button type="button" aria-pressed={winner === "a"} onClick={() => onWinner("a")} disabled={teamA.length < SIZE}>
+            Team 1
+          </button>
+          <button type="button" aria-pressed={winner === "b"} onClick={() => onWinner("b")} disabled={teamB.length < SIZE}>
+            Team 2
+          </button>
+        </div>
+      </div>
+    </div>
   );
 }
 

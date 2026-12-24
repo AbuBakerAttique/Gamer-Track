@@ -27,6 +27,7 @@ test.beforeAll(async () => {
   };
 
   await rpc("set_username", { username });
+  await rpc("set_first_name", { first_name: "Smoke" });
   await rpc("confirm_adult");
   await rpc("set_global_profile", { public_profile: true, country: "PK", psn_id: "PsnSmoke" });
   const group = await rpc<string>("create_group", { name: "Smoke FC", guests: ["Hamza", "Bilal", "Usman"] });
@@ -103,6 +104,44 @@ test.describe("signed in", () => {
       await admin.from("profiles").update({ username: seed.username }).eq("id", seed.userId);
     }
   });
+  test("no first name yet: a popup asks for it, then the table shows it with the username", async ({ browser }, info) => {
+    const username = `nofn${Date.now().toString(36)}${Math.floor(Math.random() * 1000)}`;
+    const email = `${username}@example.test`;
+    const made = await admin.auth.admin.createUser({ email, password: `pw-${username}`, email_confirm: true });
+    if (made.error) throw made.error;
+    try {
+      const db = createClient(url, publishable, { auth: { persistSession: false, autoRefreshToken: false } });
+      const signedIn = await db.auth.signInWithPassword({ email, password: `pw-${username}` });
+      if (signedIn.error) throw signedIn.error;
+      expect((await db.rpc("set_username", { username })).error).toBeNull();
+      const created = await db.rpc("create_group", { name: "Names FC", guests: ["Hamza"] });
+      expect(created.error).toBeNull();
+      const { data: players } = await db.from("players").select("id, user_id").eq("group_id", created.data as string);
+      const me = players!.find((p) => p.user_id)!.id;
+      const hamza = players!.find((p) => !p.user_id)!.id;
+      const saved = await db.rpc("save_match", {
+        g: created.data, match_id: null, side_a: [me], side_b: [hamza], goals_a: 2, goals_b: 1,
+        half_length: 4, club_a: "", club_b: "", penalty_winner: null,
+      });
+      expect(saved.error).toBeNull();
+
+      const page = await signedInPage(browser, info.project.use, signedIn.data.session);
+      await page.goto("/?all=1");
+      const popup = page.getByRole("dialog", { name: "What's your first name?" });
+      await expect(popup).toBeVisible({ timeout: 20_000 });
+      await popup.getByLabel("First name").fill("Zara");
+      await popup.getByRole("button", { name: "Save" }).click();
+      await expect(popup).toBeHidden();
+
+      await page.goto(`/groups/${created.data}?tab=table`);
+      const table = page.getByRole("table").first();
+      await expect(table.getByText("Zara", { exact: true })).toBeVisible({ timeout: 20_000 });
+      await expect(table.getByText(`(@${username})`)).toBeVisible();
+      await page.context().close();
+    } finally {
+      await admin.auth.admin.deleteUser(made.data.user.id);
+    }
+  });
   test("delete account: typed confirmation, then the player stays as a guest", async ({ browser }, info) => {
     const username = `gone${Date.now().toString(36)}${Math.floor(Math.random() * 1000)}`;
     const email = `${username}@example.test`;
@@ -114,6 +153,7 @@ test.describe("signed in", () => {
     let group = "";
     try {
       expect((await db.rpc("set_username", { username })).error).toBeNull();
+      expect((await db.rpc("set_first_name", { first_name: "Gone" })).error).toBeNull();
       const created = await db.rpc("create_group", { name: "Gone FC", guests: ["Hamza"] });
       expect(created.error).toBeNull();
       group = created.data as string;

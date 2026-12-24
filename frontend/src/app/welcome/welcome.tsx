@@ -87,7 +87,7 @@ export default function Welcome() {
             name="given-name"
             autoFocus
           />
-          <span className="text-xs text-muted">What friends see in tables, with your username next to it</span>
+          <span className="text-xs text-muted">What friends see in group tables</span>
         </label>
         <label className="flex flex-col gap-2">
           <span className="label">Username</span>

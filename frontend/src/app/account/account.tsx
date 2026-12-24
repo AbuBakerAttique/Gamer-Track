@@ -84,7 +84,7 @@ function ChangeFirstName({ current }: { current: string }) {
           autoComplete="given-name"
           name="given-name"
         />
-        <span className="text-xs text-muted">Shown in group tables, with your username next to it</span>
+        <span className="text-xs text-muted">What friends see in group tables</span>
       </label>
       {error && <ErrorNote message={error} />}
       {saved && !changed && (
