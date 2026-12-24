@@ -117,6 +117,13 @@ export function suggest(input: QueueInput): QueueResult {
     const present = session.present.filter((id) => !skip.includes(id));
     const playedPair = (x: string, y: string) =>
       played.some((m) => (m.sideA[0] === x && m.sideB[0] === y) || (m.sideA[0] === y && m.sideB[0] === x));
+    // Exactly two not sitting out: that pair, home and away in the order of who is here.
+    // "Change players" sets this up, also for a pair that has played each other already.
+    if (skip.length && present.length === 2) {
+      const [x, y] = present;
+      const why = playedPair(x, y) ? "chosen by an admin for a rematch" : "they have not played each other yet";
+      return done({ sideA: [x], sideB: [y], reason: `${name(x)} v ${name(y)}: ${why}.${skipNote}` });
+    }
     const allPairs: [string, string][] = [];
     for (let i = 0; i < session.present.length; i++)
       for (let j = i + 1; j < session.present.length; j++) allPairs.push([session.present[i], session.present[j]]);
