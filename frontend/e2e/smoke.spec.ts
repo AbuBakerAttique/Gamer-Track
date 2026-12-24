@@ -140,6 +140,20 @@ test.describe("signed in", () => {
   test("new group", async () => visit(page, "/new", "New group"));
   test("global", async () => visit(page, "/global", "Global"));
   test("friends", async () => visit(page, "/friends", "Friends"));
+  test("tab bar: four tabs on phones, the current one marked; none on computers (#72)", async ({}, info) => {
+    await visit(page, "/friends", "Friends");
+    const bar = page.getByRole("navigation", { name: "Main" });
+    if (info.project.name === "computer") {
+      await expect(bar).toBeHidden();
+      return;
+    }
+    await expect(bar).toBeVisible();
+    await expect(bar.getByRole("link")).toHaveText(["Groups", "Global", "Friends", "Account"]);
+    await expect(bar.locator('[aria-current="page"]')).toHaveText("Friends");
+    await bar.getByRole("link", { name: "Account" }).click();
+    await expect(page).toHaveURL(/\/account$/);
+    await expect(bar.locator('[aria-current="page"]')).toHaveText("Account");
+  });
   test("rules", async () => visit(page, "/rules", "How points work"));
   for (const tab of ["tonight", "table", "matches", "players", "badges", "settings"]) {
     test(`group: ${tab}`, async () => visit(page, `/groups/${seed.group}?tab=${tab}`, "Smoke FC"));
