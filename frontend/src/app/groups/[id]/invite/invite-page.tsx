@@ -37,7 +37,7 @@ function Invite() {
 
   useEffect(() => {
     if (!link) return;
-    QRCode.toDataURL(link, { width: 720, margin: 2, errorCorrectionLevel: "M", color: { dark: "#05060f", light: "#ffffff" } }).then(setQr, () =>
+    QRCode.toDataURL(link, { width: 720, margin: 2, errorCorrectionLevel: "M", color: { dark: "#03140c", light: "#ffffff" } }).then(setQr, () =>
       setError("The QR code could not be made. The link still works."),
     );
   }, [link]);

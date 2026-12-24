@@ -1,31 +1,30 @@
 @import "tailwindcss";
 
-/* Galaxy glass: frosted, translucent panels floating in deep space. Dark only.
-   Cyan is the one action colour, white the text, star gold first place; violet is a background
-   glow and a secondary highlight, never body text.
-   Contrast is checked at the worst point (the centre of the violet nebula, under the brightest
-   glass): the glass dims what is behind it (brightness .75), so muted text (.80) and danger stay
-   at 4.5:1 or better there. */
+/* Stadium night: a floodlit pitch after dark. Dark only.
+   Lime is the one action colour (like a ball-boy's bib or a scoreboard), white the text, gold first
+   place. Pitch green is the backdrop: mowed stripes, chalk lines and two floodlights. Headlines and
+   scores use a condensed sports face, set in capitals, like a scoreboard. */
 @theme {
-  --color-background: #05060f;
-  --color-surface: rgb(255 255 255 / 0.08);
-  --color-raised: rgb(255 255 255 / 0.14);
-  --color-foreground: #f4f6ff;
-  --color-muted: rgb(226 232 255 / 0.8);
-  --color-accent: #5ee7ff;
-  /* Text on the cyan accent. */
-  --color-on-accent: #04121a;
-  --color-accent-2: #a78bfa;
-  --color-gold: #ffd36e;
-  --color-silver: #cfd8ff;
-  --color-bronze: #e0a27a;
-  --color-danger: #ff9aae;
-  --color-gain: #5effa8;
+  --color-background: #03140c;
+  --color-surface: rgb(255 255 255 / 0.07);
+  --color-raised: rgb(255 255 255 / 0.13);
+  --color-foreground: #f3fbf5;
+  --color-muted: rgb(222 240 228 / 0.78);
+  --color-accent: #c6f432;
+  /* Text on the lime accent. */
+  --color-on-accent: #0b1a02;
+  --color-accent-2: #7fe0ff;
+  --color-gold: #ffd25e;
+  --color-silver: #d8e6ee;
+  --color-bronze: #e8a878;
+  --color-danger: #ff9b94;
+  --color-gain: #8affb4;
 }
 
 @theme inline {
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
+  --font-display: var(--font-display-face);
 }
 
 :root {
@@ -33,10 +32,10 @@
   --e-out: cubic-bezier(0.16, 1, 0.3, 1);
   --e-soft: cubic-bezier(0.22, 0.61, 0.36, 1);
   --e-pen: cubic-bezier(0.37, 0.01, 0.2, 1);
-  /* The glass recipes, in one place. */
-  --glass-filter: blur(26px) saturate(140%) brightness(0.75);
-  --glass-solid: rgb(14 16 34 / 0.92);
-  --glass-edge: rgb(255 255 255 / 0.12);
+  /* The glass recipes, in one place: dark pitch-green panels. */
+  --glass-filter: blur(22px) saturate(130%) brightness(0.7);
+  --glass-solid: rgb(7 30 19 / 0.93);
+  --glass-edge: rgb(255 255 255 / 0.11);
 }
 
 body {
@@ -53,94 +52,66 @@ body {
 }
 
 :focus-visible {
-  outline: 2px solid #5ee7ff;
+  outline: 2px solid #c6f432;
   outline-offset: 2px;
 }
 
 ::selection {
-  background: rgb(94 231 255 / 0.35);
+  background: rgb(198 244 50 / 0.35);
 }
 
-/* ---------- the space backdrop ----------
+/* ---------- the stadium backdrop ----------
    A fixed layer behind everything (the page itself scrolls normally). CSS only. Back to front:
-   the base gradient (on .space), the nebula (.hero-bg), two star layers, a shooting star, and the
-   grain and vignette (on .space::after). Three animated layers, transform and opacity only. */
+   the pitch (on .space: mowed stripes over a green that fades to night at the edges), the
+   floodlights (.hero-bg), the chalk lines (.pitch-lines), drifting floodlight haze (.haze), and
+   the grain and vignette (on .space::after). */
 .space {
   position: fixed;
   inset: 0;
   z-index: -1;
   overflow: hidden;
   pointer-events: none;
-  background: radial-gradient(ellipse at 50% 0%, #0d1030 0%, #05060f 60%, #020309 100%);
+  background:
+    repeating-linear-gradient(180deg, rgb(255 255 255 / 0.03) 0 96px, transparent 96px 192px),
+    radial-gradient(ellipse 120% 80% at 50% 45%, #0b3a22 0%, #062616 45%, #03140c 80%, #020c07 100%);
 }
 .space::after {
   content: "";
   position: absolute;
   inset: 0;
   background:
-    radial-gradient(ellipse at center, transparent 55%, rgb(2 3 9 / 0.6) 100%),
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.04'/%3E%3C/svg%3E");
+    radial-gradient(ellipse at center, transparent 50%, rgb(1 8 4 / 0.7) 100%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.05'/%3E%3C/svg%3E");
 }
-/* Far stars: a 220px tile of 1px dots that twinkles. */
-.stars-far {
+/* Chalk lines: the halfway line and the centre circle, faint, in the middle of the screen. */
+.pitch-lines {
   position: absolute;
   inset: 0;
-  background-image:
-    radial-gradient(circle at 18px 26px, rgb(255 255 255 / 0.8) 0 0.6px, transparent 1.2px),
-    radial-gradient(circle at 74px 140px, rgb(255 255 255 / 0.6) 0 0.6px, transparent 1.2px),
-    radial-gradient(circle at 132px 58px, rgb(255 255 255 / 0.9) 0 0.6px, transparent 1.2px),
-    radial-gradient(circle at 196px 182px, rgb(255 255 255 / 0.5) 0 0.6px, transparent 1.2px),
-    radial-gradient(circle at 40px 196px, rgb(255 255 255 / 0.7) 0 0.6px, transparent 1.2px),
-    radial-gradient(circle at 168px 112px, rgb(255 255 255 / 0.6) 0 0.6px, transparent 1.2px),
-    radial-gradient(circle at 104px 8px, rgb(255 255 255 / 0.5) 0 0.6px, transparent 1.2px),
-    radial-gradient(circle at 210px 34px, rgb(255 255 255 / 0.7) 0 0.6px, transparent 1.2px),
-    radial-gradient(circle at 92px 92px, rgb(255 255 255 / 0.55) 0 0.6px, transparent 1.2px);
-  background-size: 220px 220px;
-  animation: twinkle 5s ease-in-out infinite alternate;
+  background:
+    linear-gradient(rgb(255 255 255 / 0.07), rgb(255 255 255 / 0.07)) center / 100% 2px no-repeat,
+    radial-gradient(circle at center, rgb(255 255 255 / 0.09) 0 4px, transparent 5px),
+    radial-gradient(circle at center, transparent 0 calc(min(34vw, 220px) - 1px), rgb(255 255 255 / 0.07) calc(min(34vw, 220px) - 1px) min(34vw, 220px), transparent calc(min(34vw, 220px) + 1px));
 }
-/* Near stars: a 340px tile of 1 and 2px dots, drifting up one tile every 120s (so it loops seamlessly). */
-.stars-near {
+/* Floodlight haze: a slow drift of light through the top of the stadium. */
+.haze {
   position: absolute;
-  inset: 0 0 -340px;
-  background-image:
-    radial-gradient(circle at 30px 60px, rgb(255 255 255 / 0.9) 0 1px, transparent 1.8px),
-    radial-gradient(circle at 250px 30px, rgb(255 255 255 / 0.7) 0 0.6px, transparent 1.2px),
-    radial-gradient(circle at 160px 210px, rgb(255 255 255 / 0.85) 0 1px, transparent 1.8px),
-    radial-gradient(circle at 310px 290px, rgb(255 255 255 / 0.6) 0 0.6px, transparent 1.2px),
-    radial-gradient(circle at 90px 300px, rgb(255 255 255 / 0.75) 0 0.6px, transparent 1.2px),
-    radial-gradient(circle at 280px 150px, rgb(255 255 255 / 0.8) 0 1px, transparent 1.8px),
-    radial-gradient(circle at 200px 100px, rgb(255 255 255 / 0.5) 0 0.6px, transparent 1.2px);
-  background-size: 340px 340px;
-  animation: stars-rise 120s linear infinite;
-}
-/* A thin streak across the top third, once every 15s; invisible the rest of the time. Computers only. */
-.shooting-star {
-  position: absolute;
-  top: 9%;
-  left: 0;
-  display: none;
-  width: 120px;
-  height: 1px;
-  border-radius: 1px;
-  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.9));
-  opacity: 0;
-  animation: shoot 15s var(--e-soft) 4s infinite;
-}
-@media (min-width: 64rem) {
-  .shooting-star {
-    display: block;
-  }
+  inset: -20% -20% 40%;
+  background:
+    radial-gradient(30% 40% at 30% 30%, rgb(230 255 210 / 0.06), transparent),
+    radial-gradient(28% 36% at 72% 26%, rgb(255 250 225 / 0.05), transparent);
+  animation: drift 36s ease-in-out infinite;
 }
 
-/* The nebula: soft violet, cyan and magenta clouds, swaying slowly. Also used on its own (TV mode). */
+/* The floodlights: two warm white lights high in the corners, and a lime glow off the pitch.
+   Also used on its own (the front page and TV mode). */
 .hero-bg {
   position: absolute;
-  inset: -40%;
+  inset: -10%;
   background:
-    radial-gradient(22% 18% at 31% 30%, rgb(139 92 246 / 0.3), transparent),
-    radial-gradient(16% 22% at 72% 48%, rgb(34 211 238 / 0.18), transparent),
-    radial-gradient(26% 9% at 48% 74%, rgb(236 72 153 / 0.12), transparent);
-  animation: drift 40s ease-in-out infinite;
+    radial-gradient(28% 24% at 8% 0%, rgb(255 252 230 / 0.26), transparent),
+    radial-gradient(28% 24% at 92% 0%, rgb(255 252 230 / 0.22), transparent),
+    radial-gradient(40% 18% at 50% 100%, rgb(198 244 50 / 0.08), transparent);
+  animation: floodlight 7s ease-in-out infinite alternate;
 }
 
 /* ---------- glass recipes ----------
@@ -168,7 +139,7 @@ body {
     inset: -1px;
     border-radius: inherit;
     padding-top: 1px;
-    background: linear-gradient(90deg, rgb(94 231 255 / 0.35), rgb(167 139 250 / 0.25) 55%, transparent 90%);
+    background: linear-gradient(90deg, rgb(198 244 50 / 0.45), rgb(255 255 255 / 0.18) 50%, transparent 90%);
     -webkit-mask:
       linear-gradient(#000 0 0) content-box,
       linear-gradient(#000 0 0);
@@ -196,20 +167,21 @@ body {
 
   /* Display type: for the hero, "Up next" names and champions. */
   .display {
-    @apply font-semibold leading-[1.05] tracking-[-0.02em];
+    @apply font-display font-extrabold uppercase leading-[0.95] tracking-[0.005em];
     /* Big type on a small phone: break a long single word rather than overflow. */
     overflow-wrap: anywhere;
   }
-  /* Starlight gradient text: the hero headline and champion names only. */
+  /* Floodlit gradient text: the hero headline and champion names only. */
   .glow {
-    background: linear-gradient(90deg, #ffffff 0%, #bdf4ff 55%, #c4b5fd 100%);
+    background: linear-gradient(90deg, #ffffff 0%, #ecffb0 50%, #c6f432 100%);
     -webkit-background-clip: text;
     background-clip: text;
     -webkit-text-fill-color: transparent;
   }
   /* Big numbers (ratings, scores, Goal Points), with the unit in a smaller, lighter <i>. */
+  /* Scoreboard digits: the condensed face, bold, every digit the same width. */
   .num {
-    @apply font-medium tabular-nums tracking-[-0.04em];
+    @apply font-display font-bold tabular-nums tracking-[0.01em];
   }
   .num i {
     @apply ml-0.5 text-[0.5em] font-normal tracking-normal not-italic opacity-70;
@@ -221,26 +193,27 @@ body {
     outline: none;
   }
   .field:focus-visible {
-    outline: 2px solid #5ee7ff;
+    outline: 2px solid #c6f432;
     outline-offset: 2px;
   }
   /* A dropdown that looks like the other fields, with its own arrow. */
   .select {
     @apply cursor-pointer appearance-none pr-11;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23f4f6ff' stroke-opacity='.7' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23f3fbf5' stroke-opacity='.7' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
     background-position: right 1rem center;
     background-repeat: no-repeat;
   }
   .select option {
-    background: #0e1022;
+    background: #072014;
     color: var(--color-foreground);
   }
-  /* One per screen: a solid cyan pill with dark text. */
+  /* One per screen: a solid lime pill with dark capitals, like a kit sponsor's badge. */
   .btn-primary {
-    @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-accent px-6 font-bold text-on-accent transition hover:brightness-108 active:scale-[0.97] disabled:opacity-40;
+    @apply inline-flex min-h-13 items-center justify-center gap-2 rounded-full bg-accent px-6 font-display text-lg font-bold tracking-[0.04em] text-on-accent uppercase transition hover:brightness-108 active:scale-[0.97] disabled:opacity-40;
     box-shadow:
-      inset 0 1px 0 rgb(255 255 255 / 0.45),
-      0 8px 24px -8px rgb(94 231 255 / 0.55);
+      inset 0 1px 0 rgb(255 255 255 / 0.5),
+      inset 0 -2px 0 rgb(0 0 0 / 0.15),
+      0 10px 28px -8px rgb(198 244 50 / 0.55);
   }
   .btn {
     @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-5 font-semibold transition hover:border-accent/30 active:scale-[0.97] disabled:opacity-40;
@@ -302,16 +275,16 @@ body {
   .segmented > [aria-pressed="true"],
   .segmented > [aria-current="page"] {
     @apply bg-accent text-on-accent;
-    box-shadow: 0 0 18px rgb(94 231 255 / 0.35);
+    box-shadow: 0 0 18px rgb(198 244 50 / 0.35);
   }
   /* A round 52px glass tool (the group header's invite, TV mode and matches buttons). */
   .tool {
     @apply grid size-13 shrink-0 place-items-center rounded-full text-white/85 transition hover:-translate-y-px hover:border-accent/30 hover:text-white active:scale-[0.97];
   }
-  /* A group on the rail: a small glass planet, lit from the upper left. */
+  /* A group on the rail: a small club crest, lit from the upper left. */
   .planet {
-    border: 1px solid rgb(255 255 255 / 0.14);
-    background: radial-gradient(circle at 32% 28%, rgb(255 255 255 / 0.24), rgb(255 255 255 / 0.07) 62%);
+    border: 1px solid rgb(255 255 255 / 0.16);
+    background: radial-gradient(circle at 32% 28%, rgb(255 255 255 / 0.22), rgb(255 255 255 / 0.06) 62%);
   }
   /* A group that is live right now: a cyan dot with a pulse (the ring scales and fades). */
   .live-dot {
@@ -348,7 +321,7 @@ body {
     border: 1px solid var(--glass-edge);
   }
   .glass-sheet::backdrop {
-    background: rgb(2 3 9 / 0.6);
+    background: rgb(1 8 4 / 0.65);
   }
 }
 
@@ -365,7 +338,7 @@ body {
           rgb(255 255 255 / 0.075) 34%,
           rgb(255 255 255 / 0.07) 100%
         ),
-        rgb(5 6 15 / 0.55);
+        rgb(3 20 12 / 0.6);
       -webkit-backdrop-filter: blur(18px) saturate(140%) brightness(0.75);
       backdrop-filter: blur(18px) saturate(140%) brightness(0.75);
     }
@@ -398,7 +371,7 @@ body {
       /* Darker than a card: a sheet sits over busy content, and holds forms. */
       background:
         linear-gradient(180deg, rgb(255 255 255 / 0.1) 0%, rgb(255 255 255 / 0.12) 24%, rgb(255 255 255 / 0.09) 100%),
-        rgb(10 12 28 / 0.5);
+        rgb(5 24 15 / 0.55);
       -webkit-backdrop-filter: blur(32px) saturate(140%) brightness(0.7);
       backdrop-filter: blur(32px) saturate(140%) brightness(0.7);
     }
@@ -484,17 +457,17 @@ body {
   display: inline-block;
 }
 
-/* A faint orbit behind the Tonight hero, with a small light travelling along it. */
+/* Chalk markings behind the Tonight hero, with a ball rolling round the centre circle. */
 .orbit-dot {
   position: absolute;
   top: 0;
   left: 0;
-  width: 6px;
-  height: 6px;
+  width: 9px;
+  height: 9px;
   border-radius: 50%;
-  background: #5ee7ff;
-  box-shadow: 0 0 10px 2px rgb(94 231 255 / 0.6);
-  offset-path: path("M 10 130 A 250 80 0 1 1 510 130 A 250 80 0 1 1 10 130");
+  background: radial-gradient(circle at 35% 30%, #fff 0 40%, #cfd8d2 100%);
+  box-shadow: 0 0 12px 2px rgb(198 244 50 / 0.45);
+  offset-path: path("M 40 130 A 90 90 0 1 1 220 130 A 90 90 0 1 1 40 130");
   offset-distance: 62%;
   animation: orbit 48s linear infinite;
 }
@@ -514,7 +487,7 @@ body {
 }
 .star-dot {
   fill: #fff;
-  filter: drop-shadow(0 0 3px rgb(94 231 255 / 0.9));
+  filter: drop-shadow(0 0 3px rgb(198 244 50 / 0.9));
   transform-box: fill-box;
   transform-origin: center;
 }
@@ -525,7 +498,7 @@ body {
   position: absolute;
   inset: 0 auto 0 0;
   width: 38%;
-  background: linear-gradient(100deg, transparent, rgb(200 240 255 / 0.14) 50%, transparent);
+  background: linear-gradient(100deg, transparent, rgb(240 255 210 / 0.14) 50%, transparent);
   transform: translate3d(-150%, 0, 0) skewX(-18deg);
   animation: sheen 1.15s var(--e-soft) var(--sheen-delay, 0s) 1 both;
   pointer-events: none;
@@ -549,7 +522,7 @@ body {
     opacity: 1;
   }
 }
-/* A slow sway, so the nebula's clouds stay roughly where they are (violet upper left, cyan right). */
+/* A slow sway of the floodlight haze. */
 @keyframes drift {
   0% {
     transform: translate3d(-3%, -2%, 0) rotate(-4deg);
@@ -561,37 +534,13 @@ body {
     transform: translate3d(-3%, -2%, 0) rotate(-4deg);
   }
 }
-@keyframes twinkle {
+/* Floodlights breathing a little, as real ones do. */
+@keyframes floodlight {
   from {
-    opacity: 0.55;
+    opacity: 0.82;
   }
   to {
     opacity: 1;
-  }
-}
-@keyframes stars-rise {
-  from {
-    transform: translate3d(0, 0, 0);
-  }
-  to {
-    transform: translate3d(0, -340px, 0);
-  }
-}
-@keyframes shoot {
-  0% {
-    opacity: 0;
-    transform: translate3d(-10vw, 0, 0) rotate(13deg);
-  }
-  1% {
-    opacity: 1;
-  }
-  6% {
-    opacity: 0;
-    transform: translate3d(80vw, 20vh, 0) rotate(13deg);
-  }
-  100% {
-    opacity: 0;
-    transform: translate3d(80vw, 20vh, 0) rotate(13deg);
   }
 }
 @keyframes signal {
@@ -659,7 +608,7 @@ body {
   60% {
     opacity: 1;
     transform: scale(1.4);
-    filter: drop-shadow(0 0 7px rgb(94 231 255 / 1));
+    filter: drop-shadow(0 0 7px rgb(198 244 50 / 1));
   }
   100% {
     transform: scale(1);
@@ -698,7 +647,6 @@ body {
     animation: none !important;
     transition: none !important;
   }
-  .shooting-star,
   .sheen::after {
     display: none;
   }

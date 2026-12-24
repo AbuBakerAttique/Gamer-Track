@@ -322,13 +322,14 @@ function LiveSession() {
   );
 }
 
-/** A faint orbit behind the hero, with a small light travelling along it (still on phones). */
+/** Chalk markings behind the hero: the centre circle and halfway line, with a ball rolling round it (still on phones). */
 function Orbit() {
   return (
-    <div aria-hidden className="pointer-events-none absolute -top-12 -right-40 -z-10 h-[260px] w-[520px] -rotate-[14deg]">
-      <svg width="520" height="260" viewBox="0 0 520 260" fill="none" stroke="rgb(255 255 255 / 0.08)">
-        <ellipse cx="260" cy="130" rx="250" ry="80" />
-        <ellipse cx="260" cy="130" rx="178" ry="54" />
+    <div aria-hidden className="pointer-events-none absolute -top-16 -right-16 -z-10 h-[260px] w-[260px]">
+      <svg width="260" height="260" viewBox="0 0 260 260" fill="none" stroke="rgb(255 255 255 / 0.1)" strokeWidth="2">
+        <circle cx="130" cy="130" r="90" />
+        <line x1="-400" y1="130" x2="660" y2="130" />
+        <circle cx="130" cy="130" r="4" fill="rgb(255 255 255 / 0.14)" stroke="none" />
       </svg>
       <span className="orbit-dot" />
     </div>
@@ -362,8 +363,8 @@ function Constellation({ matches, intro }: { matches: Match[]; intro: boolean })
         <svg width={width} height="28" className="block overflow-visible">
           <defs>
             <linearGradient id={gradient} gradientUnits="userSpaceOnUse" x1="0" y1="0" x2={width} y2="0">
-              <stop offset="0" stopColor="rgb(94 231 255 / 0.7)" />
-              <stop offset="1" stopColor="rgb(167 139 250 / 0.6)" />
+              <stop offset="0" stopColor="rgb(198 244 50 / 0.75)" />
+              <stop offset="1" stopColor="rgb(255 255 255 / 0.5)" />
             </linearGradient>
           </defs>
           {points.length > 1 && (

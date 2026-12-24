@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="theme-color" content="#fbf6ee" />
+    <meta name="theme-color" content="#03140c" />
     <title>Offline · GameNight</title>
     <!-- Shown by the service worker (sw.js) when a page can't load and nothing newer is saved.
          Self-contained on purpose: it must work with no other file available. -->
@@ -20,8 +20,8 @@
         display: grid;
         place-items: center;
         padding: max(24px, env(safe-area-inset-top)) 24px max(24px, env(safe-area-inset-bottom));
-        background: #fbf6ee;
-        color: #1c1612;
+        background: radial-gradient(ellipse 120% 80% at 50% 45%, #0b3a22 0%, #062616 45%, #03140c 100%);
+        color: #f3fbf5;
         font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
       }
       main {
@@ -44,11 +44,11 @@
         text-transform: uppercase;
       }
       h1 span {
-        color: #c2410c;
+        color: #c6f432;
       }
       p {
         margin: 0;
-        color: #5f544a;
+        color: rgb(222 240 228 / 0.78);
       }
       button {
         min-height: 48px;
@@ -57,8 +57,10 @@
         padding: 0 24px;
         font: inherit;
         font-weight: 700;
-        color: #fff;
-        background: linear-gradient(135deg, #cc4a0e 0%, #b23a0a 100%);
+        color: #0b1a02;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        background: #c6f432;
         cursor: pointer;
       }
     </style>

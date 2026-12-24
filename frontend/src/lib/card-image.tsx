@@ -13,14 +13,15 @@ export const CARD_SIZE = { width: 1200, height: 630 };
 export const STORY_SIZE = { width: 1080, height: 1920 };
 export const isStory = (card: Card) => card.kind === "player" || card.kind === "rank";
 
-const INK = "#fbf6ee";
-const SURFACE = "#f3ebdd";
-const TEXT = "#1c1612";
-const MUTED = "#5f544a";
-const ACCENT = "#c2410c";
-const GOLD = "#a16207";
-const CORAL = "#c0262d";
-const GAIN = "#15803d";
+// Stadium night, like the app: pitch green, chalk white, lime.
+const INK = "#06281a";
+const SURFACE = "#0c3a25";
+const TEXT = "#f3fbf5";
+const MUTED = "#a9c9b5";
+const ACCENT = "#c6f432";
+const GOLD = "#ffd25e";
+const CORAL = "#ff9b94";
+const GAIN = "#8affb4";
 
 const font = (file: string) => readFile(join(process.cwd(), "assets/fonts", file));
 const fonts = Promise.all([font("Geist-Regular.ttf"), font("Geist-Bold.ttf"), font("Geist-Black.ttf"), font("Geist-BlackItalic.ttf")]).then(

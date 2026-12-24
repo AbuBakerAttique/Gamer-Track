@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Barlow_Condensed, Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import { Suspense } from "react";
 import { AppShell } from "@/components/app-shell";
@@ -14,6 +14,13 @@ import { siteUrl } from "@/lib/site";
 const geistSans = Geist({
   variable: "--font-geist-sans",
   subsets: ["latin"],
+});
+
+// Headlines and scores: a condensed sports face, like a stadium scoreboard.
+const display = Barlow_Condensed({
+  variable: "--font-display-face",
+  subsets: ["latin"],
+  weight: ["600", "700", "800"],
 });
 
 const geistMono = Geist_Mono({
@@ -33,7 +40,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#05060f",
+  themeColor: "#03140c",
   colorScheme: "dark",
   width: "device-width",
   initialScale: 1,
@@ -42,14 +49,13 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}>
+    <html lang="en" className={`${geistSans.variable} ${geistMono.variable} ${display.variable} h-full antialiased`}>
       <body className="flex min-h-full flex-col">
-        {/* Deep space behind every page: a fixed layer of CSS only, so the page above it scrolls as normal. */}
+        {/* A floodlit pitch behind every page: a fixed layer of CSS only, so the page above it scrolls as normal. */}
         <div className="space" aria-hidden>
+          <div className="pitch-lines" />
           <div className="hero-bg" />
-          <div className="stars-far" />
-          <div className="stars-near" />
-          <div className="shooting-star" />
+          <div className="haze" />
         </div>
         <AuthProvider>
           <AppShell>
