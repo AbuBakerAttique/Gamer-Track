@@ -58,7 +58,7 @@ function TabBarWhenSignedIn() {
   return <TabBar pathname={pathname} />;
 }
 
-/** Phones: an iOS-style floating tab bar, frosted glass over the page, above the Home indicator. */
+/** Phones: an iOS 26-style floating glass tab bar, always the same distance from the bottom. */
 function TabBar({ pathname }: { pathname: string }) {
   const [waiting, setWaiting] = useState(0);
   useEffect(() => {
@@ -78,9 +78,12 @@ function TabBar({ pathname }: { pathname: string }) {
   return (
     <nav
       aria-label="Main"
-      className="pointer-events-none fixed inset-x-0 bottom-0 z-40 flex justify-center px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:hidden"
+      // iOS 26 style: a floating "liquid glass" capsule. Its distance from the bottom is fixed (12px
+      // in the browser, just above the Home indicator in the installed app, where that space never
+      // changes), so it doesn't move when the browser's own toolbar shows or hides.
+      className="pointer-events-none fixed inset-x-0 bottom-3 z-40 flex justify-center px-4 lg:hidden [@media(display-mode:standalone)]:bottom-[calc(env(safe-area-inset-bottom)+4px)]"
     >
-      <div className="pointer-events-auto flex w-full max-w-sm items-stretch gap-1 rounded-full border border-white/70 bg-white/60 p-1.5 shadow-[0_10px_34px_-10px_rgb(124_74_30/0.45)] ring-1 ring-[#1c1612]/[0.06] backdrop-blur-xl backdrop-saturate-150">
+      <div className="pointer-events-auto flex w-full max-w-sm items-stretch gap-1 rounded-full border border-white/70 bg-white/55 p-1 shadow-[0_10px_30px_-8px_rgb(28_22_18/0.28),inset_0_1px_0_rgb(255_255_255/0.9)] backdrop-blur-2xl backdrop-saturate-[1.8]">
         {TABS.map((t) => {
           const here = t.at(pathname);
           const badge = t.href === "/friends" && waiting > 0 ? waiting : 0;
@@ -90,8 +93,8 @@ function TabBar({ pathname }: { pathname: string }) {
               href={t.href}
               aria-current={here ? "page" : undefined}
               aria-label={badge ? `${t.label}: ${badge} new requests` : t.label}
-              className={`relative flex min-h-12 flex-1 flex-col items-center justify-center gap-0.5 rounded-full text-[11px] font-semibold transition active:scale-95 ${
-                here ? "bg-accent/[0.12] text-accent" : "text-foreground/70"
+              className={`relative flex min-h-13 flex-1 flex-col items-center justify-center gap-0.5 rounded-full text-[11px] font-semibold transition active:scale-95 ${
+                here ? "bg-white/85 text-accent shadow-[0_2px_8px_rgb(28_22_18/0.12),inset_0_1px_0_rgb(255_255_255)]" : "text-foreground/75"
               }`}
             >
               <Icon name={t.icon} size={22} />
