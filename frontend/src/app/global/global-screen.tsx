@@ -433,7 +433,7 @@ function GlobalTable({ rows, me, jump }: { rows: GlobalRow[]; me: string; jump: 
                 href={`/u/${r.username}`}
                 className={`flex min-h-11 items-center gap-2 rounded-2xl px-3 py-1.5 text-sm transition-shadow duration-500 sm:gap-3 sm:px-4 ${r.username === me ? "bg-foreground/10" : "bg-surface"} ${r.username === me && flash ? "ring-2 ring-accent" : ""}`}
               >
-                <span className={`w-6 num font-semibold ${i === 0 && !r.provisional ? "text-gold" : "text-muted"}`}>{r.provisional ? "–" : i + 1}</span>
+                <span className={`w-6 num font-semibold ${i === 0 && r.played > 0 ? "text-gold" : "text-muted"}`}>{i + 1}</span>
                 {/* Phones: W-D-L sits under the name, so the name keeps its room. */}
                 <span className="flex min-w-0 flex-1 flex-col">
                   <span className="truncate font-semibold">@{r.username}</span>
@@ -454,7 +454,7 @@ function GlobalTable({ rows, me, jump }: { rows: GlobalRow[]; me: string; jump: 
         </ol>
       )}
       <p className="text-xs text-muted">
-        W-D-L is wins, draws and losses. Pts: win 3, draw 1, plus 1 per goal (goals scaled to 4-minute halves). Ratings start at 1000. Marked – while provisional (fewer than {PROVISIONAL_UNTIL} counted matches). Only the first 3 results between the same two players each month count.{" "}
+        W-D-L is wins, draws and losses. Pts: win 3, draw 1, plus 1 per goal (goals scaled to 4-minute halves). Ratings start at 1000. Players with fewer than {PROVISIONAL_UNTIL} counted matches are listed after the others, by points. Only the first 3 results between the same two players each month count.{" "}
         <Link href="/rules#global" className="font-semibold text-accent underline">
           How points work
         </Link>

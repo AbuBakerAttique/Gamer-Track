@@ -29,7 +29,7 @@ export async function PublicGlobalTable() {
         <ol className="flex max-h-[15.5rem] flex-col gap-1 overflow-y-auto overscroll-contain">
           {rows.map((r, i) => (
             <li key={r.id} className="flex min-h-11 items-center gap-2 rounded-2xl px-2 py-1.5 text-sm sm:gap-3 sm:px-3">
-              <span className={`w-6 num font-semibold ${i === 0 && !r.provisional ? "text-gold" : "text-muted"}`}>{r.provisional ? "–" : i + 1}</span>
+              <span className={`w-6 num font-semibold ${i === 0 && r.played > 0 ? "text-gold" : "text-muted"}`}>{i + 1}</span>
               {r.country ? (
                 <span className="w-5 shrink-0 text-xl leading-none" role="img" aria-label={countryName(r.country)} title={countryName(r.country)}>
                   {countryFlag(r.country)}
@@ -58,8 +58,8 @@ export async function PublicGlobalTable() {
       </div>
       <p className="text-xs text-muted">
         Players who turned on their public profile. W-D-L (wins, draws, losses), points (Pts: win 3, draw 1, plus 1 per goal) and rating come from confirmed 1v1
-        games, online challenges and group games between players with a public profile. A – in the # column means fewer than 10 matches so far; New means no games
-        yet.{" "}
+        games, online challenges and group games between players with a public profile. Players with fewer than 10 matches come after the others, by points; New means no
+        games yet.{" "}
         <Link href="/global" className="font-semibold text-accent underline">
           Join the global table
         </Link>{" "}
