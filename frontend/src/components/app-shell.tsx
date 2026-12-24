@@ -79,9 +79,9 @@ function TabBar({ pathname }: { pathname: string }) {
     <nav
       aria-label="Main"
       // iOS 26 style: a floating "liquid glass" capsule. Its distance from the bottom is fixed (12px
-      // in the browser, just above the Home indicator in the installed app, where that space never
-      // changes), so it doesn't move when the browser's own toolbar shows or hides.
-      className="pointer-events-none fixed inset-x-0 bottom-3 z-40 flex justify-center px-4 lg:hidden [@media(display-mode:standalone)]:bottom-[calc(env(safe-area-inset-bottom)+4px)]"
+      // in the browser; in the installed app, just over the top of the Home indicator, whose space
+      // never changes there), so it doesn't move when the browser's own toolbar shows or hides.
+      className="pointer-events-none fixed inset-x-0 bottom-3 z-40 flex justify-center px-4 lg:hidden [@media(display-mode:standalone)]:bottom-[max(0.5rem,calc(env(safe-area-inset-bottom)-0.5rem))]"
     >
       <div className="pointer-events-auto flex w-full max-w-sm items-stretch gap-1 rounded-full border border-white/70 bg-white/55 p-1 shadow-[0_10px_30px_-8px_rgb(28_22_18/0.28),inset_0_1px_0_rgb(255_255_255/0.9)] backdrop-blur-2xl backdrop-saturate-[1.8]">
         {TABS.map((t) => {
