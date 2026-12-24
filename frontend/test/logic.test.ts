@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { rankings } from "../src/lib/game/rankings";
+import { oneList, rankings, replay, toTable } from "../src/lib/game/rankings";
 import { ids, next, one, session } from "./helpers";
 
 const players = ["a", "b", "c", "d"].map((id) => ({ id, name: id }));
@@ -8,8 +8,8 @@ const players = ["a", "b", "c", "d"].map((id) => ({ id, name: id }));
 test("rating is zero sum and goal points follow the plan", () => {
   const rows = rankings(players, [one("a", "b", 5, 2)], 1);
   const row = (id: string) => rows.find((r) => r.playerId === id)!;
-  assert.equal(row("a").rating, 1024);
-  assert.equal(row("b").rating, 976);
+  assert.equal(row("a").rating, 24);
+  assert.equal(row("b").rating, -24);
   assert.equal(row("a").goalPoints, 8);
   assert.equal(row("b").goalPoints, 2);
 });
@@ -24,8 +24,8 @@ test("penalty shootout: the winner gets 1 extra goal point; ratings stay a draw"
   const row = (id: string) => rows.find((r) => r.playerId === id)!;
   assert.equal(row("a").goalPoints, 3, "draw 1 + 2 goals");
   assert.equal(row("b").goalPoints, 4, "draw 1 + shootout 1 + 2 goals");
-  assert.equal(row("a").rating, 1000);
-  assert.equal(row("b").rating, 1000);
+  assert.equal(row("a").rating, 0);
+  assert.equal(row("b").rating, 0);
   assert.equal(row("b").won, 0, "still a draw in the record");
   // A penalty winner on a match that was not level is ignored.
   const odd = rankings(players, [one("a", "b", 2, 1, { penaltyWinner: "b" })], 1);
@@ -44,4 +44,27 @@ test("winner stays on, then rests after three wins", () => {
   assert.deepEqual(two.sideB, ["d"]);
   const three = next(s, [one("a", "b", 1, 0), one("a", "c", 1, 0), one("a", "d", 1, 0)]).suggestion!;
   assert.ok(!ids(three).includes("a"));
+});
+
+test("one list, best first: a new player on 0 sits above a player below 0, and only 3+ matches get a place", () => {
+  // a beats b three times (both ranked); c beats d once (unranked); e has not played.
+  const matches = [one("a", "b", 2, 0), one("a", "b", 1, 0), one("a", "b", 3, 1), one("c", "d", 1, 0)].map((m, i) => ({
+    ...m,
+    id: `m${i}`,
+    playedAt: new Date(Date.UTC(2026, 11, 24, 20, i)).toISOString(),
+  }));
+  const ids5 = ["a", "b", "c", "d", "e"];
+  const table = toTable(replay(ids5, matches, 1).rows.values(), new Set(ids5));
+  const list = oneList(table);
+  assert.deepEqual(
+    list.map((r) => [r.playerId, r.rank]),
+    [
+      ["a", 1],
+      ["c", null],
+      ["e", null],
+      ["d", null],
+      ["b", 2],
+    ],
+  );
+  assert.equal(list.find((r) => r.playerId === "e")!.rating, 0);
 });

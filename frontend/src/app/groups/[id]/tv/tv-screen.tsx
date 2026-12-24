@@ -117,12 +117,12 @@ function Tv() {
             </h2>
             <ol className="glass-card flex min-h-0 flex-col overflow-hidden rounded-[3vh] p-0">
               {board.table.length === 0 && <li className="p-[3vh] text-[clamp(1rem,2.2vh,1.5rem)] text-foreground/80">No matches this month yet.</li>}
-              {board.table.map((r, i) => (
+              {board.table.map((r) => (
                 <li
                   key={r.playerId}
-                  className={`flex items-center gap-[2vh] border-white/[0.06] px-[2.5vh] py-[1.4vh] text-[clamp(1rem,2.5vh,1.9rem)] not-first:border-t ${i === 0 && r.ranked ? "text-gold" : ""}`}
+                  className={`flex items-center gap-[2vh] border-white/[0.06] px-[2.5vh] py-[1.4vh] text-[clamp(1rem,2.5vh,1.9rem)] not-first:border-t ${r.rank === 1 ? "text-gold" : ""}`}
                 >
-                  <span className="w-[3ch] shrink-0 num font-semibold text-foreground/80">{r.ranked ? i + 1 : "–"}</span>
+                  <span className="w-[3ch] shrink-0 num font-semibold text-foreground/80">{r.rank ?? "–"}</span>
                   <span className="min-w-0 flex-1 truncate font-bold">{name(r.playerId)}</span>
                   {r.tonight !== 0 && (
                     <span className={`text-[0.7em] font-bold tabular-nums ${r.tonight > 0 ? "text-gain" : "text-danger"}`}>{signed(Math.round(r.tonight))}</span>
@@ -134,7 +134,7 @@ function Tv() {
                 </li>
               ))}
             </ol>
-            <p className="text-[clamp(0.8rem,1.7vh,1.2rem)] text-foreground/80">– fewer than 3 matches. Ratings start at 1000 each month.</p>
+            <p className="text-[clamp(0.8rem,1.7vh,1.2rem)] text-foreground/80">– fewer than 3 matches. Ratings start at 0 each month.</p>
           </section>
         </main>
       </div>

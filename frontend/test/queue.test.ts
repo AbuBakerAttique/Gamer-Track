@@ -193,3 +193,53 @@ describe("round robin pair chosen by an admin", () => {
     assert.deepEqual(ids(r).sort(), ["c", "d"]);
   });
 });
+
+describe("random", () => {
+  test("draws distinct players who are here, and every phone gets the same draw", () => {
+    const s = session("random", ["a", "b", "c", "d", "e"]);
+    const first = next(s, []).suggestion!;
+    assert.equal(new Set(ids(first)).size, 2);
+    assert.ok(ids(first).every((id) => s.present.includes(id)));
+    assert.deepEqual(next(s, []).suggestion, first);
+    assert.match(first.reason, /drawn at random from the 5 who are here/);
+  });
+
+  test("2v2: four different players in two teams", () => {
+    const s = session("random", ["a", "b", "c", "d", "e", "f"], 2);
+    const r = next(s, []).suggestion!;
+    assert.equal(r.sideA.length, 2);
+    assert.equal(r.sideB.length, 2);
+    assert.equal(new Set(ids(r)).size, 4);
+    assert.ok(r.teamRatings);
+  });
+
+  test("a skipped player sits out", () => {
+    const s = session("random", ["a", "b", "c", "d"], 1, { skipped: ["a"] });
+    for (let n = 0; n < 6; n++) {
+      const played = Array.from({ length: n }, (_, i) => one("b", "c", i, 0, { sessionId: "s" }));
+      assert.ok(!ids(next(s, played).suggestion).includes("a"));
+    }
+  });
+
+  test("the same match is not drawn twice in a row while others could play", () => {
+    const s = session("random", ["a", "b", "c"]);
+    let played: Match[] = [];
+    for (let n = 0; n < 12; n++) {
+      const r = next(s, played).suggestion!;
+      const last = played.at(-1);
+      if (last) assert.notDeepEqual([...ids(r)].sort(), [...last.sideA, ...last.sideB].sort());
+      played = [...played, one(r.sideA[0], r.sideB[0], 1, 0, { sessionId: "s", playedAt: new Date(Date.UTC(2026, 11, 24, 20, n)).toISOString(), id: `m${n}` })];
+    }
+  });
+
+  test("over many matches, everyone gets drawn", () => {
+    const s = session("random", ["a", "b", "c", "d", "e", "f"]);
+    let played: Match[] = [];
+    for (let n = 0; n < 30; n++) {
+      const r = next(s, played).suggestion!;
+      played = [...played, one(r.sideA[0], r.sideB[0], 1, 0, { sessionId: "s", playedAt: new Date(Date.UTC(2026, 11, 24, 20, n)).toISOString(), id: `m${n}` })];
+    }
+    const seen = new Set(played.flatMap((m) => [...m.sideA, ...m.sideB]));
+    assert.equal(seen.size, 6);
+  });
+});

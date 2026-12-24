@@ -1,6 +1,7 @@
 import type { Match, Row, Size, Table } from "./types";
 
-export const START = 1000;
+/** Everyone starts each season on 0: a win takes you above it, a loss below (owner, 24 December 2026). */
+export const START = 0;
 const K = 32;
 export const RANKED_AFTER = 3;
 
@@ -111,6 +112,21 @@ export function toTable(rows: Iterable<Row>, listed: Set<string>): Table {
     ranked: all.filter((r) => r.played >= RANKED_AFTER).sort((x, y) => y.rating - x.rating || y.won - x.won),
     unranked: all.filter((r) => r.played < RANKED_AFTER).sort((x, y) => y.played - x.played || y.rating - x.rating),
   };
+}
+
+/**
+ * Everyone in one list, best first: by rating (or the given order), so a new player on 0 sits above
+ * anyone who has dropped below 0 (owner, 24 December 2026). Only players with 3 or more matches get a
+ * place number (rank); the others show without one, wherever their rating puts them.
+ */
+export function oneList<R extends { playerId: string; rating: number; played: number }>(
+  table: { ranked: R[]; unranked: R[] },
+  by: (x: R, y: R) => number = (x, y) => y.rating - x.rating,
+): (R & { rank: number | null })[] {
+  const places = new Map([...table.ranked].sort(by).map((r, i) => [r.playerId, i + 1]));
+  return [...table.ranked, ...table.unranked]
+    .sort((x, y) => by(x, y) || y.played - x.played)
+    .map((r) => ({ ...r, rank: places.get(r.playerId) ?? null }));
 }
 
 /** Goal Points order: total points, then goal difference, then wins. */

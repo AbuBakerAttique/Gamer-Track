@@ -48,7 +48,7 @@ Taken on a local test run, 24 December 2026, in the current look: black and whit
 
 ### Game night
 - **Sessions.** An admin starts the night, ticks who is here and picks how turns work. Players with an account can mark themselves present.
-- **Turn queue** with three rules: *winner stays on* (the winner sits out after a set number of wins, 3 by default), *fair rotation* (fewest matches, then longest wait, then a new opponent, then a close rating) and *round robin*. Every suggestion says why, e.g. "Hamza won the last match and stays on. Ali has waited longest."
+- **Turn queue** with four rules: *winner stays on* (the winner sits out after a set number of wins, 3 by default), *fair rotation* (fewest matches, then longest wait, then a new opponent, then a close rating), *round robin* and *random* (any players who are here, drawn again after each result). Every suggestion says why, e.g. "Hamza won the last match and stays on. Ali has waited longest."
 - **Skip** or **change players** by hand. In 2v2 the app picks the split with the smallest rating gap.
 - **Enter a result in seconds:** the players are already filled in. Clubs, half length (3 to 6 minutes) and a penalty shootout winner are optional.
 - **Score from a photo:** photograph the full-time screen and the score and clubs fill in. Read on the phone with Tesseract.js; the photo is not uploaded and it costs nothing.

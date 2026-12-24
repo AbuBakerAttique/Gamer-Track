@@ -16,6 +16,7 @@ import {
   type Game,
   type GameFormat,
 } from "@/lib/game/card-games";
+import { oneList } from "@/lib/game/rankings";
 import { GAME_LIST, gameEmoji, gamePreset } from "@/lib/game/game-list";
 import { db } from "@/lib/supabase";
 import { useGroupContext } from "./context";
@@ -396,7 +397,7 @@ export function CardTableView({ game }: { game: Game }) {
         ))}
       </div>
       <p className="-mt-2 flex flex-wrap gap-x-3 text-sm text-muted">
-        {season === "current" ? `${monthName(view.season)} · ratings start at 1000` : "All time"} · {FORMAT_LABEL[game.format]}
+        {season === "current" ? `${monthName(view.season)} · ratings start at 0` : "All time"} · {FORMAT_LABEL[game.format]}
         {game.archivedAt && " · removed game"}
         <Link href="/rules#cards" className="font-semibold text-accent underline">
           How it works
@@ -434,11 +435,8 @@ export function CardTableView({ game }: { game: Game }) {
               </tr>
             </thead>
             <tbody>
-              {table.ranked.map((r, i) => (
-                <CardTableRow key={r.playerId} row={r} rank={i + 1} teams={teams} name={name(r.playerId)} me={r.playerId === view.me} groupId={view.id} />
-              ))}
-              {table.unranked.map((r) => (
-                <CardTableRow key={r.playerId} row={r} rank={null} teams={teams} name={name(r.playerId)} me={r.playerId === view.me} groupId={view.id} />
+              {oneList(table).map((r) => (
+                <CardTableRow key={r.playerId} row={r} rank={r.rank} teams={teams} name={name(r.playerId)} me={r.playerId === view.me} groupId={view.id} />
               ))}
             </tbody>
           </table>

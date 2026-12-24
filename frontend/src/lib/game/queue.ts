@@ -180,11 +180,68 @@ export function suggest(input: QueueInput): QueueResult {
     }
   }
 
+  if (session.mode === "random") return done(randomDraw(session, played, skip, rating, name, skipNote));
+
   const order = queueOrder(input, played, skip);
   let prefix = "";
   if (session.mode === "winner" && last && !stayersOf(last)) prefix = "The last match was a draw, so both sides go to the back. ";
   if (session.mode === "fair" && size === 1) return done(fairPair(order, played, placeIn(session, played), rating, name, skipNote));
   return done(pick(order, size, rating, name, prefix, skipNote));
+}
+
+/** A number from a string (FNV-1a), to seed the random draw. */
+function hash(text: string) {
+  let h = 2166136261;
+  for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 16777619);
+  return h >>> 0;
+}
+
+/** Shuffles a copy, driven by a seed (mulberry32), so the same seed always gives the same order. */
+export function seededShuffle<T>(items: T[], seed: number): T[] {
+  let a = seed >>> 0;
+  const next = () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+  const out = [...items];
+  for (let i = out.length - 1; i > 0; i--) {
+    const j = Math.floor(next() * (i + 1));
+    [out[i], out[j]] = [out[j], out[i]];
+  }
+  return out;
+}
+
+const sameMatchup = (x: { sideA: string[]; sideB: string[] }, y: { sideA: string[]; sideB: string[] }) =>
+  (sameTeam(x.sideA, y.sideA) && sameTeam(x.sideB, y.sideB)) || (sameTeam(x.sideA, y.sideB) && sameTeam(x.sideB, y.sideA));
+
+/**
+ * Random: the next match is drawn from everyone here who is not sitting out, teams included in 2v2.
+ * The draw is seeded by the session, the number of matches played and who is here, so every phone
+ * and the TV show the same match, and a new draw comes after each result. The exact last match is
+ * not drawn again while anyone else could play.
+ */
+function randomDraw(session: Session, played: Match[], skip: string[], rating: (id: string) => number, name: (id: string) => string, suffix: string): Suggestion {
+  const size = session.size;
+  const pool = session.present.filter((id) => !skip.includes(id));
+  const base = `${session.id}:${played.length}:${[...pool].sort().join(",")}`;
+  const last = played.at(-1);
+  const canAvoid = pool.length > size * 2;
+  let draw = seededShuffle(pool, hash(base));
+  for (let attempt = 1; attempt < 20; attempt++) {
+    const sides = { sideA: draw.slice(0, size), sideB: draw.slice(size, size * 2) };
+    if (!canAvoid || !last || !sameMatchup(sides, last)) break;
+    draw = seededShuffle(pool, hash(`${base}:${attempt}`));
+  }
+  const [sideA, sideB] = [draw.slice(0, size), draw.slice(size, size * 2)];
+  return {
+    sideA,
+    sideB,
+    reason: `${joinNames(sideA, name)} v ${joinNames(sideB, name)}, drawn at random from the ${pool.length} who are here.${suffix}`,
+    ...(size === 2 ? { teamRatings: teamRatings(sideA, sideB, rating) } : {}),
+  };
 }
 
 function teamRatings(x: string[], y: string[], rating: (id: string) => number): [number, number] {

@@ -74,7 +74,7 @@ describe("confirmation and disputes", () => {
     const stats = new Stats(group([won, disputed]), "2026-12-20T00:00:00.000Z");
     const a = stats.tables(stats.season)["1v1"].unranked.find((r) => r.playerId === "a")!;
     assert.equal(a.played, 1);
-    assert.equal(a.rating, 1024);
+    assert.equal(a.rating, 24);
   });
 });
 
@@ -125,8 +125,8 @@ describe("global rating", () => {
     ];
     const rows = globalTable({ players, matches: [gm("m1", "x", "hidden", 5, 2, "2026-12-01T10:00:00.000Z")] });
     assert.deepEqual(rows.map((r) => [r.username, r.rating, r.played, r.provisional]), [
-      ["xa", 1024, 1, true],
-      ["yb", 1000, 0, true],
+      ["xa", 24, 1, true],
+      ["yb", 0, 0, true],
     ]);
   });
   test("points: win 3, draw 1, plus 1 per goal scaled to 4-minute halves", () => {
@@ -184,7 +184,7 @@ test("global table: in the first 10 games, anyone who has played comes before ne
     players,
     matches: [gm("m1", "a", "b", 3, 0, "2026-12-01T10:00:00.000Z"), gm("m2", "a", "b", 2, 1, "2026-12-02T10:00:00.000Z")],
   });
-  // b lost twice and is rated below the 1000 that c and d start on, but has played, so is second.
+  // b lost twice and is rated below the 0 that c and d start on, but has played, so is second.
   assert.deepEqual(rows.map((r) => r.username), ["a", "b", "c", "d"]);
   assert.ok(rows[1].rating < rows[2].rating);
 });

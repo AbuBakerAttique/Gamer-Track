@@ -5,7 +5,7 @@ import { useMemo, useState } from "react";
 import { CountUp, Icon, Segmented, signed } from "@/components/ui";
 import { gameEmoji } from "@/lib/game/game-list";
 import { monthName } from "@/lib/format";
-import { byGoalPoints } from "@/lib/game/rankings";
+import { byGoalPoints, oneList } from "@/lib/game/rankings";
 import type { Row, Size } from "@/lib/game/types";
 import { seasonTables } from "@/lib/game/views";
 import { gamesWithTables } from "@/lib/game/card-games";
@@ -56,13 +56,14 @@ function FootballTable() {
   }, [season, view, data]);
 
   const table = tables[sizeKey(size)];
-  const sort = (rows: Row[]) => (metric === "points" ? [...rows].sort(byGoalPoints) : rows);
-  const ranked = sort(table.ranked);
-  const flip = useFlip(ranked.map((r) => r.playerId).join() + metric);
+  const ranked = table.ranked;
+  // Everyone in one list, best first: a new player on 0 sits above anyone below 0.
+  const rows = oneList(table, metric === "points" ? byGoalPoints : undefined);
+  const flip = useFlip(rows.map((r) => r.playerId).join() + metric);
   const longest = view.longestWinStreak[sizeKey(size)];
   const showTonight = season === "current" && !!view.session;
   const caption =
-    season === "current" ? `${monthName(view.season)} season · ratings start at 1000` : season === "all" ? "All time" : `${monthName(season)} season`;
+    season === "current" ? `${monthName(view.season)} season · ratings start at 0` : season === "all" ? "All time" : `${monthName(season)} season`;
 
   return (
     <>
@@ -115,16 +116,13 @@ function FootballTable() {
               </tr>
             </thead>
             <tbody ref={flip}>
-              {ranked.map((r, i) => (
-                <TableRow key={r.playerId} row={r} rank={i + 1} metric={metric} size={size} tonight={showTonight} current={season === "current"} />
-              ))}
-              {/* Players with fewer than 3 matches: in the table, without a place yet. */}
-              {sort(table.unranked).map((r) => (
-                <TableRow key={r.playerId} row={r} rank={null} metric={metric} size={size} tonight={showTonight} current={season === "current"} />
+              {/* Players with fewer than 3 matches are in the list too, where their rating puts them, without a place number. */}
+              {rows.map((r) => (
+                <TableRow key={r.playerId} row={r} rank={r.rank} metric={metric} size={size} tonight={showTonight} current={season === "current"} />
               ))}
             </tbody>
           </table>
-          {table.unranked.length > 0 && <p className="border-t border-white/10 px-4 py-3 text-xs text-muted">– means fewer than 3 matches: no place in the table yet. New means no matches yet; everyone starts on a rating of 1000.</p>}
+          {table.unranked.length > 0 && <p className="border-t border-white/10 px-4 py-3 text-xs text-muted">– means fewer than 3 matches: no place in the table yet. New means no matches yet; everyone starts on a rating of 0.</p>}
         </div>
       )}
 
@@ -190,7 +188,7 @@ function TableRow({ row, rank, metric, size, tonight, current }: { row: Row; ran
       <td className="px-1 text-right tabular-nums">{signed(Math.round(row.adjustedDiff * 10) / 10)}</td>
       <td className="px-1 pr-3 text-right font-bold sm:pr-4">
         {row.played === 0 ? (
-          // No matches yet: everyone starts on 1000, but showing it before a game says nothing.
+          // No matches yet: everyone starts on 0, but showing it before a game says nothing.
           <span className="text-xs font-semibold text-muted">New</span>
         ) : rank === 1 ? (
           // The leader: big number, in star gold, with the star.

@@ -290,21 +290,21 @@ describe("matches", () => {
     for (const [body, message] of bad) await refused(ali.data.saveMatch(id, null, body), 400, message);
   });
 
-  test("5-2 with 4 minute halves gives 1024 and 976, Goal Points 8 and 2; edit and delete recalculate", async () => {
+  test("5-2 with 4 minute halves gives 24 and -24, Goal Points 8 and 2; edit and delete recalculate", async () => {
     const { ali, v, id, pid } = await hostel();
     const m = { sideA: [v.me], sideB: [pid("Hamza")], halfLength: 4, clubA: "Arsenal", clubB: "", penaltyWinner: null };
     const matchId = await ali.data.saveMatch(id, null, { ...m, goalsA: 5, goalsB: 2 });
     let av = await view(ali, id);
     const row = (x: GroupView, p: string) => x.tables.season["1v1"].unranked.find((r) => r.playerId === p)!;
-    assert.equal(row(av, v.me).rating, 1024);
-    assert.equal(row(av, pid("Hamza")).rating, 976);
+    assert.equal(row(av, v.me).rating, 24);
+    assert.equal(row(av, pid("Hamza")).rating, -24);
     assert.equal(row(av, v.me).goalPoints, 8);
     assert.equal(row(av, pid("Hamza")).goalPoints, 2);
     assert.equal(av.matches[0].clubA, "Arsenal");
 
     await ali.data.saveMatch(id, matchId, { ...m, goalsA: 1, goalsB: 2 });
     av = await view(ali, id);
-    assert.equal(row(av, v.me).rating, 984);
+    assert.equal(row(av, v.me).rating, -16);
     assert.equal(row(av, pid("Hamza")).goalPoints, 5);
 
     await ali.data.deleteMatch(matchId);
@@ -335,6 +335,13 @@ describe("sessions", () => {
     await ali.data.saveMatch(id, null, { sideA: av.suggestion!.sideA, sideB: av.suggestion!.sideB, goalsA: 0, goalsB: 2, halfLength: 4, clubA: "", clubB: "", penaltyWinner: null });
     av = await view(ali, id);
     assert.deepEqual(av.session!.skipped, [], "saving a match clears the skip");
+
+    await ali.data.setSession(id, "random", 2, present);
+    av = await view(ali, id);
+    assert.equal(av.session!.mode, "random");
+    const drawn = [...av.suggestion!.sideA, ...av.suggestion!.sideB];
+    assert.equal(new Set(drawn).size, 4, "random 2v2: four different players");
+    assert.ok(drawn.every((p) => present.includes(p)), "random draws only players who are here");
 
     await ali.data.setSession(id, "fair", 2, present);
     av = await view(ali, id);
@@ -668,22 +675,22 @@ describe("confirmation and disputes", () => {
   test("a dispute takes the match out of the ratings; an admin settles it three ways", async () => {
     const { ali, v, id, pid } = await hostel();
     const hamza = await hamzaJoins(v.inviteCode!, pid("Hamza"));
-    const rating = async (u: User) => (await view(u, id)).tables.season["1v1"].unranked.find((x) => x.playerId === v.me)?.rating ?? 1000;
+    const rating = async (u: User) => (await view(u, id)).tables.season["1v1"].unranked.find((x) => x.playerId === v.me)?.rating ?? 0;
     const m = await ali.data.saveMatch(id, null, { ...r, sideA: [v.me], sideB: [pid("Hamza")], goalsA: 4, goalsB: 1 });
-    assert.ok((await rating(ali)) > 1000);
+    assert.ok((await rating(ali)) > 0);
 
     await refused(hamza.data.disputeMatch(m, 100, 1, ""), 400);
     await hamza.data.disputeMatch(m, 2, 1, "It was 2-1");
     await refused(hamza.data.disputeMatch(m, 2, 1, ""), 400, /already/);
     await refused(hamza.data.confirmMatch(m), 400, /disputed/);
-    assert.equal(await rating(ali), 1000, "disputed match left out");
+    assert.equal(await rating(ali), 0, "disputed match left out");
     assert.deepEqual((await view(ali, id)).disputed, [m]);
     await refused(hamza.data.settleDispute(m, "disputed"), 403);
 
     await ali.data.settleDispute(m, "disputed");
     let row = (await ali.data.group(id, ali.id))!.matches[0];
     assert.deepEqual([row.goalsA, row.goalsB, !!row.confirmedAt, row.disputedAt], [2, 1, true, null]);
-    assert.ok((await rating(ali)) > 1000);
+    assert.ok((await rating(ali)) > 0);
 
     await hamza.data.disputeMatch(m, 0, 0, "");
     await ali.data.settleDispute(m, "keep");
@@ -920,7 +927,7 @@ describe("global", () => {
     const code = await share(a, { kind: "player" });
     const seen = await visitor.sharedCard(code);
     assert.equal(seen.groupId, null);
-    assert.deepEqual(seen.card, { kind: "player", username: a.username, country: "Pakistan", rating: 1000, provisional: true, played: 0, won: 0, drawn: 0, lost: 0 });
+    assert.deepEqual(seen.card, { kind: "player", username: a.username, country: "Pakistan", rating: 0, provisional: true, played: 0, won: 0, drawn: 0, lost: 0 });
     const rank = await visitor.sharedCard(await share(a, { kind: "rank" }));
     assert.equal((rank.card as { username: string }).username, a.username);
     await a.data.setGlobalProfile(false, "PK", "PsnCardA");

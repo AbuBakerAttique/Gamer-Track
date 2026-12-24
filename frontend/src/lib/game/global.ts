@@ -53,7 +53,7 @@ export function timeLeft(deadline: string, now: string): string {
 
 export const PAIR_LIMIT = 3;
 export const PROVISIONAL_UNTIL = 10;
-const START = 1000;
+const START = 0;
 const K = 32;
 
 export type GlobalRow = {

@@ -75,6 +75,7 @@ A **session** is one game night. The leader starts it and ends it. "Today" alway
   - **Winner stays on:** the winner keeps playing, the loser goes to the back of the queue. A winner sits out after 3 wins in a row (the number can be changed).
   - **Fair rotation:** fewest matches this session, then longest wait, then an opponent they have not just played, then opponents close in rating.
   - **Round robin:** everyone present plays everyone once.
+  - **Random:** the next match is drawn at random from the players present (1v1 or 2v2), never the same match twice in a row while others could play.
 - Winner stays on in 2v2: the winning pair stays together and the losing pair goes to the back of the queue. The same win limit applies to the pair.
 - 2v2: the app picks the split with the smallest gap between the two teams' ratings.
 - The suggestion always shows its reason, for example "Bilal is next: he has waited longest."

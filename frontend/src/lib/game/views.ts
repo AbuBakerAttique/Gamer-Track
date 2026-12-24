@@ -1,6 +1,6 @@
 import { earnedBadges, titlesFor, type Champion } from "./badges";
 import { suggest, DEFAULT_WIN_LIMIT } from "./queue";
-import { replay, seasonOf, sizeOf, toTable, type Replay } from "./rankings";
+import { START, replay, seasonOf, sizeOf, toTable, type Replay } from "./rankings";
 import { canConfirm, countable } from "./confirm";
 import { levelOf, playerOf } from "./permissions";
 import { readyOpponent, readyPlayers } from "./ready";
@@ -162,7 +162,7 @@ export function groupView(data: GroupData, userId: string, profiles: Map<string,
       session: { ...session, present: session.present.filter((id) => stats.listed.has(id)) },
       matches: data.matches,
       name,
-      rating: (id) => ratings.get(id)?.rating ?? 1000,
+      rating: (id) => ratings.get(id)?.rating ?? START,
       winLimit: group.winLimit ?? DEFAULT_WIN_LIMIT,
     });
   }
@@ -174,7 +174,7 @@ export function groupView(data: GroupData, userId: string, profiles: Map<string,
   const toConfirm = [...data.matches].reverse().filter((m) => canConfirm(data, m, userId, now)).map((m) => m.id);
   const disputed = [...data.matches].reverse().filter((m) => m.disputedAt).map((m) => m.id);
   const ratings1v1 = stats.replay(stats.season, 1).rows;
-  const readySuggestion = readyOpponent(data, me.id, now, (id) => ratings1v1.get(id)?.rating ?? 1000, name);
+  const readySuggestion = readyOpponent(data, me.id, now, (id) => ratings1v1.get(id)?.rating ?? START, name);
 
   return {
     id: group.id,

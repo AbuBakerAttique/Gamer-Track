@@ -510,7 +510,7 @@ function GlobalTable({
         )}
       </Sheet>
       <p className="text-xs text-muted">
-        W-D-L is wins, draws and losses. Pts: win 3, draw 1, plus 1 per goal (goals scaled to 4-minute halves). Ratings start at 1000. Players with fewer than {PROVISIONAL_UNTIL} counted matches are listed after the others, by points. Only the first 3 results between the same two players each month count.{" "}
+        W-D-L is wins, draws and losses. Pts: win 3, draw 1, plus 1 per goal (goals scaled to 4-minute halves). Ratings start at 0. Players with fewer than {PROVISIONAL_UNTIL} counted matches are listed after the others, by points. Only the first 3 results between the same two players each month count.{" "}
         <Link href="/rules#global" className="font-semibold text-accent underline">
           How points work
         </Link>

@@ -1,7 +1,7 @@
 // Types for GameNight's data (as read from Supabase) and for what the screens show.
 import type { CardResult, Game } from "./card-games";
 
-export type Mode = "fair" | "winner" | "round_robin";
+export type Mode = "fair" | "winner" | "round_robin" | "random";
 export type Size = 1 | 2;
 export type Role = "admin" | "member";
 export type Side = "a" | "b";
@@ -107,7 +107,7 @@ export type GroupData = {
   cardResults: CardResult[];
 };
 
-/** A table row. Ratings start at 1000 each season. */
+/** A table row. Ratings start at 0 each season. */
 export type Row = {
   playerId: string;
   rating: number;
