@@ -29,7 +29,7 @@ function MyCode({ username }: { username: string }) {
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
-    QRCode.toDataURL(link, { width: 640, margin: 2, errorCorrectionLevel: "M", color: { dark: "#03140c", light: "#ffffff" } }).then(setQr, () =>
+    QRCode.toDataURL(link, { width: 640, margin: 2, errorCorrectionLevel: "M", color: { dark: "#0c0b16", light: "#ffffff" } }).then(setQr, () =>
       setError("The QR code could not be made. Share the link instead."),
     );
   }, [link]);

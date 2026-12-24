@@ -1,6 +1,5 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -17,6 +16,16 @@ import type { GroupSummary } from "@/lib/game/types";
 import { groupSummary } from "@/lib/game/views";
 import { loadOffline, offline, saveOffline } from "@/lib/offline-store";
 import { db } from "@/lib/supabase";
+
+/** Up to two letters for a group's tile, like the rail's: "Hostel 4B" is "H4". */
+const initials = (name: string) =>
+  name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((w) => [...w][0])
+    .join("")
+    .toUpperCase() || "?";
 
 /** `publicGroups` is rendered on the server and shown under the main content. */
 export default function Home({ publicGroups }: { publicGroups?: React.ReactNode }) {
@@ -137,7 +146,13 @@ function MyGroups({ userId, publicGroups }: { userId: string; publicGroups?: Rea
             {groups?.map((g) => (
               <li key={g.id}>
                 <Link href={`/groups/${g.id}`} className="card flex items-center gap-4 p-3 transition active:scale-[0.99]">
-                  <Image src="/games/football.svg" alt="" width={72} height={54} className="rounded-[20px]" />
+                  {/* The group's initials on a glossy tile, the same for any game it plays. */}
+                  <span
+                    aria-hidden
+                    className="planet grid h-[54px] w-[72px] shrink-0 place-items-center rounded-[20px] font-display text-xl font-extrabold text-accent"
+                  >
+                    {initials(g.name)}
+                  </span>
                   <span className="flex min-w-0 flex-1 flex-col gap-1">
                     <span className="flex items-center gap-2">
                       <span className="truncate font-bold">{g.name}</span>

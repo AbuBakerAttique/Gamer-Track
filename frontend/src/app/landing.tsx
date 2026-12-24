@@ -32,12 +32,12 @@ export function Landing() {
         </nav>
       </header>
 
-      {/* Phones: one column. Wide screens: the pitch on the left, the sign-in card on the right. */}
+      {/* Phones: one column. Wide screens: the pitch for GameNight on the left, the sign-in card on the right. */}
       <section className="relative mx-auto grid w-full max-w-md flex-1 content-center gap-7 px-5 py-6 sm:gap-10 sm:py-10 lg:max-w-6xl lg:grid-cols-[1.1fr_0.9fr] lg:items-center lg:gap-20">
         <div className="flex flex-col gap-4 sm:gap-7">
           <span className="flex items-center gap-2 text-sm font-semibold text-muted">
             <span className="size-2 rounded-full bg-accent" aria-hidden />
-            For FIFA and EA FC nights with friends
+            For FIFA, Ludo, UNO and more
           </span>
           <h1 className="text-[clamp(3rem,11vw,5.25rem)] leading-[0.95] font-semibold tracking-[-0.03em]">
             Bragging rights,

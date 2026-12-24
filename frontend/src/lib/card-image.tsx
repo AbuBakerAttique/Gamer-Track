@@ -13,11 +13,11 @@ export const CARD_SIZE = { width: 1200, height: 630 };
 export const STORY_SIZE = { width: 1080, height: 1920 };
 export const isStory = (card: Card) => card.kind === "player" || card.kind === "rank";
 
-// Stadium night, like the app: pitch green, chalk white, lime.
-const INK = "#06281a";
-const SURFACE = "#0c3a25";
-const TEXT = "#f3fbf5";
-const MUTED = "#a9c9b5";
+// Game night, like the app: deep ink, white and lime.
+const INK = "#131126";
+const SURFACE = "#1f1c38";
+const TEXT = "#f6f5ff";
+const MUTED = "#b5b2d6";
 const ACCENT = "#c6f432";
 const GOLD = "#ffd25e";
 const CORAL = "#ff9b94";
@@ -52,8 +52,10 @@ function Frame({ groupName, link, card }: { groupName: string; link: string; car
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", fontSize: 26 }}>
         <div style={{ display: "flex", alignItems: "center", gap: 14, fontWeight: 700 }}>
           <svg width="34" height="34" viewBox="0 0 40 40">
-            <circle cx="20" cy="20" r="20" fill={ACCENT} />
-            <path d="M20 11l9 6.5-3.5 10.5h-11L11 17.5z" fill={INK} />
+            <rect x="2" y="2" width="36" height="36" rx="9" fill={ACCENT} />
+            <circle cx="12" cy="12" r="3.6" fill={INK} />
+            <circle cx="20" cy="20" r="3.6" fill={INK} />
+            <circle cx="28" cy="28" r="3.6" fill={INK} />
           </svg>
           <span style={{ maxWidth: 640, overflow: "hidden", whiteSpace: "nowrap", textOverflow: "ellipsis" }}>{groupName}</span>
         </div>
@@ -87,8 +89,10 @@ function Story({ link, card }: { link: string; card: PlayerCard | RankCard }) {
     <div style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column", background: INK, color: TEXT, fontFamily: "Geist", padding: "120px 90px" }}>
       <div style={{ display: "flex", alignItems: "center", gap: 20, fontSize: 40, fontWeight: 700 }}>
         <svg width="56" height="56" viewBox="0 0 40 40">
-          <circle cx="20" cy="20" r="20" fill={ACCENT} />
-          <path d="M20 11l9 6.5-3.5 10.5h-11L11 17.5z" fill={INK} />
+          <rect x="2" y="2" width="36" height="36" rx="9" fill={ACCENT} />
+          <circle cx="12" cy="12" r="3.6" fill={INK} />
+          <circle cx="20" cy="20" r="3.6" fill={INK} />
+          <circle cx="28" cy="28" r="3.6" fill={INK} />
         </svg>
         {APP_NAME} global
       </div>

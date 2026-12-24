@@ -322,14 +322,13 @@ function LiveSession() {
   );
 }
 
-/** Chalk markings behind the hero: the centre circle and halfway line, with a ball rolling round it (still on phones). */
+/** Two faint rings behind the hero, with a small light going round them (still on phones). */
 function Orbit() {
   return (
     <div aria-hidden className="pointer-events-none absolute -top-16 -right-16 -z-10 h-[260px] w-[260px]">
-      <svg width="260" height="260" viewBox="0 0 260 260" fill="none" stroke="rgb(255 255 255 / 0.1)" strokeWidth="2">
+      <svg width="260" height="260" viewBox="0 0 260 260" fill="none" stroke="rgb(255 255 255 / 0.09)" strokeWidth="1.5">
         <circle cx="130" cy="130" r="90" />
-        <line x1="-400" y1="130" x2="660" y2="130" />
-        <circle cx="130" cy="130" r="4" fill="rgb(255 255 255 / 0.14)" stroke="none" />
+        <circle cx="130" cy="130" r="58" />
       </svg>
       <span className="orbit-dot" />
     </div>
@@ -364,7 +363,7 @@ function Constellation({ matches, intro }: { matches: Match[]; intro: boolean })
           <defs>
             <linearGradient id={gradient} gradientUnits="userSpaceOnUse" x1="0" y1="0" x2={width} y2="0">
               <stop offset="0" stopColor="rgb(198 244 50 / 0.75)" />
-              <stop offset="1" stopColor="rgb(255 255 255 / 0.5)" />
+              <stop offset="1" stopColor="rgb(255 106 213 / 0.6)" />
             </linearGradient>
           </defs>
           {points.length > 1 && (

@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Barlow_Condensed, Geist, Geist_Mono } from "next/font/google";
+import { Bricolage_Grotesque, Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import { Suspense } from "react";
 import { AppShell } from "@/components/app-shell";
@@ -16,8 +16,8 @@ const geistSans = Geist({
   subsets: ["latin"],
 });
 
-// Headlines and scores: a condensed sports face, like a stadium scoreboard.
-const display = Barlow_Condensed({
+// Headlines: a friendly, chunky face with some character.
+const display = Bricolage_Grotesque({
   variable: "--font-display-face",
   subsets: ["latin"],
   weight: ["600", "700", "800"],
@@ -40,7 +40,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#03140c",
+  themeColor: "#0c0b16",
   colorScheme: "dark",
   width: "device-width",
   initialScale: 1,
@@ -51,9 +51,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className={`${geistSans.variable} ${geistMono.variable} ${display.variable} h-full antialiased`}>
       <body className="flex min-h-full flex-col">
-        {/* A floodlit pitch behind every page: a fixed layer of CSS only, so the page above it scrolls as normal. */}
+        {/* A game night behind every page: a fixed layer of CSS only, so the page above it scrolls as normal. */}
         <div className="space" aria-hidden>
-          <div className="pitch-lines" />
+          <div className="game-pattern" />
           <div className="hero-bg" />
           <div className="haze" />
         </div>
