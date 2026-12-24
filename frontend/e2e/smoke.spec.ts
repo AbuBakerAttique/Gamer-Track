@@ -77,6 +77,8 @@ async function visit(page: Page, path: string, expected: string | RegExp) {
   await expect(errors, `${path} shows an error`).toHaveCount(0);
   await page.waitForTimeout(300);
   expect(problems, `${path} browser errors`).toEqual([]);
+  // The page stayed where it was opened (a tab in the address is not lost, nothing redirected).
+  expect(new URL(page.url()).pathname + new URL(page.url()).search, `${path} address`).toBe(path);
 }
 
 test.describe("signed in", () => {
@@ -102,8 +104,8 @@ test.describe("signed in", () => {
 });
 
 test.describe("visitor", () => {
-  test("welcome", async ({ page }) => visit(page, "/welcome", /./));
+  test("front page", async ({ page }) => visit(page, "/", "Sign in"));
   test("rules", async ({ page }) => visit(page, "/rules", "How points work"));
   test("invite link", async ({ page }) => visit(page, `/join/${seed.invite}`, "Smoke FC"));
-  test("public profile", async ({ page }) => visit(page, `/u/${seed.username}`, seed.username));
+  test("global table", async ({ page }) => visit(page, "/global", seed.username));
 });
