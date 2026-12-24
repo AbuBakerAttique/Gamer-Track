@@ -9,6 +9,7 @@ import { seasonsPlayed } from "@/lib/game/cards";
 import { seasonOf } from "@/lib/game/rankings";
 import { bestSplit, withTeamsInOrder } from "@/lib/game/queue";
 import type { Match, Mode, Size } from "@/lib/game/types";
+import { useSharingConfigured } from "@/lib/share";
 import { db } from "@/lib/supabase";
 import { StreakChip, useGroupContext } from "./context";
 import { MatchSheet, PickPlayersSheet, type MatchDraft } from "./match-form";
@@ -45,9 +46,10 @@ export function TonightTab() {
 /** At the start of a month: "your season card is ready" for last month, if you played. */
 function SeasonCardReady() {
   const { view, data } = useGroupContext();
+  const sharing = useSharingConfigured();
   const now = new Date();
   const last = seasonOf(new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 1, 15)).toISOString());
-  if (seasonsPlayed(data, view.me, now.toISOString())[0] !== last) return null;
+  if (!sharing || seasonsPlayed(data, view.me, now.toISOString())[0] !== last) return null;
   const champion = Object.values(view.seasons.find((s) => s.season === last)?.champions ?? {}).includes(view.me);
   return (
     <section className="card flex flex-col gap-3 p-5">

@@ -139,6 +139,12 @@ test.describe("signed in", () => {
   });
   test("new group", async () => visit(page, "/new", "New group"));
   test("global", async () => visit(page, "/global", "Global"));
+  test("sharing is set up: the server says so and Share buttons show", async () => {
+    // The key is read per request: CI builds without it and only the server gets it.
+    expect(await (await page.request.get("/api/share")).json()).toEqual({ configured: true });
+    await visit(page, "/global", "Global");
+    await expect(page.getByRole("button", { name: "Player card" })).toBeVisible();
+  });
   test("friends", async () => visit(page, "/friends", "Friends"));
   test("tab bar: four tabs on phones, the current one marked; none on computers (#72)", async ({}, info) => {
     await visit(page, "/friends", "Friends");
