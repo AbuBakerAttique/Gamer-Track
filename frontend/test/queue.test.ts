@@ -179,3 +179,17 @@ describe("2v2 teams chosen by an admin", () => {
     assert.deepEqual(withTeamsInOrder(["a", "b", "c", "d", "e", "f"], ["f", "b"], ["a", "d"]), ["f", "b", "c", "a", "e", "d"]);
   });
 });
+
+describe("round robin pair chosen by an admin", () => {
+  test("a pair that has played already is kept, in the order of who is here", () => {
+    const present = withTeamsInOrder(["a", "b", "c", "d"], ["b"], ["a"]);
+    const r = next(session("round_robin", present, 1, { skipped: ["c", "d"] }), [one("a", "b", 1, 0)]).suggestion!;
+    assert.deepEqual([r.sideA, r.sideB], [["b"], ["a"]]);
+    assert.match(r.reason, /rematch/);
+  });
+
+  test("an ordinary skip still moves on to a pair that has not played", () => {
+    const r = next(session("round_robin", ["a", "b", "c", "d"], 1, { skipped: ["a", "b"] }), [one("a", "b", 1, 0)]).suggestion!;
+    assert.deepEqual(ids(r).sort(), ["c", "d"]);
+  });
+});

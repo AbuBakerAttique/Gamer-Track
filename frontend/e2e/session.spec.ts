@@ -11,6 +11,7 @@ const admin = createClient(url, process.env.SUPABASE_SECRET_KEY!, { auth: { pers
 let userId = "";
 let group = "";
 let group2v2 = "";
+let groupRoundRobin = "";
 let page: Page;
 
 test.beforeAll(async ({ browser }, info) => {
@@ -35,6 +36,11 @@ test.beforeAll(async ({ browser }, info) => {
   group2v2 = await rpc<string>("create_group", { name: "Doubles FC", guests: ["Hamza", "Bilal", "Usman", "Ali", "Omar"] });
   const { data: doubles } = await db.from("players").select("id").eq("group_id", group2v2).order("created_at");
   await rpc("set_session", { g: group2v2, mode: "fair", size: 2, present: doubles!.map((p) => p.id) });
+  groupRoundRobin = await rpc<string>("create_group", { name: "League FC", guests: ["Hamza", "Bilal"] });
+  const { data: league } = await db.from("players").select("id, name").eq("group_id", groupRoundRobin);
+  const leagueId = (n: string) => league!.find((p) => p.name === n)!.id;
+  await rpc("set_session", { g: groupRoundRobin, mode: "round_robin", size: 1, present: league!.map((p) => p.id) });
+  await rpc("save_match", { g: groupRoundRobin, match_id: null, side_a: [leagueId("Hamza")], side_b: [leagueId("Bilal")], goals_a: 1, goals_b: 0 });
 
   const context = await browser.newContext(info.project.use);
   const key = `sb-${new URL(url).hostname.split(".")[0]}-auth-token`;
@@ -116,5 +122,19 @@ test("2v2 teams chosen with change players are the same on another screen", asyn
   await tv.goto(`/groups/${group2v2}/tv`);
   const now = tv.locator("section", { hasText: "Now playing" }).locator("p.display").first();
   await expect(now).toHaveText(/Hamza \+ Usman\s+v\s+Bilal \+ Ali/, { timeout: 20_000 });
+  await tv.close();
+});
+
+test("round robin: a rematch chosen with change players shows on another screen", async () => {
+  await page.goto(`/groups/${groupRoundRobin}?tab=tonight`);
+  await page.getByRole("button", { name: "Change players" }).filter({ visible: true }).click();
+  await page.getByLabel("Home player 1").selectOption({ label: "Bilal" });
+  await page.getByLabel("Away player 1").selectOption({ label: "Hamza" });
+  await page.getByRole("button", { name: "Play this match" }).click();
+  await expect(upNext()).toHaveText(/Bilal\s+v\s+Hamza/, { timeout: 10_000 });
+  const tv = await page.context().newPage();
+  await tv.goto(`/groups/${groupRoundRobin}/tv`);
+  const now = tv.locator("section", { hasText: "Now playing" }).locator("p.display").first();
+  await expect(now).toHaveText(/Bilal\s+v\s+Hamza/, { timeout: 20_000 });
   await tv.close();
 });

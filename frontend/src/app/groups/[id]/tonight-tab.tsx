@@ -127,6 +127,11 @@ function LiveSession() {
                       const ordered = withTeamsInOrder(session.present, split.sideA, split.sideB);
                       if (ordered.join() !== session.present.join()) await db().setSession(view.id, session.mode, session.size, ordered);
                     }
+                    // Round robin with two left who have played each other: skip them too, so the
+                    // skip is set aside and the next pair still to play is suggested (as before).
+                    const playedEachOther = (x: string, y: string) =>
+                      sessionMatches.some((m) => m.sideA.length === 1 && [m.sideA[0], m.sideB[0]].sort().join() === [x, y].sort().join());
+                    if (session.mode === "round_robin" && left.length === 2 && playedEachOther(left[0], left[1])) await db().skip(view.id, left);
                     await reload();
                   })
                 }
@@ -227,7 +232,9 @@ function LiveSession() {
           const picked = [...sides.sideA, ...sides.sideB];
           const stillSkipped = picked.filter((id) => session.skipped.includes(id));
           // 2v2: the order of who is here carries the teams to every screen (see suggest).
-          const ordered = session.size === 2 ? withTeamsInOrder(session.present, sides.sideA, sides.sideB) : session.present;
+          // 2v2 and round robin: the order of who is here carries the sides to every screen (see suggest).
+          const ordered =
+            session.size === 2 || session.mode === "round_robin" ? withTeamsInOrder(session.present, sides.sideA, sides.sideB) : session.present;
           if (stillSkipped.length) {
             // A skip cannot be undone directly: leaving and coming back clears it.
             await db().setSession(view.id, session.mode, session.size, session.present.filter((id) => !stillSkipped.includes(id)));
