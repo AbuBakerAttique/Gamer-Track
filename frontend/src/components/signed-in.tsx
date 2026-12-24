@@ -21,7 +21,7 @@ export function SignedIn({ children }: { children: (userId: string) => React.Rea
       rememberNext(path + location.search);
       router.replace("/");
     } else if (!profile && !profileError) {
-      router.replace(`/welcome?next=${encodeURIComponent(path)}`);
+      router.replace(`/welcome?next=${encodeURIComponent(path + location.search)}`);
     }
   }, [ready, userId, profile, profileError, path, router]);
 
