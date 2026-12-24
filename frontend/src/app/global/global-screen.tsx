@@ -4,9 +4,10 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { ShareCardButton } from "@/components/share-card";
 import { SignedIn } from "@/components/signed-in";
-import { Empty, ErrorNote, Icon, Screen, Spinner, TopBar, useAction } from "@/components/ui";
+import { Confirm, Empty, ErrorNote, Icon, Screen, Spinner, TopBar, useAction } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
 import { countries, countryFlag, countryName } from "@/lib/countries";
+import { plural } from "@/lib/format";
 import { globalTable, PROVISIONAL_UNTIL, timeLeft, type Challenge, type GlobalRow, type MyGlobal } from "@/lib/game/global";
 import { useSharingConfigured } from "@/lib/share";
 import { db } from "@/lib/supabase";
@@ -38,6 +39,8 @@ function PublicGlobal({ table }: { table?: React.ReactNode }) {
 function Global() {
   const g = useGlobal(true);
   const { profile } = useAuth();
+  // Bumped by the My ranking chip: the table scrolls to your row and marks it.
+  const [jump, setJump] = useState(0);
   const rows = useMemo(() => (g.data ? globalTable(g.data) : []), [g.data]);
   if (!g.me || !g.data) {
     return (
@@ -47,7 +50,10 @@ function Global() {
       </Screen>
     );
   }
-  const mine = rows.find((r) => r.username === profile?.username);
+  const index = rows.findIndex((r) => r.username === profile?.username);
+  const mine = index >= 0 ? rows[index] : undefined;
+  // The same rule as the home page's ranking card: your place among everyone ranked.
+  const place = mine && !mine.provisional ? index + 1 : null;
   return (
     <Screen wide>
       <TopBar back="/?all=1" title="Global" />
@@ -58,10 +64,16 @@ function Global() {
         Challenge any public player and play on PS5. Confirmed 1v1 results count: challenges, and group games against other players with a public profile (not guests or 2v2). At most 3 games against the same player count each month.
       </p>
       {g.error && <ErrorNote message={g.error} onRetry={g.reload} />}
-      {!g.me.adult ? <AgeCheck onDone={g.reload} /> : <MyProfile me={g.me} onDone={g.reload} />}
+      {!g.me.adult ? (
+        <AgeCheck onDone={g.reload} />
+      ) : g.me.publicProfile ? (
+        <MyPlace me={g.me} row={mine} place={place} ranked={rows.filter((r) => !r.provisional).length} onJump={() => setJump((j) => j + 1)} onDone={g.reload} />
+      ) : (
+        <JoinTable me={g.me} onDone={g.reload} />
+      )}
       {g.me.publicProfile && mine && <MyCards />}
       <Challenges list={g.challenges} onDone={g.reload} />
-      <GlobalTable rows={rows.filter((r) => !g.blocks.includes(r.username))} me={profile?.username ?? ""} />
+      <GlobalTable rows={rows.filter((r) => !g.blocks.includes(r.username))} me={profile?.username ?? ""} jump={jump} />
     </Screen>
   );
 }
@@ -85,38 +97,117 @@ function AgeCheck({ onDone }: { onDone: () => Promise<void> }) {
   );
 }
 
-function MyProfile({ me, onDone }: { me: MyGlobal; onDone: () => Promise<void> }) {
-  const [on, setOn] = useState(me.publicProfile);
+/** Not on the global table yet: join it (18+ is checked before this shows). */
+function JoinTable({ me, onDone }: { me: MyGlobal; onDone: () => Promise<void> }) {
   const [country, setCountry] = useState(me.country);
   const [psn, setPsn] = useState(me.psnId);
-  const [saved, setSaved] = useState(false);
   const { busy, error, run } = useAction();
-  const list = useMemo(() => countries(), []);
-  const changed = on !== me.publicProfile || country !== me.country || psn !== me.psnId;
   return (
     <form
       className="card flex flex-col gap-3 p-5"
       onSubmit={(e) => {
         e.preventDefault();
+        if (busy) return;
         run(async () => {
-          await db().setGlobalProfile(on, country, psn);
+          await db().setGlobalProfile(true, country, psn);
           await onDone();
-          setSaved(true);
         });
       }}
-      onChange={() => setSaved(false)}
     >
-      <h2 className="text-lg font-bold">Your global profile</h2>
-      <label className="flex min-h-11 items-center gap-3">
-        <span className="flex flex-1 flex-col">
-          <span className="font-semibold">Public profile</span>
-          <span className="text-xs text-muted">Shows your username, country, global rating and record, and lets others challenge you</span>
+      <h2 className="text-lg font-bold">Join the global table</h2>
+      <p className="text-sm text-muted">Shows your username, country, global rating and record to everyone, and lets other players challenge you. You can leave any time.</p>
+      <ProfileFields country={country} setCountry={setCountry} psn={psn} setPsn={setPsn} />
+      {error && <ErrorNote message={error} />}
+      <button className="btn-primary" disabled={busy}>
+        <Icon name="globe" size={18} />
+        {busy ? "Joining…" : "Join the global table"}
+      </button>
+    </form>
+  );
+}
+
+/** On the global table: your ranking as a chip, and your profile folded away under "Edit profile". */
+function MyPlace({ me, row, place, ranked, onJump, onDone }: { me: MyGlobal; row: GlobalRow | undefined; place: number | null; ranked: number; onJump: () => void; onDone: () => Promise<void> }) {
+  const toGo = row ? PROVISIONAL_UNTIL - row.played : PROVISIONAL_UNTIL;
+  const text = place ? `#${place} of ${ranked} in the world` : `${plural(toGo, "match", "matches")} to a place`;
+  return (
+    <section className="flex flex-col gap-3">
+      <button
+        type="button"
+        className="inline-flex min-h-11 items-center gap-2 self-start rounded-full bg-accent/10 py-1.5 pr-4 pl-1.5 text-sm font-bold text-accent transition active:scale-[0.97]"
+        onClick={onJump}
+        disabled={!row}
+        aria-label={`My ranking: ${text}. Show my row`}
+      >
+        <span className="grid size-8 place-items-center rounded-full bg-accent text-white">
+          <Icon name="trophy" size={16} />
         </span>
-        <input type="checkbox" role="switch" className="size-5 accent-accent" checked={on} onChange={(e) => setOn(e.target.checked)} />
-      </label>
+        <span>
+          My ranking <span className="font-semibold text-foreground">· {text}</span>
+        </span>
+      </button>
+      <EditProfile me={me} onDone={onDone} />
+    </section>
+  );
+}
+
+function EditProfile({ me, onDone }: { me: MyGlobal; onDone: () => Promise<void> }) {
+  const [country, setCountry] = useState(me.country);
+  const [psn, setPsn] = useState(me.psnId);
+  const [saved, setSaved] = useState(false);
+  const [leaving, setLeaving] = useState(false);
+  const { busy, error, run } = useAction();
+  const changed = country !== me.country || psn !== me.psnId;
+  return (
+    <details className="card group p-0 [&_summary::-webkit-details-marker]:hidden">
+      <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 px-5 py-3 font-bold">
+        Edit profile
+        <Icon name="arrow" size={16} className="rotate-90 text-muted transition group-open:-rotate-90" />
+      </summary>
+      <form
+        className="flex flex-col gap-3 px-5 pb-5"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (busy || !changed) return;
+          run(async () => {
+            await db().setGlobalProfile(true, country, psn);
+            await onDone();
+            setSaved(true);
+          });
+        }}
+        onChange={() => setSaved(false)}
+      >
+        <ProfileFields country={country} setCountry={setCountry} psn={psn} setPsn={setPsn} />
+        {error && <ErrorNote message={error} />}
+        <button className="btn" disabled={busy || !changed}>
+          {saved && !changed ? "Saved" : "Save"}
+        </button>
+        <button type="button" className="btn-quiet self-center text-sm text-danger" onClick={() => setLeaving(true)}>
+          Leave the global table
+        </button>
+      </form>
+      <Confirm
+        open={leaving}
+        title="Leave the global table?"
+        body="You stop showing on the global table and nobody can challenge you. Open challenges are cancelled. You can join again any time."
+        action="Leave"
+        onClose={() => setLeaving(false)}
+        onConfirm={async () => {
+          await db().setGlobalProfile(false, me.country, me.psnId);
+          await onDone();
+        }}
+      />
+    </details>
+  );
+}
+
+function ProfileFields({ country, setCountry, psn, setPsn }: { country: string; setCountry: (v: string) => void; psn: string; setPsn: (v: string) => void }) {
+  const list = useMemo(() => countries(), []);
+  return (
+    <>
       <label className="flex flex-col gap-2">
         <span className="label">Country</span>
-        <select className="field" value={country} onChange={(e) => setCountry(e.target.value)}>
+        <select className="field select" value={country} onChange={(e) => setCountry(e.target.value)}>
           <option value="">Not shown</option>
           {list.map((c) => (
             <option key={c.code} value={c.code}>
@@ -135,11 +226,7 @@ function MyProfile({ me, onDone }: { me: MyGlobal; onDone: () => Promise<void> }
           player once you both agree to a challenge.
         </span>
       </label>
-      {error && <ErrorNote message={error} />}
-      <button className="btn" disabled={busy || !changed}>
-        {saved && !changed ? "Saved" : "Save"}
-      </button>
-    </form>
+    </>
   );
 }
 
@@ -291,22 +378,27 @@ function Goals({ value, onChange, label }: { value: number; onChange: (n: number
   );
 }
 
-function GlobalTable({ rows, me }: { rows: GlobalRow[]; me: string }) {
+function GlobalTable({ rows, me, jump }: { rows: GlobalRow[]; me: string; jump: number }) {
   const [country, setCountry] = useState("");
   const present = useMemo(() => [...new Set(rows.map((r) => r.country).filter(Boolean))].map((code) => ({ code, name: countryName(code) })).sort((x, y) => x.name.localeCompare(y.name)), [rows]);
   const shown = country ? rows.filter((r) => r.country === country) : rows;
-  // From the home page's ranking: /global#me jumps to your row and marks it for a moment.
+  // From the home page's ranking (/global#me) or the My ranking chip: jump to your row and mark it for a moment.
   const [flash, setFlash] = useState(false);
   const hasMe = rows.some((r) => r.username === me);
   useEffect(() => {
-    if (!hasMe || location.hash !== "#me") return;
-    document.getElementById("me")?.scrollIntoView({ behavior: "smooth", block: "center" });
-    // Marking the row once it is on screen, after the jump.
+    if (!hasMe || (jump === 0 && location.hash !== "#me")) return;
+    // A country filter may hide your row: show everyone first.
     // eslint-disable-next-line react-hooks/set-state-in-effect
+    setCountry("");
+    const frame = requestAnimationFrame(() => document.getElementById("me")?.scrollIntoView({ behavior: "smooth", block: "center" }));
+    // Marking the row once it is on screen, after the jump.
     setFlash(true);
     const t = setTimeout(() => setFlash(false), 2500);
-    return () => clearTimeout(t);
-  }, [hasMe]);
+    return () => {
+      cancelAnimationFrame(frame);
+      clearTimeout(t);
+    };
+  }, [hasMe, jump]);
   return (
     <section className="flex flex-col gap-2">
       <div className="flex items-center justify-between gap-2">
