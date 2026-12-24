@@ -20,6 +20,9 @@ export function Landing() {
           <Link href="/rules" className="transition hover:text-foreground">
             How points work
           </Link>
+          <Link href="/badges" className="hidden transition hover:text-foreground sm:inline">
+            Badges
+          </Link>
           <Link href="/global" className="hidden transition hover:text-foreground sm:inline">
             Global table
           </Link>

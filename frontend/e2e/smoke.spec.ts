@@ -215,6 +215,7 @@ test.describe("signed in", () => {
     expect(await gap()).toBe(12);
   });
   test("rules", async () => visit(page, "/rules", "How points work"));
+  test("badges", async () => visit(page, "/badges", "Every badge"));
   test("global: My ranking chip when public, Join the global table when not", async () => {
     await visit(page, "/global", "Global");
     try {
@@ -355,6 +356,7 @@ test.describe("visitor", () => {
     await expect(page.getByRole("link", { name: "Sign in here instead" })).toBeVisible();
   });
   test("rules", async ({ page }) => visit(page, "/rules", "How points work"));
+  test("badges", async ({ page }) => visit(page, "/badges", "Every badge"));
   test("offline: a page that can't load shows the offline page", async ({ page, context }) => {
     await page.goto("/rules");
     // The service worker installs (saving the offline page) and takes over this tab.

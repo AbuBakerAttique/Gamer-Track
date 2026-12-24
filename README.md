@@ -25,16 +25,16 @@ Taken on a local test run, 24 December 2026. Players and groups are test data.
 | <img src="docs/screenshots/to-confirm.jpg" width="250" alt="Results waiting for the player to confirm"> | <img src="docs/screenshots/players.jpg" width="250" alt="Players tab: rating and badges won"> | <img src="docs/screenshots/player.jpg" width="250" alt="One player's ratings, record and streaks"> |
 | **Badges** | **Global** | **Friends** |
 | <img src="docs/screenshots/badges.jpg" width="250" alt="Badges tab: who in the group earned each badge"> | <img src="docs/screenshots/global.jpg" width="250" alt="Global: profile, share cards, challenges, global table"> | <img src="docs/screenshots/friends.jpg" width="250" alt="Friends: QR code, scan, username"> |
-| **Settings (admins)** | **Every badge** (trophy in the menu) | |
-| <img src="docs/screenshots/settings.jpg" width="250" alt="Group settings: name, half length, win limit"> | <img src="docs/screenshots/rules-badges-phone.jpg" width="250" alt="The full list of badges and how to earn them"> | |
+| **Settings (admins)** | **Badges page** (medal in the menu) | |
+| <img src="docs/screenshots/settings.jpg" width="250" alt="Group settings: name, half length, win limit"> | <img src="docs/screenshots/badges-page-phone.jpg" width="250" alt="The full list of badges and how to earn them"> | |
 
 **On a computer and a TV**
 
 | Landing page | TV mode |
 |---|---|
 | <img src="docs/screenshots/landing.jpg" alt="Landing page with sign up"> | <img src="docs/screenshots/tv.jpg" alt="TV mode: now playing, next up, tonight and the table"> |
-| **How points work, with every badge** | **Recap card for the group chat** |
-| <img src="docs/screenshots/rules-badges.jpg" alt="How points work page, every badge"> | <img src="docs/walkthrough/img/recap-card.png" alt="Session recap card"> |
+| **Badges page** | **Recap card for the group chat** |
+| <img src="docs/screenshots/badges-page.jpg" alt="Badges page: every badge and title"> | <img src="docs/walkthrough/img/recap-card.png" alt="Session recap card"> |
 
 Share cards (made on the server as pictures): [result](docs/walkthrough/img/result-card.png), [recap](docs/walkthrough/img/recap-card.png), [season](docs/walkthrough/img/season-card.png), [player card for stories](docs/walkthrough/img/player-card.png).
 
@@ -60,7 +60,7 @@ Share cards (made on the server as pictures): [result](docs/walkthrough/img/resu
 - **Streaks:** wins in a row, unbeaten, and weeks in a row with a match.
 - **74 badges**, given out by the app after every match and kept for good: match and win milestones, hat-tricks up to Perfect 10, clean sheets, big wins, rivalries, Penalty Hero, Perfect Night, Streak Ender, Season Champion and more.
 - **9 titles** with one holder at a time: Champion, On Fire, Top Scorer, Golden Boot, Brick Wall, Giant Killer, Grinder, Best Duo, and Wooden Spoon if the group turns on banter badges.
-- Who can see them: everyone, signed in or not, sees the full list and how to earn each one on **How points work**. Members see who in their group has each badge on the group's **Badges** tab (badges nobody has yet are blurred), and each player's badges on their page.
+- Who can see them: everyone, signed in or not, sees the full list and how to earn each one on the **Badges** page (`/badges`, the medal in the side menu and the phone tab bar). Members see who in their group has each badge on the group's **Badges** tab (badges nobody has yet are blurred), and each player's badges on their page.
 
 ### Groups and people
 - **Guests:** a name the admin types in. A guest has a rating and full history, and can **claim** it later by joining with the invite link.
@@ -103,7 +103,7 @@ flowchart LR
   G([Global player])
 
   subgraph GameNight
-    UC1(Read how points work and every badge)
+    UC1(Read how points work, see every badge)
     UC2(Open a shared card or public page)
     UC3(Join with invite link or QR, claim a guest name)
     UC4(Mark myself present)
@@ -252,7 +252,7 @@ A guest is a `players` row with no `user_id`. Claiming a guest sets its `user_id
 
 | Folder | What it is |
 |---|---|
-| `frontend/src/app/` | Pages: `/` (landing or My groups), `/groups/<id>` (Tonight, Table, Matches, Players, Badges, Settings), `/groups/<id>/tv`, `/join/<code>`, `/friends`, `/global`, `/u/<username>`, `/rules`, `/account`, public `/s/<code>` and `/p/<id>` |
+| `frontend/src/app/` | Pages: `/` (landing or My groups), `/groups/<id>` (Tonight, Table, Matches, Players, Badges, Settings), `/groups/<id>/tv`, `/join/<code>`, `/friends`, `/global`, `/u/<username>`, `/badges`, `/rules`, `/account`, public `/s/<code>` and `/p/<id>` |
 | `frontend/src/lib/game/` | Ratings, Goal Points, the turn queue, streaks and badges, worked out from match history |
 | `frontend/src/lib/game/badge-info.ts` | Every badge and title, with its icon and how to earn it |
 | `frontend/src/lib/game/card-games.ts` | Other games (UNO, Rung...): finishing-order results and one rating table per game |

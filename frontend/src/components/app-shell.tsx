@@ -49,6 +49,7 @@ const TABS: { href: string; label: string; icon: IconName; at: (path: string) =>
   { href: "/?all=1", label: "Groups", icon: "home", at: (p) => p === "/" || p === "/new" || p.startsWith("/groups/") || p.startsWith("/join/") },
   { href: "/global", label: "Global", icon: "globe", at: (p) => p.startsWith("/global") || p.startsWith("/u/") },
   { href: "/friends", label: "Friends", icon: "users", at: (p) => p === "/friends" },
+  { href: "/badges", label: "Badges", icon: "medal", at: (p) => p === "/badges" },
   { href: "/account", label: "Account", icon: "user", at: (p) => p === "/account" },
 ];
 
@@ -202,6 +203,9 @@ function Rail() {
         </RailItem>
         <RailItem href="/friends" label={waiting ? `Friends · ${waiting} new` : "Friends"} active={pathname === "/friends"} quiet badge={waiting} enter={rise()} intro={intro}>
           <Icon name="users" size={22} />
+        </RailItem>
+        <RailItem href="/badges" label="Badges: every badge and title" active={pathname === "/badges"} quiet enter={rise()} intro={intro}>
+          <Icon name="medal" size={22} />
         </RailItem>
         <RailItem href="/rules" label="How points work" active={pathname === "/rules"} quiet enter={rise()} intro={intro}>
           <Icon name="trophy" size={22} />
