@@ -14,7 +14,7 @@ More reading: [PLAN.md](PLAN.md) (the product and its rules), [docs/DEVELOPMENT_
 
 ## Screenshots
 
-Taken on a local test run, 24 December 2026. Players and groups are test data.
+Taken on a local test run, 24 December 2026, in the current look. Players and groups are test data.
 
 **On a phone**
 
@@ -22,21 +22,27 @@ Taken on a local test run, 24 December 2026. Players and groups are test data.
 |---|---|---|
 | <img src="docs/screenshots/tonight.jpg" width="250" alt="Tonight tab: now playing, why, skip or change players"> | <img src="docs/screenshots/table.jpg" width="250" alt="Table tab: monthly rating with titles"> | <img src="docs/screenshots/matches.jpg" width="250" alt="Matches tab: results with edit and share"> |
 | **Confirm or dispute** | **Players** | **Player page** |
-| <img src="docs/screenshots/to-confirm.jpg" width="250" alt="Results waiting for the player to confirm"> | <img src="docs/screenshots/players.jpg" width="250" alt="Players tab: rating and badges won"> | <img src="docs/screenshots/player.jpg" width="250" alt="One player's ratings, record and streaks"> |
-| **Badges** | **Global** | **Friends** |
-| <img src="docs/screenshots/badges.jpg" width="250" alt="Badges tab: who in the group earned each badge"> | <img src="docs/screenshots/global.jpg" width="250" alt="Global: profile, share cards, challenges, global table"> | <img src="docs/screenshots/friends.jpg" width="250" alt="Friends: QR code, scan, username"> |
-| **Settings (admins)** | **Badges page** (medal in the menu) | |
-| <img src="docs/screenshots/settings.jpg" width="250" alt="Group settings: name, half length, win limit"> | <img src="docs/screenshots/badges-page-phone.jpg" width="250" alt="The full list of badges and how to earn them"> | |
+| <img src="docs/screenshots/to-confirm.jpg" width="250" alt="Results waiting for the player to confirm, and a friend request"> | <img src="docs/screenshots/players.jpg" width="250" alt="Players tab: rating and badges won"> | <img src="docs/screenshots/player.jpg" width="250" alt="One player's ratings, record and streaks"> |
+| **Badges** | **Global** | **Challenge from the global table** |
+| <img src="docs/screenshots/badges.jpg" width="250" alt="Badges tab: who in the group earned each badge"> | <img src="docs/screenshots/global.jpg" width="250" alt="Global: profile, share cards, challenges, global table"> | <img src="docs/screenshots/challenge.jpg" width="250" alt="Challenge a player straight from the global table"> |
+| **Global profile** (challenge, add friend) | **Friends** | **Badges page** (medal in the menu) |
+| <img src="docs/screenshots/profile.jpg" width="250" alt="A player's global profile: challenge, add friend, block, report"> | <img src="docs/screenshots/friends.jpg" width="250" alt="Friends: QR code, scan, username"> | <img src="docs/screenshots/badges-page-phone.jpg" width="250" alt="Every badge: the ones you won are lit, the rest blurred"> |
+| **Settings (admins)** | | |
+| <img src="docs/screenshots/settings.jpg" width="250" alt="Group settings: name, half length, win limit"> | | |
 
 **On a computer and a TV**
 
-| Landing page | TV mode |
+| Start tonight | TV mode |
 |---|---|
-| <img src="docs/screenshots/landing.jpg" alt="Landing page with sign up"> | <img src="docs/screenshots/tv.jpg" alt="TV mode: now playing, next up, tonight and the table"> |
-| **Badges page** | **Recap card for the group chat** |
-| <img src="docs/screenshots/badges-page.jpg" alt="Badges page: every badge and title"> | <img src="docs/walkthrough/img/recap-card.png" alt="Session recap card"> |
+| <img src="docs/screenshots/start-tonight.jpg" alt="Start tonight: who is here, how turns work, match type"> | <img src="docs/screenshots/tv.jpg" alt="TV mode: now playing, next up, tonight and the table"> |
+| **Landing page** | **Badges page** |
+| <img src="docs/screenshots/landing.jpg" alt="Landing page with sign up"> | <img src="docs/screenshots/badges-page.jpg" alt="Badges page: every badge and title"> |
 
-Share cards (made on the server as pictures): [result](docs/walkthrough/img/result-card.png), [recap](docs/walkthrough/img/recap-card.png), [season](docs/walkthrough/img/season-card.png), [player card for stories](docs/walkthrough/img/player-card.png).
+**Share cards** (made on the server as pictures, for the group chat and stories)
+
+| Result card | Recap card | Player card |
+|---|---|---|
+| <img src="docs/screenshots/result-card.jpg" alt="Result card: score and rating changes"> | <img src="docs/screenshots/recap-card.jpg" alt="Session recap card: results and table after tonight"> | <img src="docs/screenshots/player-card.jpg" width="200" alt="Player card for stories and status"> |
 
 ## Features
 
@@ -75,7 +81,9 @@ Share cards (made on the server as pictures): [result](docs/walkthrough/img/resu
 - **Public group page** (`/p/<id>`): only when every member with an account agrees. Guests are never named.
 
 ### Global play
-- **Public profile** (18 and over) with country and optional PSN ID, a **global table** with a country filter, and **challenges** to any public player. The PSN ID shows only once a challenge is accepted.
+- **Public profile** (18 and over) with country and optional PSN ID, and a **global table** with a country filter.
+- **Challenge** any public player, straight from their row in the global table or from their profile. No PSN ID is needed; once a challenge is accepted, each player sees the other's PSN ID only if they added one.
+- **Add friend** from any player's global profile.
 - Counts confirmed challenges and group 1v1 games between two public players, at most 3 per pair a month.
 - **Block and report** on every profile.
 
@@ -91,7 +99,7 @@ Share cards (made on the server as pictures): [result](docs/walkthrough/img/resu
 | Guest | A name in a group, no account | Be picked for matches, have a rating, badges and history. Cannot use the app until they claim the name |
 | Member | Has an account and is in the group | See everything in their groups, mark themselves present, enter results for their own matches, confirm or dispute, share cards, leave |
 | Admin | Member who runs the group | Plus: players, invite link, sessions and turn rule, edit or delete any match, settle disputes, other games, public page, make admins, delete the group |
-| Global player | Member with a public profile | Challenge anyone, appear on the global table, block and report |
+| Global player | Member with a public profile | Challenge anyone, add friends from the global table, appear on it, block and report |
 
 ## Use cases
 
