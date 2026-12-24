@@ -14,7 +14,7 @@ export function FriendQr({ username }: { username: string }) {
         <Icon name="qr" size={18} />
         My QR code
       </button>
-      <ScanQr label="Scan a friend" hint="Point the camera at your friend's GameNight QR code." />
+      <ScanQr label="Scan a friend" hint="Point the camera at your friend's GameNight QR code." pasteLabel="Paste your friend's link" />
       <Sheet open={open} onClose={() => setOpen(false)} title="My QR code">
         {open && <MyCode username={username} />}
       </Sheet>
