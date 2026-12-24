@@ -7,6 +7,7 @@ import { Confirm, Empty, ErrorNote, Icon, Segmented, useAction } from "@/compone
 import { monthName, ordinal, plural, shortDate } from "@/lib/format";
 import { seasonsPlayed } from "@/lib/game/cards";
 import { seasonOf } from "@/lib/game/rankings";
+import { bestSplit, withTeamsInOrder } from "@/lib/game/queue";
 import type { Match, Mode, Size } from "@/lib/game/types";
 import { db } from "@/lib/supabase";
 import { StreakChip, useGroupContext } from "./context";
@@ -75,6 +76,8 @@ function LiveSession() {
     ? { sideA: chosenNow.sideA, sideB: chosenNow.sideB, reason: "Chosen by an admin.", teamRatings: undefined }
     : suggested;
   const inSuggestion = !!s && [...s.sideA, ...s.sideB].includes(me);
+  const ratings2v2 = new Map([...view.tables.season["2v2"].ranked, ...view.tables.season["2v2"].unranked].map((r) => [r.playerId, r.rating]));
+  const rating2v2 = (id: string) => ratings2v2.get(id) ?? 1000;
   const myPlace = view.waiting.findIndex((w) => w.playerId === me);
   const flip = useFlip(view.waiting.map((w) => w.playerId).join());
   const team = (ids: string[]) => ids.map(name).join(" + ");
@@ -114,7 +117,16 @@ function LiveSession() {
                 onClick={() =>
                   run(async () => {
                     setChosen(null);
-                    await db().skip(view.id, [...s.sideA, ...s.sideB]);
+                    const skipping = [...s.sideA, ...s.sideB];
+                    await db().skip(view.id, skipping);
+                    // 2v2 with four left: save the even split as the order of who is here, so
+                    // every screen shows the same teams (see suggest).
+                    const left = session.present.filter((id) => !skipping.includes(id) && !session.skipped.includes(id));
+                    if (session.size === 2 && left.length === 4) {
+                      const split = bestSplit(left, rating2v2);
+                      const ordered = withTeamsInOrder(session.present, split.sideA, split.sideB);
+                      if (ordered.join() !== session.present.join()) await db().setSession(view.id, session.mode, session.size, ordered);
+                    }
                     await reload();
                   })
                 }
@@ -214,11 +226,13 @@ function LiveSession() {
           // exactly these players. Saving the result clears it, as with any skip.
           const picked = [...sides.sideA, ...sides.sideB];
           const stillSkipped = picked.filter((id) => session.skipped.includes(id));
+          // 2v2: the order of who is here carries the teams to every screen (see suggest).
+          const ordered = session.size === 2 ? withTeamsInOrder(session.present, sides.sideA, sides.sideB) : session.present;
           if (stillSkipped.length) {
             // A skip cannot be undone directly: leaving and coming back clears it.
             await db().setSession(view.id, session.mode, session.size, session.present.filter((id) => !stillSkipped.includes(id)));
-            await db().setSession(view.id, session.mode, session.size, session.present);
           }
+          if (stillSkipped.length || ordered.join() !== session.present.join()) await db().setSession(view.id, session.mode, session.size, ordered);
           const others = session.present.filter((id) => !picked.includes(id));
           if (others.length) await db().skip(view.id, others);
           setChosen({ ...sides, matches: sessionMatches.length, size: session.size });

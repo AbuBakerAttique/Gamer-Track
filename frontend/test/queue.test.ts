@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import type { Match } from "../src/lib/game/types";
+import { withTeamsInOrder } from "../src/lib/game/queue";
 import { ids, match, next, one, session } from "./helpers";
 
 describe("fair rotation", () => {
@@ -156,5 +157,25 @@ describe("skip, arrive and leave", () => {
   test("no suggestion with too few players present", () => {
     assert.equal(next(session("fair", ["a"]), []).suggestion, null);
     assert.equal(next(session("fair", ["a", "b", "c"], 2), []).suggestion, null);
+  });
+});
+
+describe("2v2 teams chosen by an admin", () => {
+  test("with four not sitting out, the teams follow the order of who is here", () => {
+    // Uneven on purpose: the even split would be a+d v b+c.
+    const present = withTeamsInOrder(["a", "b", "c", "d", "e", "f"], ["a", "b"], ["c", "d"]);
+    const r = next(session("fair", present, 2, { skipped: ["e", "f"] }), [], { a: 1100, b: 1000, c: 1000, d: 900 }).suggestion!;
+    assert.deepEqual([r.sideA, r.sideB], [["a", "b"], ["c", "d"]]);
+  });
+
+  test("the same in winner stays on, whoever won last", () => {
+    const present = withTeamsInOrder(["a", "b", "c", "d", "e", "f"], ["a", "e"], ["c", "f"]);
+    const played = [match(["a", "b"], ["c", "d"], 2, 0)];
+    const r = next(session("winner", present, 2, { skipped: ["b", "d"] }), played).suggestion!;
+    assert.deepEqual([r.sideA, r.sideB], [["a", "e"], ["c", "f"]]);
+  });
+
+  test("reordering keeps everyone else in place", () => {
+    assert.deepEqual(withTeamsInOrder(["a", "b", "c", "d", "e", "f"], ["f", "b"], ["a", "d"]), ["f", "b", "c", "a", "e", "d"]);
   });
 });
