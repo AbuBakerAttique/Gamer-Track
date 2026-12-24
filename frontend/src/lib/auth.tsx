@@ -3,7 +3,27 @@
 import type { Session } from "@supabase/supabase-js";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import type { Profile } from "./game/types";
+import { clearOffline, loadOffline, offline, saveOffline } from "./offline-store";
 import { db, supabase, supabaseConfigured } from "./supabase";
+
+/**
+ * The profile, saved on this phone each time it loads. With no connection, the saved one stands
+ * in, so the app opens on the last data instead of "could not be loaded".
+ */
+async function profileOrSaved(userId: string): Promise<Profile | null> {
+  // Known to be offline: don't wait for Supabase's retries to fail first.
+  const early = offline() ? loadOffline<Profile>(userId, "profile") : null;
+  if (early) return early.value;
+  try {
+    const found = await db().myProfile(userId);
+    if (found) saveOffline(userId, "profile", found);
+    return found;
+  } catch (e) {
+    const saved = offline() ? loadOffline<Profile>(userId, "profile") : null;
+    if (saved) return saved.value;
+    throw e;
+  }
+}
 
 type Auth = {
   /** false until the stored session has been read. */
@@ -75,7 +95,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       // or dropped connection never sends someone to pick a username they already have.
       for (let attempt = 0; ; attempt++) {
         try {
-          found = await db().myProfile(s.user.id);
+          found = await profileOrSaved(s.user.id);
           failed = false;
           break;
         } catch {
@@ -177,6 +197,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       async signOut() {
         // This phone stops getting the signed-out user's notifications.
         await import("./push").then((m) => m.disablePush()).catch(() => {});
+        // Nothing of theirs stays on the phone for offline use.
+        clearOffline();
         await supabase().auth.signOut();
       },
     }),
