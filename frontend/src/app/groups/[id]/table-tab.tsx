@@ -29,7 +29,7 @@ export function TableTab() {
           {[{ id: "football", label: "⚽ FIFA / EA FC" }, ...games.map((g) => ({ id: g.id, label: `${gameEmoji(g.name)} ${g.name}` }))].map((g) => (
             <button
               key={g.id}
-              className={`tag min-h-10 shrink-0 px-4 font-bold ${(game?.id ?? "football") === g.id ? "bg-accent text-background" : ""}`}
+              className={`tag min-h-10 shrink-0 px-4 font-bold ${(game?.id ?? "football") === g.id ? "bg-accent text-on-accent" : ""}`}
               aria-pressed={(game?.id ?? "football") === g.id}
               onClick={() => setGameId(g.id)}
             >
@@ -72,7 +72,7 @@ function FootballTable() {
       </div>
       <div className="-mx-4 flex gap-2 overflow-x-auto px-4" role="group" aria-label="Season">
         {[{ id: "current", label: "This month" }, { id: "all", label: "All time" }, ...view.seasons.map((s) => ({ id: s.season, label: monthName(s.season) }))].map((s) => (
-          <button key={s.id} className={`tag min-h-9 shrink-0 px-3 ${season === s.id ? "bg-foreground text-background" : ""}`} aria-pressed={season === s.id} onClick={() => setSeason(s.id)}>
+          <button key={s.id} className={`tag min-h-9 shrink-0 px-3 ${season === s.id ? "border-accent bg-accent text-on-accent" : ""}`} aria-pressed={season === s.id} onClick={() => setSeason(s.id)}>
             {s.label}
           </button>
         ))}

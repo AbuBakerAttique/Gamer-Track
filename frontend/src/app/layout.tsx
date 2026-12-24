@@ -32,7 +32,8 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#fbf6ee",
+  themeColor: "#05060f",
+  colorScheme: "dark",
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
@@ -42,6 +43,13 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}>
       <body className="flex min-h-full flex-col">
+        {/* Deep space behind every page: a fixed layer of CSS only, so the page above it scrolls as normal. */}
+        <div className="space" aria-hidden>
+          <div className="hero-bg" />
+          <div className="stars-far" />
+          <div className="stars-near" />
+          <div className="shooting-star" />
+        </div>
         <AuthProvider>
           <AppShell>
             <Suspense>

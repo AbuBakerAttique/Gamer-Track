@@ -37,7 +37,7 @@ function Invite() {
 
   useEffect(() => {
     if (!link) return;
-    QRCode.toDataURL(link, { width: 720, margin: 2, errorCorrectionLevel: "M", color: { dark: "#1c1612", light: "#ffffff" } }).then(setQr, () =>
+    QRCode.toDataURL(link, { width: 720, margin: 2, errorCorrectionLevel: "M", color: { dark: "#05060f", light: "#ffffff" } }).then(setQr, () =>
       setError("The QR code could not be made. The link still works."),
     );
   }, [link]);
@@ -146,7 +146,7 @@ function Invite() {
 
       {full && (
         <button
-          className="animate-fade-in fixed inset-0 z-50 flex flex-col items-center justify-center gap-6 bg-white p-6 text-[#1c1612]"
+          className="animate-fade-in fixed inset-0 z-50 flex flex-col items-center justify-center gap-6 bg-white p-6 text-background"
           onClick={() => setFull(false)}
           aria-label="Close the full-screen QR code"
         >

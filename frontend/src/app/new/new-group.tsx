@@ -83,7 +83,7 @@ function Form() {
         <fieldset className="flex flex-col gap-3">
           <legend className="label mb-2">What do you play? Tap to add</legend>
           <div className="flex flex-wrap gap-2">
-            <span className="tag tag-live min-h-10 px-4 text-sm normal-case tracking-normal" aria-label="FIFA / EA FC, always included">
+            <span className="tag tag-live tag-plain min-h-10 px-4 text-sm normal-case tracking-normal" aria-label="FIFA / EA FC, always included">
               ⚽ FIFA / EA FC
               <Icon name="check" size={14} />
             </span>
@@ -100,7 +100,7 @@ function Form() {
                       type="button"
                       aria-pressed={on}
                       onClick={() => toggleGame(g.name, g.format)}
-                      className={`tag min-h-10 px-4 text-sm normal-case tracking-normal transition ${on ? "border-accent bg-accent text-white" : "bg-surface"}`}
+                      className={`tag min-h-10 px-4 text-sm normal-case tracking-normal transition ${on ? "border-accent bg-accent text-on-accent" : "bg-surface"}`}
                     >
                       {g.emoji} {g.name}
                       {on && <Icon name="check" size={14} />}
@@ -113,7 +113,7 @@ function Form() {
           {custom.length > 0 && (
             <div className="flex flex-wrap gap-2">
               {custom.map((g) => (
-                <button key={g.name} type="button" aria-pressed onClick={() => toggleGame(g.name, g.format)} className="tag min-h-10 border-accent bg-accent px-4 text-sm normal-case tracking-normal text-white">
+                <button key={g.name} type="button" aria-pressed onClick={() => toggleGame(g.name, g.format)} className="tag min-h-10 border-accent bg-accent px-4 text-sm normal-case tracking-normal text-on-accent">
                   {gameEmoji(g.name)} {g.name}
                   <Icon name="close" size={14} />
                 </button>
