@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { DataError } from "./data";
 import type { GroupData, GroupView, Profile } from "./game/types";
-import { groupView } from "./game/views";
+import { groupView, withFirstNames } from "./game/views";
 import { loadOffline, offline, saveOffline } from "./offline-store";
 import { db, supabase } from "./supabase";
 
@@ -31,9 +31,10 @@ export function useGroup(groupId: string, userId: string | null) {
     const saved = loadOffline<{ data: GroupData; profiles: [string, Profile][] }>(userId, `group:${groupId}`);
     if (!saved) return false;
     const map = new Map(saved.value.profiles);
-    setData(saved.value.data);
+    const named = withFirstNames(saved.value.data, map);
+    setData(named);
     setProfiles(map);
-    setView(groupView(saved.value.data, userId, map, new Date().toISOString()));
+    setView(groupView(named, userId, map, new Date().toISOString()));
     setSavedAt(saved.savedAt);
     shown.current = true;
     return true;
@@ -61,9 +62,10 @@ export function useGroup(groupId: string, userId: string | null) {
         }
         const ids = [...new Set([...d.players.flatMap((p) => (p.userId ? [p.userId] : [])), ...d.joinRequests.map((r) => r.userId)])];
         const profiles = await db().profiles(ids);
-        setData(d);
+        const named = withFirstNames(d, profiles);
+        setData(named);
         setProfiles(profiles);
-        setView(groupView(d, userId, profiles, new Date().toISOString()));
+        setView(groupView(named, userId, profiles, new Date().toISOString()));
         setMissing(false);
         setError(null);
         setSavedAt(null);

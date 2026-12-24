@@ -120,6 +120,21 @@ export class Stats {
   }
 }
 
+/**
+ * Members are shown by first name. A member's name in a group starts as their username; while it
+ * still is, their first name (when they have set one) takes its place. A name an admin chose, or a
+ * guest's name they claimed, stays as it is.
+ */
+export function withFirstNames(data: GroupData, profiles: Map<string, Profile>): GroupData {
+  return {
+    ...data,
+    players: data.players.map((p) => {
+      const profile = p.userId ? profiles.get(p.userId) : undefined;
+      return profile?.displayName && p.name === profile.username ? { ...p, name: profile.displayName } : p;
+    }),
+  };
+}
+
 export function playerView(p: Player, stats: Stats, profiles: Map<string, Profile>): PlayerView {
   return {
     id: p.id,

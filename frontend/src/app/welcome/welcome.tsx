@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { ErrorNote, Icon, Screen, Spinner, useAction } from "@/components/ui";
 import { takeNext, useAuth } from "@/lib/auth";
 import { countries, countryFlag } from "@/lib/countries";
+import { tidyFirstName, validFirstName } from "@/lib/first-name";
 import { db } from "@/lib/supabase";
 
 /** A first guess from the phone's language settings, e.g. "en-PK" gives "PK". */
@@ -24,6 +25,7 @@ export default function Welcome() {
   const { ready, userId, session, profile, profileError, refreshProfile, signOut } = useAuth();
   const router = useRouter();
   const params = useSearchParams();
+  const [firstName, setFirstName] = useState("");
   const [username, setUsername] = useState("");
   const [country, setCountry] = useState(guessCountry);
   const { busy, error, run } = useAction();
@@ -54,13 +56,15 @@ export default function Welcome() {
       <h1 className="display text-5xl">
         Pick your <span className="glow text-accent">name</span>
       </h1>
-      <p className="text-muted">Your username is what friends see in tables and invites. Your email is never shown.</p>
+      <p className="text-muted">Your first name and username are what friends see in tables and invites. Your email is never shown.</p>
       <form
         className="flex flex-col gap-3"
         onSubmit={(e) => {
           e.preventDefault();
           run(async () => {
             await db().setUsername(username);
+            // If this fails, the first-name popup asks again once they are in.
+            await db().setFirstName(firstName.trim()).catch(() => {});
             // Saved privately, like on the Global page; the profile stays hidden until they choose to show it.
             // The username is already saved, so a failure here must not stop them: they can set it on Global later.
             await db().setGlobalProfile(false, country, "").catch(() => {});
@@ -69,6 +73,22 @@ export default function Welcome() {
           });
         }}
       >
+        <label className="flex flex-col gap-2">
+          <span className="label">First name</span>
+          <input
+            className="field"
+            value={firstName}
+            onChange={(e) => setFirstName(tidyFirstName(e.target.value))}
+            placeholder="Ali"
+            maxLength={30}
+            required
+            autoCapitalize="words"
+            autoComplete="given-name"
+            name="given-name"
+            autoFocus
+          />
+          <span className="text-xs text-muted">What friends see in tables, with your username next to it</span>
+        </label>
         <label className="flex flex-col gap-2">
           <span className="label">Username</span>
           <input
@@ -83,7 +103,6 @@ export default function Welcome() {
             // Not "username": that makes browsers offer the saved email and password here.
             autoComplete="off"
             name="gamenight-name"
-            autoFocus
           />
           <span className="text-xs text-muted">3 to 20 characters: a to z, 0 to 9 and _</span>
         </label>
@@ -100,7 +119,7 @@ export default function Welcome() {
           <span className="text-xs text-muted">Shown as a flag next to your name on the Global table</span>
         </label>
         {error && <ErrorNote message={error} />}
-        <button className="btn-primary" disabled={busy || username.length < 3 || !country}>
+        <button className="btn-primary" disabled={busy || !validFirstName(firstName) || username.length < 3 || !country}>
           Continue
           <Icon name="arrow" />
         </button>

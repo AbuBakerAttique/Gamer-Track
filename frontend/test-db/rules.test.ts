@@ -8,7 +8,7 @@ import { DataError, gameData, type GameData } from "../src/lib/data";
 import { flushPush } from "../src/lib/server/push";
 import { createShare, parseShareRequest, type ShareRequest } from "../src/lib/server/share";
 import type { ResultCard } from "../src/lib/game/cards";
-import { groupView } from "../src/lib/game/views";
+import { groupView, withFirstNames } from "../src/lib/game/views";
 import type { GroupView } from "../src/lib/game/types";
 import type { GlobalData } from "../src/lib/game/global";
 
@@ -1103,5 +1103,32 @@ describe("push notifications", () => {
     assert.ifError((await a.db.rpc("remove_push_subscription", { endpoint })).error);
     const { data: none } = await admin.from("push_subscriptions").select("user_id").eq("endpoint", endpoint);
     assert.deepEqual(none, []);
+  });
+});
+
+describe("first names", () => {
+  test("only letters, at most 30, saved on your own profile only, and shown in groups in place of the username", async () => {
+    const early = await user("early", false);
+    await refused(early.data.setFirstName("Ali"), 404, /username first/);
+
+    const { ali, id, v, pid } = await hostel();
+    await refused(ali.data.setFirstName("   "), 400, /required/);
+    await refused(ali.data.setFirstName("Ali123"), 400, /letters/);
+    await refused(ali.data.setFirstName("x".repeat(31)), 400, /30/);
+    await ali.data.setFirstName("  Muhammad   Ali ");
+    assert.equal((await ali.data.profiles([ali.id])).get(ali.id)?.displayName, "Muhammad Ali");
+    await ali.data.setFirstName("Ali");
+
+    // The profile cannot be written directly.
+    const { error } = await ali.db.from("profiles").update({ display_name: "Hack" }).eq("id", ali.id);
+    assert.ok(error, "profiles writable");
+
+    // In the group: Ali by first name; Hamza, who claimed the guest "Hamza", keeps that name.
+    const hamza = await hamzaJoins(v.inviteCode!, pid("Hamza"));
+    await hamza.data.setFirstName("Hamid");
+    const data = (await ali.data.group(id, ali.id))!;
+    const named = withFirstNames(data, await ali.data.profiles(data.players.flatMap((p) => (p.userId ? [p.userId] : []))));
+    assert.equal(named.players.find((p) => p.userId === ali.id)?.name, "Ali");
+    assert.equal(named.players.find((p) => p.userId === hamza.id)?.name, "Hamza");
   });
 });

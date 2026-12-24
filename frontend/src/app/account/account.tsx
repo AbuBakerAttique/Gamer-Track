@@ -6,13 +6,14 @@ import { useState } from "react";
 import { SignedIn } from "@/components/signed-in";
 import { ErrorNote, Icon, Screen, Sheet, TopBar, useAction } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
+import { tidyFirstName, validFirstName } from "@/lib/first-name";
 import { db } from "@/lib/supabase";
 
 export default function Account() {
   return <SignedIn>{() => <AccountScreen />}</SignedIn>;
 }
 
-/** Your account: change your username, sign out, or delete the account. */
+/** Your account: change your first name or username, sign out, or delete the account. */
 function AccountScreen() {
   const { profile, session, signOut } = useAuth();
   const router = useRouter();
@@ -25,6 +26,7 @@ function AccountScreen() {
         Signed in as <b className="text-foreground">{session?.user.email ?? `@${profile.username}`}</b>. Only you see your email.
       </p>
 
+      <ChangeFirstName current={profile.displayName} />
       <ChangeUsername current={profile.username} />
 
       <Link href="/global" className="card flex min-h-11 items-center gap-3 transition active:scale-[0.99]">
@@ -43,6 +45,57 @@ function AccountScreen() {
 
       <DeleteAccount username={profile.username} />
     </Screen>
+  );
+}
+
+function ChangeFirstName({ current }: { current: string }) {
+  const { refreshProfile } = useAuth();
+  const [firstName, setFirstName] = useState(current);
+  const [saved, setSaved] = useState(false);
+  const { busy, error, run } = useAction();
+  const changed = firstName.trim() !== current;
+
+  return (
+    <form
+      className="card flex flex-col gap-3"
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (busy || !changed) return;
+        run(async () => {
+          await db().setFirstName(firstName.trim());
+          await refreshProfile();
+          setSaved(true);
+        });
+      }}
+    >
+      <label className="flex flex-col gap-2">
+        <span className="label">First name</span>
+        <input
+          className="field"
+          value={firstName}
+          onChange={(e) => {
+            setFirstName(tidyFirstName(e.target.value));
+            setSaved(false);
+          }}
+          placeholder="Ali"
+          maxLength={30}
+          required
+          autoCapitalize="words"
+          autoComplete="given-name"
+          name="given-name"
+        />
+        <span className="text-xs text-muted">Shown in group tables, with your username next to it</span>
+      </label>
+      {error && <ErrorNote message={error} />}
+      {saved && !changed && (
+        <p role="status" className="text-sm font-semibold text-gain">
+          Saved.
+        </p>
+      )}
+      <button className="btn-primary" disabled={busy || !changed || !validFirstName(firstName)}>
+        {busy ? "Saving…" : "Save first name"}
+      </button>
+    </form>
   );
 }
 

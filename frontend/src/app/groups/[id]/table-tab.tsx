@@ -165,6 +165,9 @@ function FootballTable() {
 function TableRow({ row, rank, metric, size, tonight, current }: { row: Row; rank: number | null; metric: Metric; size: Size; tonight: boolean; current: boolean }) {
   const { view, name } = useGroupContext();
   const me = row.playerId === view.me;
+  // A member shown by first name (or a name the group gave them) also gets their @username, so two Alis can be told apart.
+  const username = view.players.find((p) => p.id === row.playerId)?.username;
+  const handle = username && username !== name(row.playerId) ? username : null;
   // First, second and third: a gold, silver or bronze glow along the row's left edge.
   const podium = rank === 1 ? "podium podium-1" : rank === 2 ? "podium podium-2" : rank === 3 ? "podium podium-3" : "";
   const place = rank === 1 ? "text-gold" : rank === 2 ? "text-silver" : rank === 3 ? "text-bronze" : "text-muted";
@@ -175,6 +178,7 @@ function TableRow({ row, rank, metric, size, tonight, current }: { row: Row; ran
       <td className="px-1">
         <Link href={`/groups/${view.id}/players/${row.playerId}`} className="flex flex-wrap items-center gap-1">
           <span className="font-semibold">{name(row.playerId)}</span>
+          {handle && <span className="text-xs text-muted">(@{handle})</span>}
           {current && <TitleChips playerId={row.playerId} size={size} />}
           {current && <StreakChip playerId={row.playerId} size={size} />}
         </Link>

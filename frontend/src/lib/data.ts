@@ -227,6 +227,7 @@ export function gameData(db: SupabaseClient, options: { afterNotify?: () => void
     myGroupIds,
     group,
     setUsername: (username: string) => rpc("set_username", { username }),
+    setFirstName: (firstName: string) => rpc("set_first_name", { first_name: firstName }),
     deleteAccount: () => rpc("delete_account"),
 
     createGroup: (name: string, guests: string[]) => rpc<string>("create_group", { name, guests }),
