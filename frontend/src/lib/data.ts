@@ -82,6 +82,8 @@ const matchFrom = (r: Row): Match => ({
   clubA: r.club_a as string,
   clubB: r.club_b as string,
   penaltyWinner: r.penalty_winner as Side | null,
+  penaltiesA: (r.penalties_a as number | null) ?? null,
+  penaltiesB: (r.penalties_b as number | null) ?? null,
   playedAt: iso(r.played_at),
   createdBy: r.created_by as string | null,
   updatedAt: iso(r.updated_at),
@@ -319,7 +321,7 @@ export function gameData(db: SupabaseClient, options: { afterNotify?: () => void
     saveMatch: (
       g: string,
       matchId: string | null,
-      m: Pick<Match, "sideA" | "sideB" | "goalsA" | "goalsB" | "halfLength" | "clubA" | "clubB" | "penaltyWinner">,
+      m: Pick<Match, "sideA" | "sideB" | "goalsA" | "goalsB" | "halfLength" | "clubA" | "clubB" | "penaltyWinner" | "penaltiesA" | "penaltiesB">,
     ) =>
       rpc<string>("save_match", {
         g,
@@ -332,6 +334,8 @@ export function gameData(db: SupabaseClient, options: { afterNotify?: () => void
         club_a: m.clubA,
         club_b: m.clubB,
         penalty_winner: m.penaltyWinner,
+        // Sent only with a shootout score, so a database without the columns still takes the rest.
+        ...(m.penaltiesA != null && m.penaltiesB != null ? { penalties_a: m.penaltiesA, penalties_b: m.penaltiesB } : {}),
       }),
     deleteMatch: (id: string) => rpc("delete_match", { match_id: id }),
 
