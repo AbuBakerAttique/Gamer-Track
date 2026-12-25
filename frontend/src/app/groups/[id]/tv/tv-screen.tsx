@@ -56,22 +56,25 @@ function Tv() {
     "Someone";
   // Chain Five on its own fills the main panel; football shows when a session is on, or when nothing is.
   const showFootball = !!view.session || !chain;
-  // Random sessions: a new match lands like a roulette (after the full-time screen, so it is seen).
+  // Random sessions: a new match drawn after a saved result lands like a roulette (after the
+  // full-time screen, so it is seen). Not when an admin changes players or skips: they were picked.
   const now = board.state === "playing" ? board.nowPlaying : null;
   const pairKey = now ? [...now.sideA, ...now.sideB].join() : "";
+  const played = view.session ? data.matches.filter((m) => m.sessionId === view.session!.id).length : 0;
   const [prevKey, setPrevKey] = useState(pairKey);
+  const [prevPlayed, setPrevPlayed] = useState(played);
   const [spinFor, setSpinFor] = useState<string | null>(null);
   // Admins can draw a random match from here too; it rolls on this screen in any mode.
   const [randomPressed, setRandomPressed] = useState(false);
   const random = useAction();
-  if (pairKey !== prevKey) {
+  if (pairKey !== prevKey || played !== prevPlayed) {
+    const afterResult = played !== prevPlayed;
     setPrevKey(pairKey);
-    setSpinFor(
-      pairKey && (view.session?.mode === "random" || randomPressed)
-        ? pairKey
-        : null,
-    );
-    setRandomPressed(false);
+    setPrevPlayed(played);
+    if (pairKey !== prevKey) {
+      setSpinFor(pairKey && ((view.session?.mode === "random" && afterResult) || randomPressed) ? pairKey : null);
+      setRandomPressed(false);
+    }
   }
   // Enter result: admins, or a player in the match, as on the Tonight tab. Then Random draws the next.
   const [draft, setDraft] = useState<MatchDraft | null>(null);

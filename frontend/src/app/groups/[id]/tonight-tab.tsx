@@ -153,18 +153,23 @@ function LiveSession() {
   const myPlace = view.waiting.findIndex((w) => w.playerId === me);
   const flip = useFlip(view.waiting.map((w) => w.playerId).join());
   const team = (ids: string[]) => ids.map(name).join(" + ");
-  // Random draws land like a roulette on every screen: when the match changes in a Random session,
-  // or here after "Random match". Not when the tab first opens on a match already drawn.
+  // Random draws land like a roulette on every screen: in a Random session when a saved result brings
+  // the next match, or here after "Random match". Not for "Change players" or Skip (picked, not drawn),
+  // and not when the tab first opens on a match already drawn.
   const [randomPressed, setRandomPressed] = useState(false);
   const pairKey = s ? [...s.sideA, ...s.sideB].join() : "";
+  const played = sessionMatches.length;
   const [prevKey, setPrevKey] = useState(pairKey);
+  const [prevPlayed, setPrevPlayed] = useState(played);
   const [spinFor, setSpinFor] = useState<string | null>(null);
-  if (pairKey !== prevKey) {
+  if (pairKey !== prevKey || played !== prevPlayed) {
+    const afterResult = played !== prevPlayed;
     setPrevKey(pairKey);
-    setSpinFor(
-      pairKey && (session.mode === "random" || randomPressed) ? pairKey : null,
-    );
-    setRandomPressed(false);
+    setPrevPlayed(played);
+    if (pairKey !== prevKey) {
+      setSpinFor(pairKey && ((session.mode === "random" && afterResult) || randomPressed) ? pairKey : null);
+      setRandomPressed(false);
+    }
   }
   const spin = !!pairKey && spinFor === pairKey;
   const hereNames = session.present.map(name);
