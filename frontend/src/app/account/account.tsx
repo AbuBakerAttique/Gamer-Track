@@ -14,38 +14,60 @@ export default function Account() {
   return <SignedIn>{() => <AccountScreen />}</SignedIn>;
 }
 
-/** Your account: the look of the app, your first name or username, sign out, or delete the account. */
+/**
+ * Your account: the look of the app, your first name and username, your global profile, sign out,
+ * or delete the account. Computers: the profile on top, then two columns, so it fits on one screen.
+ */
 function AccountScreen() {
   const { profile, session, signOut } = useAuth();
   const router = useRouter();
   if (!profile) return null;
   return (
-    <Screen>
+    <Screen wide>
       <TopBar back="/?all=1" title="Account" />
-      <h1 className="display text-4xl">Account</h1>
-      <p className="text-sm text-muted">
-        Signed in as <b className="text-foreground">{session?.user.email ?? `@${profile.username}`}</b>. Only you see your email.
-      </p>
 
-      <Appearance />
-      <ChangeFirstName current={profile.displayName} />
-      <ChangeUsername current={profile.username} />
-
-      <Link href="/global" className="card flex min-h-11 items-center gap-3 transition active:scale-[0.99]">
-        <Icon name="globe" size={20} className="text-accent" />
-        <span className="flex flex-1 flex-col">
-          <span className="font-bold">Global profile and ranking</span>
-          <span className="text-sm text-muted">Country, PSN ID and your place on the Global table</span>
+      {/* Who you are, with Sign out beside it. */}
+      <section className="card flex flex-wrap items-center gap-4 p-5">
+        <span className="grid size-16 shrink-0 place-items-center rounded-full bg-accent text-2xl font-black text-on-accent uppercase" aria-hidden>
+          {profile.displayName?.[0] ?? profile.username[0]}
         </span>
-        <Icon name="arrow" className="text-muted" />
-      </Link>
+        <div className="flex min-w-0 flex-1 flex-col">
+          <h1 className="display truncate text-2xl sm:text-3xl">{profile.displayName || `@${profile.username}`}</h1>
+          <span className="truncate text-sm text-muted">
+            @{profile.username}
+            {session?.user.email && ` · ${session.user.email}`}
+          </span>
+          <span className="hidden text-xs text-muted sm:block">Only you see your email.</span>
+        </div>
+        <button className="btn w-full sm:w-auto sm:shrink-0" onClick={() => signOut().then(() => router.replace("/"))}>
+          <Icon name="signout" size={18} />
+          Sign out
+        </button>
+      </section>
 
-      <button className="btn" onClick={() => signOut().then(() => router.replace("/"))}>
-        <Icon name="signout" size={18} />
-        Sign out
-      </button>
+      <div className="grid gap-5 lg:grid-cols-2 lg:items-start">
+        <div className="flex flex-col gap-5">
+          <Appearance />
+          <Link href="/global" className="card flex min-h-11 items-center gap-3 transition active:scale-[0.99]">
+            <Icon name="globe" size={20} className="text-accent" />
+            <span className="flex flex-1 flex-col">
+              <span className="font-bold">Global profile and ranking</span>
+              <span className="text-sm text-muted">Country, PSN ID and your place on the Global table</span>
+            </span>
+            <Icon name="arrow" className="text-muted" />
+          </Link>
+        </div>
 
-      <DeleteAccount username={profile.username} />
+        <div className="flex flex-col gap-5">
+          <section className="card flex flex-col gap-5">
+            <h2 className="label">Profile</h2>
+            <ChangeFirstName current={profile.displayName} />
+            <div className="border-t border-white/10" />
+            <ChangeUsername current={profile.username} />
+          </section>
+          <DeleteAccount username={profile.username} />
+        </div>
+      </div>
     </Screen>
   );
 }
@@ -67,31 +89,31 @@ function Appearance() {
       <span className="label" aria-hidden>
         Appearance
       </span>
-      <div className="grid gap-2">
+      <div className="grid grid-cols-3 gap-2">
         {THEMES.map((t) => {
           const on = theme === t.id;
           return (
             <label
               key={t.id}
-              className={`flex min-h-11 cursor-pointer items-center gap-3 rounded-2xl bg-raised p-3 ring-1 transition hover:bg-white/16 ${on ? "ring-accent" : "ring-transparent"}`}
+              title={t.hint}
+              className={`relative flex cursor-pointer flex-col gap-2 rounded-2xl bg-raised p-2 ring-2 transition hover:bg-white/16 ${on ? "ring-accent" : "ring-transparent"}`}
             >
               <input type="radio" name="theme" className="sr-only" checked={on} onChange={() => setTheme(t.id)} />
               {/* A tiny preview: the page, a panel on it, a button and the highlight colour. */}
-              <span aria-hidden className="relative h-12 w-16 shrink-0 overflow-hidden rounded-xl border border-white/15" style={{ background: t.swatch[0] }}>
-                <span className="absolute inset-x-2 top-2 h-5 rounded-md" style={{ background: t.swatch[1] }} />
-                <span className="absolute bottom-2 left-2 h-2 w-7 rounded-full" style={{ background: t.swatch[2] }} />
-                <span className="absolute right-2 bottom-2 size-2 rounded-full" style={{ background: t.swatch[3] }} />
+              <span aria-hidden className="relative block h-16 w-full overflow-hidden rounded-xl border border-white/15" style={{ background: t.swatch[0] }}>
+                <span className="absolute inset-x-2.5 top-2.5 h-6 rounded-md" style={{ background: t.swatch[1] }} />
+                <span className="absolute bottom-2.5 left-2.5 h-2.5 w-1/2 rounded-full" style={{ background: t.swatch[2] }} />
+                <span className="absolute right-2.5 bottom-2.5 size-2.5 rounded-full" style={{ background: t.swatch[3] }} />
               </span>
-              <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                <span className="font-semibold leading-tight">{t.name}</span>
-                <span className="text-xs text-muted">{t.hint}</span>
+              <span className="flex items-center justify-between gap-1 px-1 pb-0.5">
+                <span className="text-sm leading-tight font-semibold">{t.name}</span>
+                {on && <Icon name="check" size={16} className="shrink-0 text-accent" />}
               </span>
-              {on && <Icon name="check" size={18} className="shrink-0 text-accent" />}
             </label>
           );
         })}
       </div>
-      <p className="text-xs text-muted">Only changes how the app looks on this device. Shared cards look the same for everyone.</p>
+      <p className="text-xs text-muted">{THEMES.find((t) => t.id === theme)?.hint ?? "How the app looks"}. Only on this device.</p>
     </fieldset>
   );
 }
@@ -105,7 +127,7 @@ function ChangeFirstName({ current }: { current: string }) {
 
   return (
     <form
-      className="card flex flex-col gap-3"
+      className="flex flex-col gap-2"
       onSubmit={(e) => {
         e.preventDefault();
         if (busy || !changed) return;
@@ -116,33 +138,38 @@ function ChangeFirstName({ current }: { current: string }) {
         });
       }}
     >
-      <label className="flex flex-col gap-2">
-        <span className="label">First name</span>
-        <input
-          className="field"
-          value={firstName}
-          onChange={(e) => {
-            setFirstName(tidyFirstName(e.target.value));
-            setSaved(false);
-          }}
-          placeholder="Ali"
-          maxLength={30}
-          required
-          autoCapitalize="words"
-          autoComplete="given-name"
-          name="given-name"
-        />
+      <div className="flex flex-col gap-2">
+        <label htmlFor="first-name" className="text-sm font-semibold">
+          First name
+        </label>
+        <span className="flex gap-2">
+          <input
+            id="first-name"
+            className="field"
+            value={firstName}
+            onChange={(e) => {
+              setFirstName(tidyFirstName(e.target.value));
+              setSaved(false);
+            }}
+            placeholder="Ali"
+            maxLength={30}
+            required
+            autoCapitalize="words"
+            autoComplete="given-name"
+            name="given-name"
+          />
+          <button className="btn shrink-0" disabled={busy || !changed || !validFirstName(firstName)}>
+            {busy ? "Saving…" : "Save"}
+          </button>
+        </span>
         <span className="text-xs text-muted">What friends see in group tables</span>
-      </label>
+      </div>
       {error && <ErrorNote message={error} />}
       {saved && !changed && (
         <p role="status" className="text-sm font-semibold text-gain">
           Saved.
         </p>
       )}
-      <button className="btn-primary" disabled={busy || !changed || !validFirstName(firstName)}>
-        {busy ? "Saving…" : "Save first name"}
-      </button>
     </form>
   );
 }
@@ -158,7 +185,7 @@ function ChangeUsername({ current }: { current: string }) {
 
   return (
     <form
-      className="card flex flex-col gap-3"
+      className="flex flex-col gap-2"
       onSubmit={(e) => {
         e.preventDefault();
         if (busy || !changed) return;
@@ -169,39 +196,46 @@ function ChangeUsername({ current }: { current: string }) {
         });
       }}
     >
-      <label className="flex flex-col gap-2">
-        <span className="label">Username</span>
-        <input
-          className="field"
-          value={username}
-          onChange={(e) => {
-            setUsername(cleanUsername(e.target.value));
-            setSaved(false);
-          }}
-          minLength={3}
-          maxLength={20}
-          required
-          autoCapitalize="none"
-          // Not "username": that makes browsers offer the saved email and password here.
-          autoComplete="off"
-          name="gamenight-name"
-          spellCheck={false}
-        />
+      <div className="flex flex-col gap-2">
+        <label htmlFor="username-field" className="text-sm font-semibold">
+          Username
+        </label>
+        <span className="flex gap-2">
+          <input
+            id="username-field"
+            className="field"
+            value={username}
+            onChange={(e) => {
+              setUsername(cleanUsername(e.target.value));
+              setSaved(false);
+            }}
+            minLength={3}
+            maxLength={20}
+            required
+            autoCapitalize="none"
+            // Not "username": that makes browsers offer the saved email and password here.
+            autoComplete="off"
+            name="gamenight-name"
+            spellCheck={false}
+          />
+          <button className="btn shrink-0" disabled={busy || !changed || username.length < 3} aria-label="Save username">
+            {busy ? "Saving…" : "Save"}
+          </button>
+        </span>
         <span className="text-xs text-muted">3 to 20 characters: a to z, 0 to 9 and _</span>
-      </label>
-      <p className="text-sm text-muted">
-        Your friends and results stay. Your name inside each group doesn&apos;t change (a group admin can rename you in Settings), and old links to
-        your profile or your add-friend QR code stop working.
-      </p>
+      </div>
+      {/* Only while a new username is typed: what changing it means. */}
+      {changed && (
+        <p className="text-xs text-muted">
+          Your friends and results stay, and your name inside each group doesn&apos;t change. Old links to your profile and your add-friend QR code stop working.
+        </p>
+      )}
       {error && <ErrorNote message={error} />}
       {saved && !changed && (
         <p role="status" className="text-sm font-semibold text-gain">
           Saved. You are now @{current}.
         </p>
       )}
-      <button className="btn-primary" disabled={busy || !changed || username.length < 3}>
-        {busy ? "Saving…" : "Save username"}
-      </button>
     </form>
   );
 }
@@ -215,10 +249,12 @@ function DeleteAccount({ username }: { username: string }) {
   const matches = typed.trim().toLowerCase().replace(/^@/, "") === username;
 
   return (
-    <section className="flex flex-col gap-2 border-t border-foreground/10 pt-5">
-      <h2 className="label">Delete account</h2>
-      <p className="text-sm text-muted">Deletes your account and username. This can&apos;t be undone.</p>
-      <button className="btn-danger self-start" onClick={() => setOpen(true)}>
+    <section className="flex flex-wrap items-center gap-3 rounded-3xl border border-danger/30 p-4">
+      <div className="flex min-w-0 flex-1 flex-col">
+        <h2 className="font-semibold">Delete account</h2>
+        <p className="text-sm text-muted">Deletes your account and username. This can&apos;t be undone.</p>
+      </div>
+      <button className="btn-danger shrink-0" onClick={() => setOpen(true)}>
         Delete my account
       </button>
       <Sheet

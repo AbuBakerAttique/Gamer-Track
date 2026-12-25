@@ -107,7 +107,7 @@ test.describe("signed in", () => {
   });
   test("account: change username", async () => {
     await visit(page, "/account", "Account");
-    const field = page.getByLabel("Username");
+    const field = page.getByLabel("Username", { exact: true });
     await expect(field).toHaveValue(seed.username);
     const renamed = `${seed.username}x`;
     try {
