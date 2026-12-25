@@ -23,6 +23,7 @@ import {
   PLAYER_COUNTS,
   SIZE,
   TEAM_COLOURS,
+  SUIT_SYMBOL,
   cardLabel,
   cardName,
   isCorner,
@@ -32,6 +33,8 @@ import {
   isRed,
   isTwoEyed,
   linesOf,
+  rankOf,
+  suitOf,
   linesToWin,
   playableCells,
   teamOfSeat,
@@ -647,15 +650,8 @@ function BoardGrid({
   const locked = new Set(game.locked);
   const lastCell = game.lastMove?.cell ?? null;
   return (
-    <div
-      className="rounded-2xl bg-[#14532d] p-1.5 shadow-lg sm:p-2.5"
-      role="grid"
-      aria-label="Board"
-    >
-      <div
-        className="grid gap-[3px] sm:gap-1"
-        style={{ gridTemplateColumns: `repeat(${SIZE}, minmax(0, 1fr))` }}
-      >
+    <div className="chain-felt rounded-2xl p-1.5 shadow-xl sm:p-3" role="grid" aria-label="Board">
+      <div className="grid gap-[3px] sm:gap-1.5" style={{ gridTemplateColumns: `repeat(${SIZE}, minmax(0, 1fr))` }}>
         {BOARD.map((c, cell) => {
           const chip = game.board[cell] ?? "";
           const corner = isCorner(cell);
@@ -671,33 +667,84 @@ function BoardGrid({
               aria-label={label}
               disabled={!target || busy}
               onClick={() => onPick(cell)}
-              className={`relative flex aspect-[5/7] items-center justify-center overflow-hidden rounded-[4px] text-[9px] font-bold leading-none sm:text-xs ${
-                corner
-                  ? "bg-[#fde68a] text-[#92400e]"
-                  : `bg-[#fff] ${isRed(c) ? "text-[#c81e1e]" : "text-[#111]"}`
-              } ${target ? "z-10 cursor-pointer ring-2 ring-[#facc15] ring-offset-1 ring-offset-[#14532d] chain-glow" : ""} ${lastCell === cell ? "outline-2 outline-offset-1 outline-[#facc15]" : ""}`}
+              className={`chain-card @container relative aspect-[5/7] overflow-hidden rounded-[5px] sm:rounded-lg ${corner ? "chain-corner" : ""} ${
+                target ? "z-10 cursor-pointer chain-glow" : ""
+              } ${lastCell === cell ? "outline-2 outline-offset-1 outline-[#fff]" : ""}`}
             >
               {corner ? (
-                <Icon name="star" size={14} />
-              ) : (
-                <span className={chip !== "" ? "opacity-40" : ""}>
-                  {cardLabel(c)}
+                <span className="absolute inset-0 flex items-center justify-center text-[#b45309]">
+                  <Icon name="star" size={22} className="h-[60cqw] w-[60cqw]" />
                 </span>
+              ) : (
+                <BoardCard card={c} faded={chip !== ""} />
               )}
-              {chip !== "" && (
-                <span
-                  aria-hidden
-                  className="absolute inset-[12%] m-auto aspect-square max-h-[76%] rounded-full shadow-[inset_0_-2px_0_rgba(0,0,0,0.25)]"
-                  style={{
-                    background: TEAM_COLOURS[Number(chip)].chip,
-                    outline: locked.has(cell) ? "2px solid #111" : undefined,
-                  }}
-                />
-              )}
+              {chip !== "" && <Chip team={Number(chip)} locked={locked.has(cell)} />}
             </button>
           );
         })}
       </div>
     </div>
+  );
+}
+
+/** Suit shapes on a 100 by 100 grid, and where the rank sits inside each (its vertical centre). */
+const SUIT_SHAPES: Record<string, { d: string; y: number }> = {
+  D: { d: "M50 3 L93 50 L50 97 L7 50Z", y: 51 },
+  H: { d: "M50 93 C22 72 3 54 3 33 C3 16 15 5 30 5 C40 5 47 11 50 19 C53 11 60 5 70 5 C85 5 97 16 97 33 C97 54 78 72 50 93Z", y: 43 },
+  S: {
+    d: "M50 3 C68 25 96 39 96 60 C96 74 85 82 73 82 C65 82 59 78 55 73 L60 96 H40 L45 73 C41 78 35 82 27 82 C15 82 4 74 4 60 C4 39 32 25 50 3Z",
+    y: 54,
+  },
+  C: {
+    d: "M50 6 A21 21 0 0 1 68 38 A21 21 0 1 1 57 74 L61 96 H39 L43 74 A21 21 0 1 1 32 38 A21 21 0 0 1 50 6Z",
+    y: 50,
+  },
+};
+
+/** A board space drawn as a small playing card: a big suit shape with the rank inside, and the index in two corners. */
+function BoardCard({ card, faded }: { card: string; faded: boolean }) {
+  const rank = rankOf(card);
+  const suit = suitOf(card);
+  const shape = SUIT_SHAPES[suit];
+  const ink = isRed(card) ? "#e0352b" : "#1d1d27";
+  const index = (
+    <span className="flex flex-col items-center leading-[0.95] font-bold">
+      <span className="text-[19cqw] tracking-tighter">{rank}</span>
+      <span className="text-[16cqw]">{SUIT_SYMBOL[suit]}</span>
+    </span>
+  );
+  return (
+    <span className={`absolute inset-0 ${faded ? "opacity-60" : ""}`} style={{ color: ink }}>
+      <span className="absolute top-[4%] left-[6%]">{index}</span>
+      <span className="absolute right-[6%] bottom-[4%] rotate-180">{index}</span>
+      <svg viewBox="0 0 100 100" aria-hidden className="absolute top-1/2 left-1/2 w-[66%] -translate-x-1/2 -translate-y-1/2 overflow-visible">
+        <path d={shape.d} fill={ink} />
+        <text
+          x="50"
+          y={shape.y}
+          textAnchor="middle"
+          dominantBaseline="central"
+          fill="#fff"
+          fontWeight="800"
+          fontSize={rank === "10" ? 36 : 46}
+          letterSpacing={rank === "10" ? -3 : 0}
+          fontFamily="inherit"
+        >
+          {rank}
+        </text>
+      </svg>
+    </span>
+  );
+}
+
+/** A poker chip in the team's colour: striped edge, inner ring; a gold ring once it is part of a line. */
+function Chip({ team, locked }: { team: number; locked: boolean }) {
+  return (
+    <span aria-hidden className="absolute inset-0 flex items-center justify-center">
+      <span
+        className={`chain-chip relative aspect-square w-[84%] rounded-full ${locked ? "chain-chip-locked" : ""}`}
+        style={{ "--chip": TEAM_COLOURS[team].chip } as React.CSSProperties}
+      />
+    </span>
   );
 }
