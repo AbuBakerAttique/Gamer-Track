@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { NameShuffle } from "@/components/name-shuffle";
+import { RandomDraw } from "@/components/random-draw";
+import { useSoundUnlock } from "@/lib/sound";
 import { ShareCardButton } from "@/components/share-card";
 import {
   Confirm,
@@ -166,6 +167,7 @@ function LiveSession() {
   }
   const spin = !!pairKey && spinFor === pairKey;
   const hereNames = session.present.map(name);
+  useSoundUnlock();
   const streak =
     s && session.mode === "winner"
       ? (view.streaks[s.sideA[0]]?.[session.size === 1 ? "1v1" : "2v2"]?.win ??
@@ -272,6 +274,15 @@ function LiveSession() {
     // Computers: the hero with the session's controls, and a 320px column beside it for the queue
     // and tonight's results. Phones: one column, in the order the parts appear below (order-*).
     <div className="flex flex-col gap-5 lg:grid lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start lg:gap-6">
+      {spin && s && (
+        <RandomDraw
+          sideA={team(s.sideA)}
+          sideB={team(s.sideB)}
+          names={hereNames}
+          count={session.size}
+          onDone={() => setSpinFor(null)}
+        />
+      )}
       <div className="flex flex-col gap-5 max-lg:contents">
         {s ? (
           <section
@@ -294,29 +305,13 @@ function LiveSession() {
             <h2 className="display text-[clamp(2rem,9vw,2.75rem)] lg:text-[3.25rem]">
               <span className="ln">
                 <span className={line1.className} style={line1.style}>
-                  <span className="glow">
-                    <NameShuffle
-                      text={team(s.sideA)}
-                      names={hereNames}
-                      count={session.size}
-                      spin={spin}
-                      duration={1800}
-                    />
-                  </span>{" "}
+                  <span className="glow">{team(s.sideA)}</span>{" "}
                   <span className="font-normal text-muted italic">v</span>
                 </span>
               </span>{" "}
               <span className="ln">
                 <span className={line2.className} style={line2.style}>
-                  <span className="glow">
-                    <NameShuffle
-                      text={team(s.sideB)}
-                      names={hereNames}
-                      count={session.size}
-                      spin={spin}
-                      duration={2600}
-                    />
-                  </span>
+                  <span className="glow">{team(s.sideB)}</span>
                 </span>
               </span>
             </h2>

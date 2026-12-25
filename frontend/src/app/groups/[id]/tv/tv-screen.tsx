@@ -3,8 +3,9 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { NameShuffle } from "@/components/name-shuffle";
+import { RandomDraw } from "@/components/random-draw";
 import { SignedIn } from "@/components/signed-in";
+import { useSoundUnlock } from "@/lib/sound";
 import { Icon, signed } from "@/components/ui";
 import { monthName, plural } from "@/lib/format";
 import {
@@ -66,6 +67,7 @@ function Tv() {
   const hereNames = (view.session?.present ?? []).map(name);
   const size = view.session?.size ?? 1;
   useWakeLock();
+  useSoundUnlock();
 
   return (
     <div className="fixed inset-0 overflow-x-hidden overflow-y-auto text-foreground lg:overflow-hidden">
@@ -108,24 +110,10 @@ function Tv() {
                         Now playing
                       </span>
                       <p className="display text-[clamp(2.25rem,min(9vh,10vw),8rem)]">
-                        <NameShuffle
-                          key={`a${!!flash}`}
-                          text={team(board.nowPlaying.sideA)}
-                          names={hereNames}
-                          count={size}
-                          spin={spin}
-                          duration={2200}
-                        />{" "}
+                        {team(board.nowPlaying.sideA)}{" "}
                         <span className="text-foreground/80 italic">v</span>{" "}
                         <span className="glow">
-                          <NameShuffle
-                            key={`b${!!flash}`}
-                            text={team(board.nowPlaying.sideB)}
-                            names={hereNames}
-                            count={size}
-                            spin={spin}
-                            duration={3200}
-                          />
+                          {team(board.nowPlaying.sideB)}
                         </span>
                       </p>
                       <p className="text-[clamp(1rem,2.4vh,1.75rem)] text-foreground/80">
@@ -256,6 +244,16 @@ function Tv() {
       </div>
 
       {flash && <FullTime match={flash} team={team} />}
+      {/* A random draw rolls after the full-time screen, so both are seen. */}
+      {!flash && spin && now && (
+        <RandomDraw
+          sideA={team(now.sideA)}
+          sideB={team(now.sideB)}
+          names={hereNames}
+          count={size}
+          onDone={() => setSpinFor(null)}
+        />
+      )}
       {!flash && moment && data.chain && (
         <ChainMomentScreen
           game={data.chain.game}

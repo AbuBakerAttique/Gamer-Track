@@ -347,7 +347,12 @@ body {
    Back to front: the base gradient (on .space), the nebula (.hero-bg), two star layers, a shooting
    star, and the grain and vignette (on .space::after). Three animated layers, transform and opacity only. */
 [data-theme="galaxy"] .space {
-  background: radial-gradient(ellipse at 50% 0%, #0d1030 0%, #05060f 60%, #020309 100%);
+  background: radial-gradient(
+    ellipse at 50% 0%,
+    #0d1030 0%,
+    #05060f 60%,
+    #020309 100%
+  );
 }
 [data-theme="galaxy"] .space::after {
   content: "";
@@ -377,15 +382,51 @@ body {
   position: absolute;
   inset: 0;
   background-image:
-    radial-gradient(circle at 18px 26px, rgb(255 255 255 / 0.8) 0 0.6px, transparent 1.2px),
-    radial-gradient(circle at 74px 140px, rgb(255 255 255 / 0.6) 0 0.6px, transparent 1.2px),
-    radial-gradient(circle at 132px 58px, rgb(255 255 255 / 0.9) 0 0.6px, transparent 1.2px),
-    radial-gradient(circle at 196px 182px, rgb(255 255 255 / 0.5) 0 0.6px, transparent 1.2px),
-    radial-gradient(circle at 40px 196px, rgb(255 255 255 / 0.7) 0 0.6px, transparent 1.2px),
-    radial-gradient(circle at 168px 112px, rgb(255 255 255 / 0.6) 0 0.6px, transparent 1.2px),
-    radial-gradient(circle at 104px 8px, rgb(255 255 255 / 0.5) 0 0.6px, transparent 1.2px),
-    radial-gradient(circle at 210px 34px, rgb(255 255 255 / 0.7) 0 0.6px, transparent 1.2px),
-    radial-gradient(circle at 92px 92px, rgb(255 255 255 / 0.55) 0 0.6px, transparent 1.2px);
+    radial-gradient(
+      circle at 18px 26px,
+      rgb(255 255 255 / 0.8) 0 0.6px,
+      transparent 1.2px
+    ),
+    radial-gradient(
+      circle at 74px 140px,
+      rgb(255 255 255 / 0.6) 0 0.6px,
+      transparent 1.2px
+    ),
+    radial-gradient(
+      circle at 132px 58px,
+      rgb(255 255 255 / 0.9) 0 0.6px,
+      transparent 1.2px
+    ),
+    radial-gradient(
+      circle at 196px 182px,
+      rgb(255 255 255 / 0.5) 0 0.6px,
+      transparent 1.2px
+    ),
+    radial-gradient(
+      circle at 40px 196px,
+      rgb(255 255 255 / 0.7) 0 0.6px,
+      transparent 1.2px
+    ),
+    radial-gradient(
+      circle at 168px 112px,
+      rgb(255 255 255 / 0.6) 0 0.6px,
+      transparent 1.2px
+    ),
+    radial-gradient(
+      circle at 104px 8px,
+      rgb(255 255 255 / 0.5) 0 0.6px,
+      transparent 1.2px
+    ),
+    radial-gradient(
+      circle at 210px 34px,
+      rgb(255 255 255 / 0.7) 0 0.6px,
+      transparent 1.2px
+    ),
+    radial-gradient(
+      circle at 92px 92px,
+      rgb(255 255 255 / 0.55) 0 0.6px,
+      transparent 1.2px
+    );
   background-size: 220px 220px;
   animation: twinkle 5s ease-in-out infinite alternate;
 }
@@ -395,13 +436,41 @@ body {
   position: absolute;
   inset: 0 0 -340px;
   background-image:
-    radial-gradient(circle at 30px 60px, rgb(255 255 255 / 0.9) 0 1px, transparent 1.8px),
-    radial-gradient(circle at 250px 30px, rgb(255 255 255 / 0.7) 0 0.6px, transparent 1.2px),
-    radial-gradient(circle at 160px 210px, rgb(255 255 255 / 0.85) 0 1px, transparent 1.8px),
-    radial-gradient(circle at 310px 290px, rgb(255 255 255 / 0.6) 0 0.6px, transparent 1.2px),
-    radial-gradient(circle at 90px 300px, rgb(255 255 255 / 0.75) 0 0.6px, transparent 1.2px),
-    radial-gradient(circle at 280px 150px, rgb(255 255 255 / 0.8) 0 1px, transparent 1.8px),
-    radial-gradient(circle at 200px 100px, rgb(255 255 255 / 0.5) 0 0.6px, transparent 1.2px);
+    radial-gradient(
+      circle at 30px 60px,
+      rgb(255 255 255 / 0.9) 0 1px,
+      transparent 1.8px
+    ),
+    radial-gradient(
+      circle at 250px 30px,
+      rgb(255 255 255 / 0.7) 0 0.6px,
+      transparent 1.2px
+    ),
+    radial-gradient(
+      circle at 160px 210px,
+      rgb(255 255 255 / 0.85) 0 1px,
+      transparent 1.8px
+    ),
+    radial-gradient(
+      circle at 310px 290px,
+      rgb(255 255 255 / 0.6) 0 0.6px,
+      transparent 1.2px
+    ),
+    radial-gradient(
+      circle at 90px 300px,
+      rgb(255 255 255 / 0.75) 0 0.6px,
+      transparent 1.2px
+    ),
+    radial-gradient(
+      circle at 280px 150px,
+      rgb(255 255 255 / 0.8) 0 1px,
+      transparent 1.8px
+    ),
+    radial-gradient(
+      circle at 200px 100px,
+      rgb(255 255 255 / 0.5) 0 0.6px,
+      transparent 1.2px
+    );
   background-size: 340px 340px;
   animation: stars-rise 120s linear infinite;
 }
@@ -437,7 +506,12 @@ body {
     inset: -1px;
     border-radius: inherit;
     padding-top: 1px;
-    background: linear-gradient(90deg, rgb(94 231 255 / 0.35), rgb(167 139 250 / 0.25) 55%, transparent 90%);
+    background: linear-gradient(
+      90deg,
+      rgb(94 231 255 / 0.35),
+      rgb(167 139 250 / 0.25) 55%,
+      transparent 90%
+    );
     -webkit-mask:
       linear-gradient(#000 0 0) content-box,
       linear-gradient(#000 0 0);
@@ -482,7 +556,11 @@ body {
   /* A group on the rail: a small glass planet, lit from the upper left. */
   [data-theme="galaxy"] .planet {
     border-color: rgb(255 255 255 / 0.14);
-    background: radial-gradient(circle at 32% 28%, rgb(255 255 255 / 0.24), rgb(255 255 255 / 0.07) 62%);
+    background: radial-gradient(
+      circle at 32% 28%,
+      rgb(255 255 255 / 0.24),
+      rgb(255 255 255 / 0.07) 62%
+    );
   }
   [data-theme="galaxy"] .live-dot {
     background: var(--color-accent);
@@ -492,7 +570,11 @@ body {
   }
   /* First, second and third: a coloured glow along the row, as well as the bar. */
   [data-theme="galaxy"] .podium {
-    background-image: linear-gradient(90deg, color-mix(in srgb, var(--podium) 14%, transparent), transparent 45%);
+    background-image: linear-gradient(
+      90deg,
+      color-mix(in srgb, var(--podium) 14%, transparent),
+      transparent 45%
+    );
   }
   [data-theme="galaxy"] .glass-sheet::backdrop {
     background: rgb(2 3 9 / 0.6);
@@ -505,7 +587,13 @@ body {
     [data-theme="galaxy"] .glass-nav {
       /* A dark base under the light, so the labels stay clear over a busy page even where the blur is weak. */
       background:
-        linear-gradient(180deg, rgb(255 255 255 / 0.1) 0%, rgb(255 255 255 / 0.11) 13%, rgb(255 255 255 / 0.075) 34%, rgb(255 255 255 / 0.07) 100%),
+        linear-gradient(
+          180deg,
+          rgb(255 255 255 / 0.1) 0%,
+          rgb(255 255 255 / 0.11) 13%,
+          rgb(255 255 255 / 0.075) 34%,
+          rgb(255 255 255 / 0.07) 100%
+        ),
         rgb(5 6 15 / 0.55);
       -webkit-backdrop-filter: blur(18px) saturate(140%) brightness(0.75);
       backdrop-filter: blur(18px) saturate(140%) brightness(0.75);
@@ -513,7 +601,13 @@ body {
     [data-theme="galaxy"] .card,
     [data-theme="galaxy"] .glass-card,
     [data-theme="galaxy"] .screen-panel {
-      background: linear-gradient(180deg, rgb(255 255 255 / 0.09) 0%, rgb(255 255 255 / 0.12) 24%, rgb(255 255 255 / 0.1) 78%, rgb(255 255 255 / 0.08) 100%);
+      background: linear-gradient(
+        180deg,
+        rgb(255 255 255 / 0.09) 0%,
+        rgb(255 255 255 / 0.12) 24%,
+        rgb(255 255 255 / 0.1) 78%,
+        rgb(255 255 255 / 0.08) 100%
+      );
       -webkit-backdrop-filter: var(--glass-filter);
       backdrop-filter: var(--glass-filter);
     }
@@ -534,7 +628,12 @@ body {
     [data-theme="galaxy"] .glass-sheet {
       /* Darker than a card: a sheet sits over busy content, and holds forms. */
       background:
-        linear-gradient(180deg, rgb(255 255 255 / 0.1) 0%, rgb(255 255 255 / 0.12) 24%, rgb(255 255 255 / 0.09) 100%),
+        linear-gradient(
+          180deg,
+          rgb(255 255 255 / 0.1) 0%,
+          rgb(255 255 255 / 0.12) 24%,
+          rgb(255 255 255 / 0.09) 100%
+        ),
         rgb(10 12 28 / 0.5);
       -webkit-backdrop-filter: blur(32px) saturate(140%) brightness(0.7);
       backdrop-filter: blur(32px) saturate(140%) brightness(0.7);
@@ -592,7 +691,7 @@ body {
     opacity: 0;
     transform: translate3d(80vw, 20vh, 0) rotate(13deg);
   }
-}/* Chain Five: a space you can play on pulses gently. */
+} /* Chain Five: a space you can play on pulses gently. */
 .chain-glow {
   animation: chain-glow 1.2s ease-in-out infinite alternate;
 }
@@ -647,8 +746,16 @@ body {
 /* The backdrop: cream, with a warm glow from the top and a little gold in the far corner. */
 [data-theme="sunset"] .space {
   background:
-    radial-gradient(ellipse 80% 40% at 50% -10%, rgb(251 146 60 / 0.18), transparent),
-    radial-gradient(ellipse 60% 30% at 100% 100%, rgb(250 204 21 / 0.1), transparent),
+    radial-gradient(
+      ellipse 80% 40% at 50% -10%,
+      rgb(251 146 60 / 0.18),
+      transparent
+    ),
+    radial-gradient(
+      ellipse 60% 30% at 100% 100%,
+      rgb(250 204 21 / 0.1),
+      transparent
+    ),
     var(--color-background);
 }
 [data-theme="sunset"] .game-pattern {
@@ -906,30 +1013,30 @@ body {
   }
 }
 
-/* Random draw: names flick past (NameShuffle), then the real one lands with a pop. */
-.name-roll {
-  opacity: 0.75;
-  filter: blur(0.6px);
-}
+/* Random draw (RandomDraw): a reel's name lands with a pop; the draw fades out when done. */
 .name-land {
-  display: inline-block;
   animation: name-land 0.5s cubic-bezier(0.2, 1.4, 0.4, 1);
 }
 @keyframes name-land {
   from {
     transform: scale(1.25);
-    opacity: 0.4;
   }
   to {
     transform: scale(1);
-    opacity: 1;
+  }
+}
+.draw-out {
+  animation: draw-out 0.35s ease-in forwards;
+}
+@keyframes draw-out {
+  to {
+    opacity: 0;
+    transform: scale(1.03);
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .name-roll {
-    filter: none;
-  }
-  .name-land {
+  .name-land,
+  .draw-out {
     animation: none;
   }
 }
