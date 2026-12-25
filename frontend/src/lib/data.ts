@@ -45,6 +45,7 @@ const groupFrom = (r: Row, inviteCode: string | null): GroupRow => ({
   inviteCode: inviteCode ?? "",
   joinApproval: r.join_approval as boolean,
   banterBadges: r.banter_badges as boolean,
+  chainFive: (r.chain_five as boolean) ?? false,
   publicRequested: (r.public_requested as boolean) ?? false,
   createdAt: iso(r.created_at),
 });
@@ -168,7 +169,7 @@ const chainGameFrom = (r: Row): ChainGame => ({
   createdAt: iso(r.created_at),
 });
 
-const GROUP_COLUMNS = "id, name, created_by, default_half_length, win_limit, join_approval, banter_badges, public_requested, created_at";
+const GROUP_COLUMNS = "id, name, created_by, default_half_length, win_limit, join_approval, banter_badges, public_requested, chain_five, created_at";
 
 /** Calls that may queue a push notification for someone (see 20261223220000_push_notifications.sql). */
 const NOTIFIES = new Set([
@@ -351,6 +352,7 @@ export function gameData(db: SupabaseClient, options: { afterNotify?: () => void
     approve: (id: string) => rpc("approve_request", { request_id: id }),
     reject: (id: string) => rpc("reject_request", { request_id: id }),
 
+    setChainFive: (g: string, on: boolean) => rpc("set_chain_five", { g, turn_on: on }),
     setPublicPage: (g: string, on: boolean) => rpc("set_public_page", { g, turn_on: on }),
     agreePublicPage: (g: string, agree: boolean) => rpc("agree_public_page", { g, agree }),
 

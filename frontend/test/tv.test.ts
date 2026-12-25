@@ -41,6 +41,7 @@ const group = (matches: Match[], sessions: Session[] = []): GroupData => ({
     inviteCode: "",
     joinApproval: false,
     banterBadges: false,
+  chainFive: false,
     publicRequested: false,
     createdAt: "2026-01-01T00:00:00Z",
   },

@@ -400,6 +400,7 @@ export function publicGroupData(pub: PublicGroupData): GroupData {
       inviteCode: "",
       joinApproval: false,
       banterBadges: false,
+    chainFive: false,
       publicRequested: true,
       createdAt: "1970-01-01T00:00:00.000Z",
     },

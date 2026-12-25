@@ -25,6 +25,8 @@ export type GroupRow = {
   inviteCode: string;
   joinApproval: boolean;
   banterBadges: boolean;
+  /** Chain Five is turned on for the group (Settings). */
+  chainFive: boolean;
   /** An admin asked for the public page. It is live only once every member with an account agrees. */
   publicRequested: boolean;
   createdAt: string;
@@ -215,6 +217,7 @@ export type GroupView = {
   winLimit: number;
   joinApproval: boolean;
   banterBadges: boolean;
+  chainFive: boolean;
   /** Only sent to admins. */
   inviteCode: string | null;
   players: PlayerView[];

@@ -158,6 +158,7 @@ describe("accounts and groups", () => {
       ["skip", () => h.skip(id, [v.me])],
       ["endSession", () => h.endSession(id)],
       ["resetInvite", () => h.resetInvite(id)],
+      ["setChainFive", () => h.setChainFive(id, true)],
     ];
     for (const [name, call] of calls) {
       await assert.rejects(call(), (e: DataError) => {
@@ -195,6 +196,15 @@ describe("accounts and groups", () => {
     assert.equal(after.name, "Hostel 4C");
     assert.equal(after.winLimit, 2);
     assert.equal(after.matches[0].halfLength, 6, "half length defaults to the group setting");
+  });
+
+  test("Chain Five is off for a new group until an admin turns it on", async () => {
+    const { ali, id } = await hostel();
+    assert.equal((await view(ali, id)).chainFive, false);
+    await ali.data.setChainFive(id, true);
+    assert.equal((await view(ali, id)).chainFive, true);
+    await ali.data.setChainFive(id, false);
+    assert.equal((await view(ali, id)).chainFive, false);
   });
 
   test("a level match can record its penalty score; the winner comes from it", async () => {
@@ -304,21 +314,21 @@ describe("matches", () => {
     for (const [body, message] of bad) await refused(ali.data.saveMatch(id, null, body), 400, message);
   });
 
-  test("5-2 with 4 minute halves gives 3 and -3 (goals scored minus conceded), Goal Points 8 and 2; edit and delete recalculate", async () => {
+  test("5-2 with 4 minute halves gives 35 and 0 (5 a goal, 10 for a win, -10 for a loss), Goal Points 8 and 2; edit and delete recalculate", async () => {
     const { ali, v, id, pid } = await hostel();
     const m = { sideA: [v.me], sideB: [pid("Hamza")], halfLength: 4, clubA: "Arsenal", clubB: "", penaltyWinner: null };
     const matchId = await ali.data.saveMatch(id, null, { ...m, goalsA: 5, goalsB: 2 });
     let av = await view(ali, id);
     const row = (x: GroupView, p: string) => x.tables.season["1v1"].unranked.find((r) => r.playerId === p)!;
-    assert.equal(row(av, v.me).rating, 3);
-    assert.equal(row(av, pid("Hamza")).rating, -3);
+    assert.equal(row(av, v.me).rating, 35);
+    assert.equal(row(av, pid("Hamza")).rating, 0);
     assert.equal(row(av, v.me).goalPoints, 8);
     assert.equal(row(av, pid("Hamza")).goalPoints, 2);
     assert.equal(av.matches[0].clubA, "Arsenal");
 
     await ali.data.saveMatch(id, matchId, { ...m, goalsA: 1, goalsB: 2 });
     av = await view(ali, id);
-    assert.equal(row(av, v.me).rating, -1);
+    assert.equal(row(av, v.me).rating, -5);
     assert.equal(row(av, pid("Hamza")).goalPoints, 5);
 
     await ali.data.deleteMatch(matchId);

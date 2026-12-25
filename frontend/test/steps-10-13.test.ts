@@ -31,6 +31,7 @@ const group = (matches: Match[], players = ["a", "b", "c", "d"].map((id) => play
     inviteCode: "",
     joinApproval: false,
     banterBadges: false,
+  chainFive: false,
     publicRequested: false,
     createdAt: "2026-01-01T00:00:00Z",
   },

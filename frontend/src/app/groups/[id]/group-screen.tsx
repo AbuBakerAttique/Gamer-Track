@@ -98,7 +98,8 @@ function Tabs() {
   const params = useSearchParams();
   const { id } = useParams<{ id: string }>();
   const { view, admin } = useGroupContext();
-  const tabs = TABS.filter((t) => !("admin" in t) || admin);
+  // Chain Five only where the group turned it on in Settings.
+  const tabs = TABS.filter((t) => (!("admin" in t) || admin) && (t.id !== "chain" || view.chainFive));
   const wanted = params.get("tab") as Tab | null;
   const tab: Tab = tabs.some((t) => t.id === wanted) ? wanted! : "tonight";
   const waiting = view.toConfirm.length + (admin ? view.disputed.length : 0);

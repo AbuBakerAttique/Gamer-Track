@@ -31,6 +31,7 @@ test.beforeAll(async () => {
   await rpc("confirm_adult");
   await rpc("set_global_profile", { public_profile: true, country: "PK", psn_id: "PsnSmoke" });
   const group = await rpc<string>("create_group", { name: "Smoke FC", guests: ["Hamza", "Bilal", "Usman"] });
+  await rpc("set_chain_five", { g: group, turn_on: true });
   const { data: players } = await db.from("players").select("id, name, user_id").eq("group_id", group);
   const me = players!.find((p) => p.user_id === made.data.user.id)!.id;
   const id = (name: string) => players!.find((p) => p.name === name)!.id;

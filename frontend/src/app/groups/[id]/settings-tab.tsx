@@ -43,10 +43,11 @@ function GroupSettings() {
   const [winLimit, setWinLimit] = useState(view.winLimit);
   const [approval, setApproval] = useState(view.joinApproval);
   const [banter, setBanter] = useState(view.banterBadges);
+  const [chainFive, setChainFive] = useState(view.chainFive);
   const { busy, error, run } = useAction();
   const [saved, setSaved] = useState(false);
   const changed =
-    name !== view.name || half !== view.defaultHalfLength || winLimit !== view.winLimit || approval !== view.joinApproval || banter !== view.banterBadges;
+    name !== view.name || half !== view.defaultHalfLength || winLimit !== view.winLimit || approval !== view.joinApproval || banter !== view.banterBadges || chainFive !== view.chainFive;
 
   return (
     <form
@@ -55,6 +56,7 @@ function GroupSettings() {
         e.preventDefault();
         run(async () => {
           await db().updateGroup({ ...data.group, name, defaultHalfLength: half, winLimit, joinApproval: approval, banterBadges: banter });
+          if (chainFive !== view.chainFive) await db().setChainFive(view.id, chainFive);
           await reload();
           setSaved(true);
         });
@@ -87,6 +89,7 @@ function GroupSettings() {
       </div>
       <Toggle label="Approve each join myself" checked={approval} onChange={setApproval} />
       <Toggle label="Banter badges" hint="Adds the Wooden Spoon for the bottom of the table" checked={banter} onChange={setBanter} />
+      <Toggle label="Chain Five" hint="Shows the Chain Five card game tab. Leave it off for a FIFA-only group" checked={chainFive} onChange={setChainFive} />
       {error && <ErrorNote message={error} />}
       <button className="btn" disabled={busy || !changed}>
         {saved && !changed ? "Saved" : "Save"}

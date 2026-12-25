@@ -48,7 +48,7 @@ function Tv() {
   const board = tvBoard(view);
   const team = (ids: string[]) => ids.map(name).join(" + ");
   const flash = useFullTime(view.matches[0]);
-  const chain = tvChain(data.chain);
+  const chain = view.chainFive ? tvChain(data.chain) : null;
   const moment = useChainMoment(data.chain?.game ?? null);
   const userName = (uid: string) =>
     data.players.find((p) => p.userId === uid && !p.removedAt)?.name ??
