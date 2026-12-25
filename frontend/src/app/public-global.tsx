@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { connection } from "next/server";
+import { Crown, Medal } from "@/components/ui";
 import { countryFlag, countryName } from "@/lib/countries";
 import { chainTable } from "@/lib/game/chain";
 import { globalTable, type GlobalPlayer } from "@/lib/game/global";
@@ -35,7 +36,7 @@ function ChainTable({ players, games }: { players: GlobalPlayer[]; games: Parame
       ) : (
         <div className="card !p-2">
           <div className="flex items-center gap-2 px-2 pt-1 pb-1 text-[11px] font-bold tracking-wide text-muted uppercase sm:gap-3 sm:px-3" aria-hidden>
-            <span className="w-6">#</span>
+            <span className="w-7">#</span>
             <span className="w-5" />
             <span className="flex-1">Player</span>
             <span className="w-12 text-right">Lines</span>
@@ -46,11 +47,15 @@ function ChainTable({ players, games }: { players: GlobalPlayer[]; games: Parame
             {rows.map((r, i) => {
               const p = byId.get(r.userId)!;
               return (
-                <li key={r.userId} className="flex min-h-11 items-center gap-2 rounded-2xl px-2 py-1.5 text-sm sm:gap-3 sm:px-3">
-                  <span className={`w-6 num font-semibold ${i === 0 ? "text-gold" : "text-muted"}`}>{i + 1}</span>
+                <li key={r.userId} className={`flex min-h-11 items-center gap-2 rounded-2xl px-2 py-1.5 text-sm sm:gap-3 sm:px-3 ${i < 3 ? `podium-${i + 1}` : ""}`}>
+                  <span className="w-7 num font-semibold">
+                    <Medal rank={i + 1} />
+                  </span>
                   <Flag country={p.country} />
                   <span className="flex min-w-0 flex-1 flex-col">
-                    <span className="truncate font-semibold">@{p.username}</span>
+                    <span className={`truncate font-semibold ${i === 0 ? "text-gold" : ""}`}>
+                      {i === 0 && <Crown />} @{p.username}
+                    </span>
                     <span className="text-xs text-muted tabular-nums">{r.played} played</span>
                   </span>
                   <span className="w-12 text-right tabular-nums text-muted">{r.lines}</span>
@@ -99,12 +104,17 @@ function FifaTable({ data }: { data: Awaited<ReturnType<typeof publicGlobal>> })
         <Columns />
         <ol className="flex max-h-[15.5rem] flex-col gap-1 overflow-y-auto overscroll-contain">
           {rows.map((r, i) => (
-            <li key={r.id} className="flex min-h-11 items-center gap-2 rounded-2xl px-2 py-1.5 text-sm sm:gap-3 sm:px-3">
-              <span className={`w-6 num font-semibold ${i === 0 && r.played > 0 ? "text-gold" : "text-muted"}`}>{i + 1}</span>
+            <li
+              key={r.id}
+              className={`flex min-h-11 items-center gap-2 rounded-2xl px-2 py-1.5 text-sm sm:gap-3 sm:px-3 ${i < 3 && r.played > 0 ? `podium-${i + 1}` : ""}`}
+            >
+              <span className="w-7 num font-semibold">{r.played > 0 ? <Medal rank={i + 1} /> : <span className="text-muted">{i + 1}</span>}</span>
               <Flag country={r.country} />
               {/* Phones: W-D-L sits under the name, so the name keeps its room. */}
               <span className="flex min-w-0 flex-1 flex-col">
-                <span className="truncate font-semibold">@{r.username}</span>
+                <span className={`truncate font-semibold ${i === 0 && r.played > 0 ? "text-gold" : ""}`}>
+                  {i === 0 && r.played > 0 && <Crown />} @{r.username}
+                </span>
                 <span className="text-xs text-muted tabular-nums sm:hidden">
                   {r.won}-{r.drawn}-{r.lost}
                 </span>
@@ -141,7 +151,7 @@ function FifaTable({ data }: { data: Awaited<ReturnType<typeof publicGlobal>> })
 function Columns() {
   return (
     <div className="flex items-center gap-2 px-2 pt-1 pb-1 text-[11px] sm:gap-3 sm:px-3 font-bold tracking-wide text-muted uppercase" aria-hidden>
-      <span className="w-6">#</span>
+      <span className="w-7">#</span>
       <span className="w-5" />
       <span className="flex-1">Player</span>
       <span className="hidden sm:inline" title="Wins - draws - losses">

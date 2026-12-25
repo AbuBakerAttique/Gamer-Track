@@ -14,10 +14,10 @@
   --color-accent: #ffffff;
   /* Text on the white accent. */
   --color-on-accent: #000000;
-  /* First, second and third: the yellow, then two greys. */
+  /* First, second and third: gold, silver and bronze. */
   --color-gold: #ffd60a;
   --color-silver: #d6d6d6;
-  --color-bronze: #969696;
+  --color-bronze: #d08a4a;
   --color-danger: #ffa199;
   --color-gain: #ffd60a;
 }
@@ -274,6 +274,35 @@ body {
   }
   .podium-3 {
     --podium: var(--color-bronze);
+  }
+  /* The top three's rows carry a faint wash of their medal colour. */
+  .podium-1,
+  .podium-2,
+  .podium-3 {
+    background-color: color-mix(in srgb, var(--podium) 9%, transparent);
+  }
+  /* A place number in a medal: gold, silver, bronze (Medal in components/ui.tsx). */
+  .medal {
+    display: inline-grid;
+    place-items: center;
+    width: 1.6rem;
+    height: 1.6rem;
+    border-radius: 999px;
+    font-size: 0.8rem;
+    font-weight: 800;
+    line-height: 1;
+    color: var(--color-background);
+    background: var(--medal);
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--medal) 35%, transparent);
+  }
+  .medal-1 {
+    --medal: var(--color-gold);
+  }
+  .medal-2 {
+    --medal: var(--color-silver);
+  }
+  .medal-3 {
+    --medal: var(--color-bronze);
   }
   /* A sheet or dialog, over a dark scrim. */
   .glass-sheet {

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { Confirm, CountUp, Empty, ErrorNote, Icon, Segmented, Sheet, signed, useAction } from "@/components/ui";
+import { Confirm, CountUp, Crown, Empty, ErrorNote, Icon, Medal, Segmented, Sheet, podiumClass, signed, useAction } from "@/components/ui";
 import { monthName, ordinal } from "@/lib/format";
 import {
   FORMAT_LABEL,
@@ -450,10 +450,13 @@ export function CardTableView({ game }: { game: Game }) {
 
 function CardTableRow({ row, rank, teams, name, me, groupId }: { row: CardRow; rank: number | null; teams: boolean; name: string; me: boolean; groupId: string }) {
   return (
-    <tr className={`border-t border-foreground/5 ${me ? "bg-foreground/5" : ""} ${rank === null ? "text-muted" : ""}`}>
-      <td className={`py-3 pl-3 pr-1 num font-semibold sm:pl-4 ${rank === 1 ? "text-gold" : "text-muted"}`}>{rank ?? "–"}</td>
+    <tr className={`border-t border-foreground/5 ${podiumClass(rank)} ${me ? "bg-foreground/5" : ""} ${rank === null ? "text-muted" : ""}`}>
+      <td className="py-3 pl-3 pr-1 num font-semibold sm:pl-4">
+        <Medal rank={rank} />
+      </td>
       <td className="px-1">
-        <Link href={`/groups/${groupId}/players/${row.playerId}`} className="font-semibold">
+        <Link href={`/groups/${groupId}/players/${row.playerId}`} className={`inline-flex items-center gap-1 font-semibold ${rank === 1 ? "text-gold" : ""}`}>
+          {rank === 1 && <Crown />}
           {name}
         </Link>
       </td>

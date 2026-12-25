@@ -4,8 +4,10 @@ import Link from "next/link";
 import { useState } from "react";
 import {
   Confirm,
+  Crown,
   ErrorNote,
   Icon,
+  Medal,
   Segmented,
   useAction,
 } from "@/components/ui";
@@ -165,11 +167,15 @@ function PointsTable() {
           {rows.map((r, i) => (
             <li
               key={r.userId}
-              className={`flex min-h-11 items-center gap-3 rounded-2xl px-4 ${r.userId === userId ? "bg-accent/12" : "bg-white/6"}`}
+              className={`flex min-h-11 items-center gap-3 rounded-2xl px-4 ${r.userId === userId ? "bg-accent/12" : i < 3 ? `podium-${i + 1}` : "bg-white/6"}`}
             >
-              <span className="w-5 text-muted tabular-nums">{i + 1}</span>
-              <span className="min-w-0 flex-1 truncate font-semibold">
-                {names(r.userId)}
+              <span className="w-7 tabular-nums">
+                <Medal rank={i + 1} />
+              </span>
+              <span
+                className={`min-w-0 flex-1 truncate font-semibold ${i === 0 ? "text-gold" : ""}`}
+              >
+                {i === 0 && <Crown />} {names(r.userId)}
               </span>
               <span className="text-xs whitespace-nowrap text-muted">
                 {r.lines} {r.lines === 1 ? "line" : "lines"} · {r.wins}{" "}

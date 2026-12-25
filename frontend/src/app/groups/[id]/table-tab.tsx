@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { CountUp, Icon, Segmented, signed } from "@/components/ui";
+import { CountUp, Crown, Icon, Medal, Segmented, podiumClass, signed } from "@/components/ui";
 import { gameEmoji } from "@/lib/game/game-list";
 import { monthName } from "@/lib/format";
 import { byGoalPoints, oneList } from "@/lib/game/rankings";
@@ -166,16 +166,18 @@ function TableRow({ row, rank, metric, size, tonight, current }: { row: Row; ran
   // A member shown by first name (or a name the group gave them) also gets their @username, so two Alis can be told apart.
   const username = view.players.find((p) => p.id === row.playerId)?.username;
   const handle = username && username !== name(row.playerId) ? username : null;
-  // First, second and third: a yellow or grey bar along the row's left edge.
-  const podium = rank === 1 ? "podium podium-1" : rank === 2 ? "podium podium-2" : rank === 3 ? "podium podium-3" : "";
-  const place = rank === 1 ? "text-gold" : rank === 2 ? "text-silver" : rank === 3 ? "text-bronze" : "text-muted";
+  // First, second and third: gold, silver and bronze medals, and a wash of that colour on the row.
+  const podium = podiumClass(rank);
   const value = Math.round(metric === "rating" ? row.rating : row.goalPoints);
   return (
     <tr data-flip={row.playerId} className={`border-t border-white/8 ${podium} ${me ? "bg-white/6" : ""} ${rank === null ? "text-muted" : ""}`}>
-      <td className={`py-3 pl-3 pr-1 num font-semibold sm:pl-4 ${place}`}>{rank ?? "–"}</td>
+      <td className="py-3 pl-3 pr-1 num font-semibold sm:pl-4">
+        <Medal rank={rank} />
+      </td>
       <td className="px-1">
         <Link href={`/groups/${view.id}/players/${row.playerId}`} className="flex flex-wrap items-center gap-1">
-          <span className="font-semibold">{name(row.playerId)}</span>
+          {rank === 1 && <Crown />}
+          <span className={`font-semibold ${rank === 1 ? "text-gold" : ""}`}>{name(row.playerId)}</span>
           {handle && <span className="text-xs text-muted">(@{handle})</span>}
           {current && <TitleChips playerId={row.playerId} size={size} />}
           {current && <StreakChip playerId={row.playerId} size={size} />}

@@ -444,5 +444,31 @@ export function CountUp({
   return <span className={`tabular-nums ${className}`}>{shown}</span>;
 }
 
+/**
+ * A place in a table: 1, 2 and 3 in gold, silver and bronze medals, anything else as a plain number,
+ * and "–" with no place yet.
+ */
+export function Medal({ rank }: { rank: number | null }) {
+  if (rank === null) return <span className="text-muted">–</span>;
+  if (rank > 3) return <span className="text-muted">{rank}</span>;
+  return (
+    <span className={`medal medal-${rank}`} aria-label={`${rank === 1 ? "1st" : rank === 2 ? "2nd" : "3rd"} place`}>
+      {rank}
+    </span>
+  );
+}
+
+/** The leader's crown, before their name. */
+export function Crown() {
+  return (
+    <span role="img" aria-label="Leader" title="Leader" className="text-[1.05em] leading-none">
+      👑
+    </span>
+  );
+}
+
+/** Row classes for the top three: a medal-coloured edge and wash. */
+export const podiumClass = (rank: number | null) => (rank !== null && rank <= 3 ? `podium podium-${rank}` : "");
+
 export const signed = (n: number) =>
   n > 0 ? `+${n}` : n < 0 ? `−${Math.abs(n)}` : "0";

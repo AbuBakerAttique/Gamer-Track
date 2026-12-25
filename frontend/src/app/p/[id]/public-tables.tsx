@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Empty, Segmented, signed } from "@/components/ui";
+import { Crown, Empty, Medal, Segmented, podiumClass, signed } from "@/components/ui";
 import { byGoalPoints, oneList } from "@/lib/game/rankings";
 import type { Size, Tables } from "@/lib/game/types";
 
@@ -64,9 +64,13 @@ export function PublicTables({ tables, names, seasonLabel }: { tables: Record<Pe
             </thead>
             <tbody>
               {rows.map((r) => (
-                <tr key={r.playerId} className={`border-t border-foreground/5 ${r.rank === null ? "text-muted" : ""}`}>
-                  <td className={`py-3 pl-3 pr-1 num font-semibold sm:pl-4 ${r.rank === 1 ? "text-gold" : "text-muted"}`}>{r.rank ?? "–"}</td>
-                  <td className="px-1 font-semibold">{names[r.playerId] ?? "Someone"}</td>
+                <tr key={r.playerId} className={`border-t border-foreground/5 ${podiumClass(r.rank)} ${r.rank === null ? "text-muted" : ""}`}>
+                  <td className="py-3 pl-3 pr-1 num font-semibold sm:pl-4">
+                    <Medal rank={r.rank} />
+                  </td>
+                  <td className={`px-1 font-semibold ${r.rank === 1 ? "text-gold" : ""}`}>
+                    {r.rank === 1 && <Crown />} {names[r.playerId] ?? "Someone"}
+                  </td>
                   <td className="hidden px-1 text-right tabular-nums sm:table-cell">{r.played}</td>
                   <td className="px-1 text-right tabular-nums whitespace-nowrap">
                     {r.won}-{r.drawn}-{r.lost}
