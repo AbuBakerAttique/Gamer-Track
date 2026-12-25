@@ -3,6 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { NameShuffle } from "@/components/name-shuffle";
 import { SignedIn } from "@/components/signed-in";
 import { Icon, signed } from "@/components/ui";
 import { monthName, plural } from "@/lib/format";
@@ -52,6 +53,18 @@ function Tv() {
     "Someone";
   // Chain Five on its own fills the main panel; football shows when a session is on, or when nothing is.
   const showFootball = !!view.session || !chain;
+  // Random sessions: a new match lands like a roulette (after the full-time screen, so it is seen).
+  const now = board.state === "playing" ? board.nowPlaying : null;
+  const pairKey = now ? [...now.sideA, ...now.sideB].join() : "";
+  const [prevKey, setPrevKey] = useState(pairKey);
+  const [spinFor, setSpinFor] = useState<string | null>(null);
+  if (pairKey !== prevKey) {
+    setPrevKey(pairKey);
+    setSpinFor(pairKey && view.session?.mode === "random" ? pairKey : null);
+  }
+  const spin = !!pairKey && spinFor === pairKey;
+  const hereNames = (view.session?.present ?? []).map(name);
+  const size = view.session?.size ?? 1;
   useWakeLock();
 
   return (
@@ -95,10 +108,24 @@ function Tv() {
                         Now playing
                       </span>
                       <p className="display text-[clamp(2.25rem,min(9vh,10vw),8rem)]">
-                        {team(board.nowPlaying.sideA)}{" "}
+                        <NameShuffle
+                          key={`a${!!flash}`}
+                          text={team(board.nowPlaying.sideA)}
+                          names={hereNames}
+                          count={size}
+                          spin={spin}
+                          duration={2200}
+                        />{" "}
                         <span className="text-foreground/80 italic">v</span>{" "}
                         <span className="glow">
-                          {team(board.nowPlaying.sideB)}
+                          <NameShuffle
+                            key={`b${!!flash}`}
+                            text={team(board.nowPlaying.sideB)}
+                            names={hereNames}
+                            count={size}
+                            spin={spin}
+                            duration={3200}
+                          />
                         </span>
                       </p>
                       <p className="text-[clamp(1rem,2.4vh,1.75rem)] text-foreground/80">

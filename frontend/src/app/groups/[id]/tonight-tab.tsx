@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { NameShuffle } from "@/components/name-shuffle";
 import { ShareCardButton } from "@/components/share-card";
 import { Confirm, Empty, ErrorNote, Icon, Segmented, enter, useAction, useIntro } from "@/components/ui";
 import { monthName, ordinal, plural, shortDate } from "@/lib/format";
@@ -97,6 +98,19 @@ function LiveSession() {
   const myPlace = view.waiting.findIndex((w) => w.playerId === me);
   const flip = useFlip(view.waiting.map((w) => w.playerId).join());
   const team = (ids: string[]) => ids.map(name).join(" + ");
+  // Random draws land like a roulette on every screen: when the match changes in a Random session,
+  // or here after "Random match". Not when the tab first opens on a match already drawn.
+  const [randomPressed, setRandomPressed] = useState(false);
+  const pairKey = s ? [...s.sideA, ...s.sideB].join() : "";
+  const [prevKey, setPrevKey] = useState(pairKey);
+  const [spinFor, setSpinFor] = useState<string | null>(null);
+  if (pairKey !== prevKey) {
+    setPrevKey(pairKey);
+    setSpinFor(pairKey && (session.mode === "random" || randomPressed) ? pairKey : null);
+    setRandomPressed(false);
+  }
+  const spin = !!pairKey && spinFor === pairKey;
+  const hereNames = session.present.map(name);
   const streak = s && session.mode === "winner" ? view.streaks[s.sideA[0]]?.[session.size === 1 ? "1v1" : "2v2"]?.win ?? 0 : 0;
   // The entry choreography runs when the tab opens, not when a new pairing replaces the hero.
   const intro = useIntro();
@@ -149,7 +163,9 @@ function LiveSession() {
       for (let i = 0; i < 20 && pool.length > size * 2 && draw.slice(0, size * 2).sort().join() === now; i++) {
         draw = seededShuffle(pool, Math.floor(Math.random() * 2 ** 32));
       }
+      setRandomPressed(true);
       await playThese({ sideA: draw.slice(0, size), sideB: draw.slice(size, size * 2) }, `Drawn at random from the ${pool.length} who are here.`);
+      setRandomPressed(false);
     });
 
   return (
@@ -175,12 +191,16 @@ function LiveSession() {
             <h2 className="display text-[clamp(2rem,9vw,2.75rem)] lg:text-[3.25rem]">
               <span className="ln">
                 <span className={line1.className} style={line1.style}>
-                  <span className="glow">{team(s.sideA)}</span> <span className="font-normal text-muted italic">v</span>
+                  <span className="glow">
+                    <NameShuffle text={team(s.sideA)} names={hereNames} count={session.size} spin={spin} duration={1800} />
+                  </span> <span className="font-normal text-muted italic">v</span>
                 </span>
               </span>{" "}
               <span className="ln">
                 <span className={line2.className} style={line2.style}>
-                  <span className="glow">{team(s.sideB)}</span>
+                  <span className="glow">
+                    <NameShuffle text={team(s.sideB)} names={hereNames} count={session.size} spin={spin} duration={2600} />
+                  </span>
                 </span>
               </span>
             </h2>

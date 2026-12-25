@@ -905,3 +905,31 @@ body {
     transition: none !important;
   }
 }
+
+/* Random draw: names flick past (NameShuffle), then the real one lands with a pop. */
+.name-roll {
+  opacity: 0.75;
+  filter: blur(0.6px);
+}
+.name-land {
+  display: inline-block;
+  animation: name-land 0.5s cubic-bezier(0.2, 1.4, 0.4, 1);
+}
+@keyframes name-land {
+  from {
+    transform: scale(1.25);
+    opacity: 0.4;
+  }
+  to {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .name-roll {
+    filter: none;
+  }
+  .name-land {
+    animation: none;
+  }
+}
