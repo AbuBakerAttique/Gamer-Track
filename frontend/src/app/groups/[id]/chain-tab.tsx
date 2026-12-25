@@ -114,7 +114,7 @@ function Rules() {
         </li>
       </ul>
       <Link
-        href="/rules#chain"
+        href="/chain-five"
         className="mt-3 inline-block font-semibold text-accent underline"
       >
         Full rules

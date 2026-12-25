@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Screen, TopBar } from "@/components/ui";
 
-export const metadata: Metadata = { title: "How points work", description: "How GameNight counts points, ratings, seasons, streaks and badges, and how to play Chain Five." };
+export const metadata: Metadata = { title: "How points work", description: "How GameNight counts points, ratings, seasons, streaks and badges." };
 
 // Keep in step with lib/game/rankings.ts, global.ts and confirm.ts (and PLAN.md "Rankings").
 
@@ -64,7 +64,6 @@ export default function Rules() {
           ["confirm", "Confirming scores"],
           ["streaks", "Streaks and badges"],
           ["global", "Global table"],
-          ["chain", "Chain Five"],
         ].map(([id, label]) => (
           <a key={id} href={`#${id}`} className="tag min-h-9 px-3">
             {label}
@@ -192,70 +191,6 @@ export default function Rules() {
           <Link href="/global" className="btn self-start">
             Open the global table
           </Link>
-        </Section>
-
-        <Section id="chain" title="Chain Five: how to play">
-          <P>
-            A card-and-board game for your group, played online with everyone on their own phone. Play a card, put a chip on the board, and be first to make
-            lines of <b className="text-foreground">five in a row</b>. Open it from a group&apos;s Chain Five tab. A group has one game going at a time.
-          </P>
-          <h3 className="font-semibold">The board and the cards</h3>
-          <P>
-            Two decks of cards with no jokers (104 cards). The board has 100 spaces. Every card except the Jacks is on it <b className="text-foreground">twice</b>,
-            and the four corners are free spaces that count as everyone&apos;s chip.
-          </P>
-          <h3 className="font-semibold">Players and teams</h3>
-          <P>
-            2, 3, 4, 6, 8, 9, 10 or 12 players, each with an account. Up to 3 play on their own; more play in 2 or 3 teams (Blue, Green and Red). Seats alternate
-            teams, so no two teammates play one after the other. Whoever made the game, or an admin, starts it. Everyone is dealt a hand, and the first seat plays first.
-          </P>
-          <Examples
-            head={["Players", "Teams", "Cards each", "Lines to win"]}
-            rows={[
-              ["2", "2 (on your own)", 7, 2],
-              ["3", "3 (on your own)", 6, 1],
-              ["4", "2 of 2", 6, 2],
-              ["6", "2 of 3, or 3 of 2", 5, "2 or 1"],
-              ["8", "2 of 4", 4, 2],
-              ["9", "3 of 3", 4, 1],
-              ["10", "2 of 5", 3, 2],
-              ["12", "2 of 6, or 3 of 4", 3, "2 or 1"],
-            ]}
-          />
-          <h3 className="font-semibold">Your turn</h3>
-          <ol className="flex list-decimal flex-col gap-1.5 pl-5 text-sm leading-relaxed text-muted">
-            <li>
-              <b className="text-foreground">Dead card?</b> If both spaces for a card in your hand already have chips, you can swap it for a new card. Once a turn, before you play.
-            </li>
-            <li>
-              <b className="text-foreground">Play a card</b> and put a chip of your colour on an open space that shows the same card. Each card has two spaces: pick either.
-            </li>
-            <li>
-              <b className="text-foreground">Draw.</b> The app gives you a new card at once and passes the turn. You never have to remember to draw.
-            </li>
-          </ol>
-          <h3 className="font-semibold">Jacks</h3>
-          <P>
-            Jacks are not on the board. <b className="text-foreground">Two-eyed Jacks</b> (♦ diamonds and ♣ clubs) are wild: put your chip on any open space.{" "}
-            <b className="text-foreground">One-eyed Jacks</b> (♠ spades and ♥ hearts) take one opponent&apos;s chip off the board instead, but never a chip in a
-            finished line. You can&apos;t put a chip down with a one-eyed Jack.
-          </P>
-          <h3 className="font-semibold">Lines and winning</h3>
-          <P>
-            A line is five of your chips in a row, across, down or diagonally. A free corner can be one of the five. Once a line is made its chips are safe: no
-            one-eyed Jack can take them off. The app finds your lines for you.
-          </P>
-          <P>
-            With <b className="text-foreground">2 teams</b> (or 2 players) you need <b className="text-foreground">two lines</b> to win; with{" "}
-            <b className="text-foreground">3 teams</b> (or 3 players) you need <b className="text-foreground">one</b>. Your second line may share one chip with your
-            first, but no more. If the deck runs out, the played cards are shuffled into a new deck. Whoever made the game, or an admin, can end it early with no winner.
-          </P>
-          <h3 className="font-semibold">Tips and manners</h3>
-          <ul className="flex list-disc flex-col gap-1.5 pl-5 text-sm leading-relaxed text-muted">
-            <li>Keep your hand secret, even from your teammates: no telling them which cards you hold or where to play.</li>
-            <li>Save two-eyed Jacks to finish a line, and one-eyed Jacks to break an opponent&apos;s four in a row.</li>
-            <li>Block as well as build: a chip on the open end of an opponent&apos;s row of three or four can be worth more than one on your own.</li>
-          </ul>
         </Section>
       </div>
     </Screen>
