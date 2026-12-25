@@ -90,6 +90,19 @@ test.describe("signed in", () => {
   test.afterAll(async () => page?.context().close());
 
   test("home", async () => visit(page, "/?all=1", "My groups"));
+  test("account: pick a theme, and it stays after a reload", async () => {
+    await visit(page, "/account", "Account");
+    const html = page.locator("html");
+    await expect(html).toHaveAttribute("data-theme", "mono");
+    await page.getByText("Galaxy", { exact: true }).click();
+    await expect(html).toHaveAttribute("data-theme", "galaxy");
+    await page.reload();
+    await expect(html).toHaveAttribute("data-theme", "galaxy");
+    await expect(page.getByRole("radio", { name: /Galaxy/ })).toBeChecked();
+    await page.goto("/account");
+    await page.getByText("Black and white", { exact: true }).click();
+    await expect(html).toHaveAttribute("data-theme", "mono");
+  });
   test("account: change username", async () => {
     await visit(page, "/account", "Account");
     const field = page.getByLabel("Username");

@@ -205,7 +205,7 @@ function LiveSession() {
             {admin && (
               <div className={`flex flex-wrap gap-2 ${tools.className}`} style={tools.style}>
                 <button
-                  className="btn flex-1"
+                  className="btn flex-1 whitespace-nowrap"
                   disabled={busy}
                   onClick={() =>
                     run(async () => {
@@ -232,7 +232,7 @@ function LiveSession() {
                   <Icon name="skip" size={18} />
                   Skip
                 </button>
-                <button className="btn flex-1" onClick={() => setChoosing(true)}>
+                <button className="btn flex-1 whitespace-nowrap" onClick={() => setChoosing(true)}>
                   <Icon name="swap" size={18} />
                   Change players
                 </button>
@@ -356,7 +356,7 @@ function LiveSession() {
 function Orbit() {
   return (
     <div aria-hidden className="pointer-events-none absolute -top-16 -right-16 -z-10 h-[260px] w-[260px]">
-      <svg width="260" height="260" viewBox="0 0 260 260" fill="none" stroke="rgb(0 0 0 / 0.16)" strokeWidth="1.5">
+      <svg width="260" height="260" viewBox="0 0 260 260" fill="none" stroke="currentColor" strokeOpacity="0.16" strokeWidth="1.5">
         <circle cx="130" cy="130" r="90" />
         <circle cx="130" cy="130" r="58" />
       </svg>

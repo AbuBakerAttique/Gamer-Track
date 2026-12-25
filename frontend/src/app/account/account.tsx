@@ -2,18 +2,19 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { SignedIn } from "@/components/signed-in";
 import { ErrorNote, Icon, Screen, Sheet, TopBar, useAction } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
 import { tidyFirstName, validFirstName } from "@/lib/first-name";
 import { db } from "@/lib/supabase";
+import { THEMES, THEME_CHANGED, currentTheme, setTheme, type ThemeId } from "@/lib/theme";
 
 export default function Account() {
   return <SignedIn>{() => <AccountScreen />}</SignedIn>;
 }
 
-/** Your account: change your first name or username, sign out, or delete the account. */
+/** Your account: the look of the app, your first name or username, sign out, or delete the account. */
 function AccountScreen() {
   const { profile, session, signOut } = useAuth();
   const router = useRouter();
@@ -26,6 +27,7 @@ function AccountScreen() {
         Signed in as <b className="text-foreground">{session?.user.email ?? `@${profile.username}`}</b>. Only you see your email.
       </p>
 
+      <Appearance />
       <ChangeFirstName current={profile.displayName} />
       <ChangeUsername current={profile.username} />
 
@@ -45,6 +47,52 @@ function AccountScreen() {
 
       <DeleteAccount username={profile.username} />
     </Screen>
+  );
+}
+
+/** Pick a theme. It applies at once and is kept on this device (no account setting, no save button). */
+function Appearance() {
+  const theme = useSyncExternalStore<ThemeId | null>(
+    (changed) => {
+      window.addEventListener(THEME_CHANGED, changed);
+      return () => window.removeEventListener(THEME_CHANGED, changed);
+    },
+    currentTheme,
+    () => null,
+  );
+
+  return (
+    <fieldset className="card flex flex-col gap-3">
+      <legend className="sr-only">Appearance</legend>
+      <span className="label" aria-hidden>
+        Appearance
+      </span>
+      <div className="grid gap-2 sm:grid-cols-2">
+        {THEMES.map((t) => {
+          const on = theme === t.id;
+          return (
+            <label
+              key={t.id}
+              className={`flex min-h-11 cursor-pointer items-center gap-3 rounded-2xl bg-raised p-3 ring-1 transition hover:bg-white/16 ${on ? "ring-accent" : "ring-transparent"}`}
+            >
+              <input type="radio" name="theme" className="sr-only" checked={on} onChange={() => setTheme(t.id)} />
+              {/* A tiny preview: the page, a panel on it, a button and the highlight colour. */}
+              <span aria-hidden className="relative h-12 w-16 shrink-0 overflow-hidden rounded-xl border border-white/15" style={{ background: t.swatch[0] }}>
+                <span className="absolute inset-x-2 top-2 h-5 rounded-md" style={{ background: t.swatch[1] }} />
+                <span className="absolute bottom-2 left-2 h-2 w-7 rounded-full" style={{ background: t.swatch[2] }} />
+                <span className="absolute right-2 bottom-2 size-2 rounded-full" style={{ background: t.swatch[3] }} />
+              </span>
+              <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                <span className="font-semibold leading-tight">{t.name}</span>
+                <span className="text-xs text-muted">{t.hint}</span>
+              </span>
+              {on && <Icon name="check" size={18} className="shrink-0 text-accent" />}
+            </label>
+          );
+        })}
+      </div>
+      <p className="text-xs text-muted">Only changes how the app looks on this device. Shared cards look the same for everyone.</p>
+    </fieldset>
   );
 }
 

@@ -298,6 +298,307 @@ body {
   }
 }
 
+/* ==========================================================================================
+   THEME: GALAXY (html[data-theme="galaxy"], picked on Account > Appearance)
+   Frosted, translucent glass floating in deep space. Cyan is the one action colour, white the
+   text, star gold first place; violet is a background glow, never body text. The glass dims what is
+   behind it (brightness .75), so muted text and danger stay at 4.5:1 or better at the brightest
+   point of the nebula. Everything above is the default black and white theme; this block only
+   swaps colours and surfaces, so every screen follows without its own rules.
+   ========================================================================================== */
+/* The galaxy's backdrop layers exist in the page for every theme, and show only in this one. */
+.hero-bg,
+.stars-far,
+.stars-near,
+.shooting-star {
+  display: none;
+}
+[data-theme="galaxy"],
+[data-theme="galaxy"] .on-white {
+  --color-background: #05060f;
+  --color-surface: rgb(255 255 255 / 0.08);
+  --color-raised: rgb(255 255 255 / 0.14);
+  --color-white: #ffffff;
+  --color-foreground: #f4f6ff;
+  --color-muted: rgb(226 232 255 / 0.8);
+  --color-accent: #5ee7ff;
+  --color-on-accent: #04121a;
+  --color-accent-2: #a78bfa;
+  --color-gold: #ffd36e;
+  --color-silver: #cfd8ff;
+  --color-bronze: #e0a27a;
+  --color-danger: #ff9aae;
+  --color-gain: #5effa8;
+  --glass-filter: blur(26px) saturate(140%) brightness(0.75);
+  --glass-solid: rgb(14 16 34 / 0.92);
+  --glass-edge: rgb(255 255 255 / 0.12);
+  --panel: var(--glass-solid);
+  --panel-edge: var(--glass-edge);
+  --chip: var(--glass-solid);
+  --chip-edge: rgb(255 255 255 / 0.16);
+  --chip-hover: rgb(255 255 255 / 0.2);
+}
+[data-theme="galaxy"] ::selection {
+  background: rgb(94 231 255 / 0.35);
+  color: inherit;
+}
+
+/* ---------- the space backdrop ----------
+   Back to front: the base gradient (on .space), the nebula (.hero-bg), two star layers, a shooting
+   star, and the grain and vignette (on .space::after). Three animated layers, transform and opacity only. */
+[data-theme="galaxy"] .space {
+  background: radial-gradient(ellipse at 50% 0%, #0d1030 0%, #05060f 60%, #020309 100%);
+}
+[data-theme="galaxy"] .space::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse at center, transparent 55%, rgb(2 3 9 / 0.6) 100%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.04'/%3E%3C/svg%3E");
+}
+[data-theme="galaxy"] .game-pattern {
+  display: none;
+}
+/* The nebula: soft violet, cyan and magenta clouds, swaying slowly. */
+[data-theme="galaxy"] .hero-bg {
+  display: block;
+  position: absolute;
+  inset: -40%;
+  background:
+    radial-gradient(22% 18% at 31% 30%, rgb(139 92 246 / 0.3), transparent),
+    radial-gradient(16% 22% at 72% 48%, rgb(34 211 238 / 0.18), transparent),
+    radial-gradient(26% 9% at 48% 74%, rgb(236 72 153 / 0.12), transparent);
+  animation: drift 40s ease-in-out infinite;
+}
+/* Far stars: a 220px tile of 1px dots that twinkles. */
+[data-theme="galaxy"] .stars-far {
+  display: block;
+  position: absolute;
+  inset: 0;
+  background-image:
+    radial-gradient(circle at 18px 26px, rgb(255 255 255 / 0.8) 0 0.6px, transparent 1.2px),
+    radial-gradient(circle at 74px 140px, rgb(255 255 255 / 0.6) 0 0.6px, transparent 1.2px),
+    radial-gradient(circle at 132px 58px, rgb(255 255 255 / 0.9) 0 0.6px, transparent 1.2px),
+    radial-gradient(circle at 196px 182px, rgb(255 255 255 / 0.5) 0 0.6px, transparent 1.2px),
+    radial-gradient(circle at 40px 196px, rgb(255 255 255 / 0.7) 0 0.6px, transparent 1.2px),
+    radial-gradient(circle at 168px 112px, rgb(255 255 255 / 0.6) 0 0.6px, transparent 1.2px),
+    radial-gradient(circle at 104px 8px, rgb(255 255 255 / 0.5) 0 0.6px, transparent 1.2px),
+    radial-gradient(circle at 210px 34px, rgb(255 255 255 / 0.7) 0 0.6px, transparent 1.2px),
+    radial-gradient(circle at 92px 92px, rgb(255 255 255 / 0.55) 0 0.6px, transparent 1.2px);
+  background-size: 220px 220px;
+  animation: twinkle 5s ease-in-out infinite alternate;
+}
+/* Near stars: a 340px tile of 1 and 2px dots, drifting up one tile every 120s (so it loops seamlessly). */
+[data-theme="galaxy"] .stars-near {
+  display: block;
+  position: absolute;
+  inset: 0 0 -340px;
+  background-image:
+    radial-gradient(circle at 30px 60px, rgb(255 255 255 / 0.9) 0 1px, transparent 1.8px),
+    radial-gradient(circle at 250px 30px, rgb(255 255 255 / 0.7) 0 0.6px, transparent 1.2px),
+    radial-gradient(circle at 160px 210px, rgb(255 255 255 / 0.85) 0 1px, transparent 1.8px),
+    radial-gradient(circle at 310px 290px, rgb(255 255 255 / 0.6) 0 0.6px, transparent 1.2px),
+    radial-gradient(circle at 90px 300px, rgb(255 255 255 / 0.75) 0 0.6px, transparent 1.2px),
+    radial-gradient(circle at 280px 150px, rgb(255 255 255 / 0.8) 0 1px, transparent 1.8px),
+    radial-gradient(circle at 200px 100px, rgb(255 255 255 / 0.5) 0 0.6px, transparent 1.2px);
+  background-size: 340px 340px;
+  animation: stars-rise 120s linear infinite;
+}
+/* A thin streak across the top third, once every 15s; invisible the rest of the time. Computers only. */
+[data-theme="galaxy"] .shooting-star {
+  position: absolute;
+  top: 9%;
+  left: 0;
+  width: 120px;
+  height: 1px;
+  border-radius: 1px;
+  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.9));
+  opacity: 0;
+  animation: shoot 15s var(--e-soft) 4s infinite;
+}
+@media (min-width: 64rem) {
+  [data-theme="galaxy"] .shooting-star {
+    display: block;
+  }
+}
+
+/* ---------- galaxy glass ---------- */
+@layer components {
+  [data-theme="galaxy"] .card,
+  [data-theme="galaxy"] .glass-card {
+    box-shadow: 0 24px 48px -24px rgb(0 0 0 / 0.6);
+  }
+  /* A 1px cyan-to-violet light along a card's top edge. */
+  [data-theme="galaxy"] .card::before,
+  [data-theme="galaxy"] .glass-card::before {
+    content: "";
+    position: absolute;
+    inset: -1px;
+    border-radius: inherit;
+    padding-top: 1px;
+    background: linear-gradient(90deg, rgb(94 231 255 / 0.35), rgb(167 139 250 / 0.25) 55%, transparent 90%);
+    -webkit-mask:
+      linear-gradient(#000 0 0) content-box,
+      linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask:
+      linear-gradient(#000 0 0) content-box,
+      linear-gradient(#000 0 0);
+    mask-composite: exclude;
+    pointer-events: none;
+  }
+  [data-theme="galaxy"] .display {
+    @apply font-sans font-semibold leading-[1.05];
+  }
+  /* Starlight gradient text: the hero headline and champion names. */
+  [data-theme="galaxy"] .glow {
+    background: linear-gradient(90deg, #ffffff 0%, #bdf4ff 55%, #c4b5fd 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  [data-theme="galaxy"] .num {
+    @apply font-medium tracking-[-0.04em];
+  }
+  [data-theme="galaxy"] .select {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23f4f6ff' stroke-opacity='.7' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  }
+  [data-theme="galaxy"] .select option {
+    background: #0e1022;
+  }
+  [data-theme="galaxy"] .btn-primary {
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.45),
+      0 8px 24px -8px rgb(94 231 255 / 0.55);
+  }
+  [data-theme="galaxy"] .tag-live {
+    @apply border-accent/70 text-accent;
+  }
+  [data-theme="galaxy"] .segmented > [aria-pressed="true"],
+  [data-theme="galaxy"] .segmented > [aria-current="page"] {
+    box-shadow: 0 0 18px rgb(94 231 255 / 0.35);
+  }
+  /* A group on the rail: a small glass planet, lit from the upper left. */
+  [data-theme="galaxy"] .planet {
+    border-color: rgb(255 255 255 / 0.14);
+    background: radial-gradient(circle at 32% 28%, rgb(255 255 255 / 0.24), rgb(255 255 255 / 0.07) 62%);
+  }
+  [data-theme="galaxy"] .live-dot {
+    background: var(--color-accent);
+  }
+  [data-theme="galaxy"] .live-dot::after {
+    border-color: var(--color-accent);
+  }
+  /* First, second and third: a coloured glow along the row, as well as the bar. */
+  [data-theme="galaxy"] .podium {
+    background-image: linear-gradient(90deg, color-mix(in srgb, var(--podium) 14%, transparent), transparent 45%);
+  }
+  [data-theme="galaxy"] .glass-sheet::backdrop {
+    background: rgb(2 3 9 / 0.6);
+  }
+  [data-theme="galaxy"] .screen-panel {
+    box-shadow: 0 24px 48px -24px rgb(0 0 0 / 0.6);
+  }
+
+  @supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+    [data-theme="galaxy"] .glass-nav {
+      /* A dark base under the light, so the labels stay clear over a busy page even where the blur is weak. */
+      background:
+        linear-gradient(180deg, rgb(255 255 255 / 0.1) 0%, rgb(255 255 255 / 0.11) 13%, rgb(255 255 255 / 0.075) 34%, rgb(255 255 255 / 0.07) 100%),
+        rgb(5 6 15 / 0.55);
+      -webkit-backdrop-filter: blur(18px) saturate(140%) brightness(0.75);
+      backdrop-filter: blur(18px) saturate(140%) brightness(0.75);
+    }
+    [data-theme="galaxy"] .card,
+    [data-theme="galaxy"] .glass-card,
+    [data-theme="galaxy"] .screen-panel {
+      background: linear-gradient(180deg, rgb(255 255 255 / 0.09) 0%, rgb(255 255 255 / 0.12) 24%, rgb(255 255 255 / 0.1) 78%, rgb(255 255 255 / 0.08) 100%);
+      -webkit-backdrop-filter: var(--glass-filter);
+      backdrop-filter: var(--glass-filter);
+    }
+    [data-theme="galaxy"] .glass-chip,
+    [data-theme="galaxy"] .btn,
+    [data-theme="galaxy"] .tag,
+    [data-theme="galaxy"] .segmented,
+    [data-theme="galaxy"] .tool,
+    [data-theme="galaxy"] .planet {
+      background-color: rgb(255 255 255 / 0.12);
+      -webkit-backdrop-filter: blur(16px) saturate(140%) brightness(0.75);
+      backdrop-filter: blur(16px) saturate(140%) brightness(0.75);
+    }
+    [data-theme="galaxy"] .btn:hover:not(:disabled),
+    [data-theme="galaxy"] .tool:hover {
+      background: rgb(255 255 255 / 0.2);
+    }
+    [data-theme="galaxy"] .glass-sheet {
+      /* Darker than a card: a sheet sits over busy content, and holds forms. */
+      background:
+        linear-gradient(180deg, rgb(255 255 255 / 0.1) 0%, rgb(255 255 255 / 0.12) 24%, rgb(255 255 255 / 0.09) 100%),
+        rgb(10 12 28 / 0.5);
+      -webkit-backdrop-filter: blur(32px) saturate(140%) brightness(0.7);
+      backdrop-filter: blur(32px) saturate(140%) brightness(0.7);
+    }
+  }
+}
+/* The orbit's light and the constellation's stars glow cyan. */
+[data-theme="galaxy"] .orbit-dot {
+  box-shadow: 0 0 10px 2px rgb(94 231 255 / 0.6);
+}
+[data-theme="galaxy"] .star-dot {
+  fill: #fff;
+  filter: drop-shadow(0 0 3px rgb(94 231 255 / 0.9));
+}
+@keyframes drift {
+  0% {
+    transform: translate3d(-3%, -2%, 0) rotate(-4deg);
+  }
+  50% {
+    transform: translate3d(3%, 2%, 0) rotate(4deg);
+  }
+  100% {
+    transform: translate3d(-3%, -2%, 0) rotate(-4deg);
+  }
+}
+@keyframes twinkle {
+  from {
+    opacity: 0.55;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes stars-rise {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(0, -340px, 0);
+  }
+}
+@keyframes shoot {
+  0% {
+    opacity: 0;
+    transform: translate3d(-10vw, 0, 0) rotate(13deg);
+  }
+  1% {
+    opacity: 1;
+  }
+  6% {
+    opacity: 0;
+    transform: translate3d(80vw, 20vh, 0) rotate(13deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(80vw, 20vh, 0) rotate(13deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-theme="galaxy"] .shooting-star {
+    display: none;
+  }
+}
+
 /* ---------- entry choreography ----------
    Opt in: .enter plus one motion class, with --d (delay) and --t (duration). Runs on a screen's
    first paint only (see useIntro in ui.tsx). Fills "backwards", so an element ends on its own style. */
