@@ -7,7 +7,7 @@ import { Confirm, Empty, ErrorNote, Icon, Segmented, enter, useAction, useIntro 
 import { monthName, ordinal, plural, shortDate } from "@/lib/format";
 import { seasonsPlayed } from "@/lib/game/cards";
 import { START, seasonOf } from "@/lib/game/rankings";
-import { bestSplit, withTeamsInOrder } from "@/lib/game/queue";
+import { bestSplit, seededShuffle, withTeamsInOrder } from "@/lib/game/queue";
 import type { Match, Mode, Size } from "@/lib/game/types";
 import { useSharingConfigured } from "@/lib/share";
 import { db } from "@/lib/supabase";
@@ -16,12 +16,19 @@ import { MatchSheet, PickPlayersSheet, type MatchDraft } from "./match-form";
 import { ReadyToPlay } from "./ready-panel";
 import { useFlip } from "./use-flip";
 
-const MODES: { value: Mode; label: string; hint: string }[] = [
+/**
+ * The "Random" turn rule needs migration 20261224200000_random_turns.sql on the database. Until it is
+ * pushed to production it stays hidden; the "Random match" button on a live session works without it.
+ */
+const RANDOM_MODE_READY = false;
+
+const ALL_MODES: { value: Mode; label: string; hint: string }[] = [
   { value: "winner", label: "Winner stays on", hint: "Loser to the back" },
   { value: "fair", label: "Fair rotation", hint: "Least played first" },
   { value: "round_robin", label: "Round robin", hint: "Everyone plays everyone (1v1)" },
   { value: "random", label: "Random", hint: "Any players who are here" },
 ];
+const MODES = ALL_MODES.filter((m) => m.value !== "random" || RANDOM_MODE_READY);
 
 export function TonightTab() {
   const { view } = useGroupContext();
@@ -78,14 +85,14 @@ function LiveSession() {
   // Players an admin chose by hand replace the suggestion on this screen until the next
   // result is saved (or someone they chose leaves). Choosing saves nothing.
   const [choosing, setChoosing] = useState(false);
-  const [chosen, setChosen] = useState<{ sideA: string[]; sideB: string[]; matches: number; size: Size } | null>(null);
+  const [chosen, setChosen] = useState<{ sideA: string[]; sideB: string[]; matches: number; size: Size; reason?: string } | null>(null);
   const chosenNow =
     chosen && chosen.matches === sessionMatches.length && chosen.size === session.size && [...chosen.sideA, ...chosen.sideB].every((id) => session.present.includes(id))
       ? chosen
       : null;
   const suggested = view.suggestion;
   const s = chosenNow
-    ? { sideA: chosenNow.sideA, sideB: chosenNow.sideB, reason: "Chosen by an admin.", teamRatings: undefined }
+    ? { sideA: chosenNow.sideA, sideB: chosenNow.sideB, reason: chosenNow.reason ?? "Chosen by an admin.", teamRatings: undefined }
     : suggested;
   const inSuggestion = !!s && [...s.sideA, ...s.sideB].includes(me);
   const ratings2v2 = new Map([...view.tables.season["2v2"].ranked, ...view.tables.season["2v2"].unranked].map((r) => [r.playerId, r.rating]));
@@ -110,6 +117,43 @@ function LiveSession() {
     e("enter-slide-r", 0.8, 0.95),
     e("enter-slide-r", 0.91, 0.95),
   ];
+
+  // Plays exactly these players next. Everyone else who is here sits this one out, so every phone
+  // and the TV suggest the same match. Used by "Change players" and "Random match".
+  const playThese = async (sides: { sideA: string[]; sideB: string[] }, reason?: string) => {
+    // Everyone else who is here sits this one out, so every phone and the TV suggest
+    // exactly these players. Saving the result clears it, as with any skip.
+    const picked = [...sides.sideA, ...sides.sideB];
+    const stillSkipped = picked.filter((id) => session.skipped.includes(id));
+    // 2v2: the order of who is here carries the teams to every screen (see suggest).
+    // 2v2 and round robin: the order of who is here carries the sides to every screen (see suggest).
+    const ordered =
+      session.size === 2 || session.mode === "round_robin" ? withTeamsInOrder(session.present, sides.sideA, sides.sideB) : session.present;
+    if (stillSkipped.length) {
+      // A skip cannot be undone directly: leaving and coming back clears it.
+      await db().setSession(view.id, session.mode, session.size, session.present.filter((id) => !stillSkipped.includes(id)));
+    }
+    if (stillSkipped.length || ordered.join() !== session.present.join()) await db().setSession(view.id, session.mode, session.size, ordered);
+    const others = session.present.filter((id) => !picked.includes(id));
+    if (others.length) await db().skip(view.id, others);
+    setChosen({ ...sides, matches: sessionMatches.length, size: session.size, reason });
+    await reload();
+  };
+
+  // Random match: draws the next match from everyone who is here, not the same match as now when
+  // others could play. Saved like "Change players", so it needs no database change.
+  const randomMatch = () =>
+    run(async () => {
+      const size = session.size;
+      const pool = session.present;
+      if (pool.length < size * 2) return;
+      const now = s ? [...s.sideA, ...s.sideB].sort().join() : "";
+      let draw = seededShuffle(pool, Math.floor(Math.random() * 2 ** 32));
+      for (let i = 0; i < 20 && pool.length > size * 2 && draw.slice(0, size * 2).sort().join() === now; i++) {
+        draw = seededShuffle(pool, Math.floor(Math.random() * 2 ** 32));
+      }
+      await playThese({ sideA: draw.slice(0, size), sideB: draw.slice(size, size * 2) }, `Drawn at random from the ${pool.length} who are here.`);
+    });
 
   return (
     // Computers: the hero with the session's controls, and a 320px column beside it for the queue
@@ -159,7 +203,7 @@ function LiveSession() {
               </button>
             )}
             {admin && (
-              <div className={`flex gap-2 ${tools.className}`} style={tools.style}>
+              <div className={`flex flex-wrap gap-2 ${tools.className}`} style={tools.style}>
                 <button
                   className="btn flex-1"
                   disabled={busy}
@@ -191,6 +235,10 @@ function LiveSession() {
                 <button className="btn flex-1" onClick={() => setChoosing(true)}>
                   <Icon name="swap" size={18} />
                   Change players
+                </button>
+                <button className="btn flex-1 whitespace-nowrap" disabled={busy} onClick={randomMatch}>
+                  <Icon name="shuffle" size={18} />
+                  Random match
                 </button>
               </div>
             )}
@@ -289,25 +337,7 @@ function LiveSession() {
         size={session.size}
         current={s ?? { sideA: [], sideB: [] }}
         only={session.present}
-        onPick={async (sides) => {
-          // Everyone else who is here sits this one out, so every phone and the TV suggest
-          // exactly these players. Saving the result clears it, as with any skip.
-          const picked = [...sides.sideA, ...sides.sideB];
-          const stillSkipped = picked.filter((id) => session.skipped.includes(id));
-          // 2v2: the order of who is here carries the teams to every screen (see suggest).
-          // 2v2 and round robin: the order of who is here carries the sides to every screen (see suggest).
-          const ordered =
-            session.size === 2 || session.mode === "round_robin" ? withTeamsInOrder(session.present, sides.sideA, sides.sideB) : session.present;
-          if (stillSkipped.length) {
-            // A skip cannot be undone directly: leaving and coming back clears it.
-            await db().setSession(view.id, session.mode, session.size, session.present.filter((id) => !stillSkipped.includes(id)));
-          }
-          if (stillSkipped.length || ordered.join() !== session.present.join()) await db().setSession(view.id, session.mode, session.size, ordered);
-          const others = session.present.filter((id) => !picked.includes(id));
-          if (others.length) await db().skip(view.id, others);
-          setChosen({ ...sides, matches: sessionMatches.length, size: session.size });
-          await reload();
-        }}
+        onPick={(sides) => playThese(sides)}
         onClose={() => setChoosing(false)}
       />
       <Confirm
@@ -398,7 +428,7 @@ function SessionControls() {
     <details className="card group">
       <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between font-semibold">
         <span>
-          Who is here · {session.present.length} · {MODES.find((m) => m.value === session.mode)!.label}
+          Who is here · {session.present.length} · {ALL_MODES.find((m) => m.value === session.mode)!.label}
         </span>
         <Icon name="settings" size={18} className="text-muted" />
       </summary>
