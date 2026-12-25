@@ -24,7 +24,7 @@ import {
 import type { MatchView } from "@/lib/game/types";
 import { useGroupContext } from "../context";
 import { GroupLoader } from "../group-screen";
-import { MatchSheet, type MatchDraft } from "../match-form";
+import { MatchSheet, PickPlayersSheet, type MatchDraft } from "../match-form";
 import { drawSides, playSides } from "../random-match";
 
 export default function TvScreen() {
@@ -92,6 +92,13 @@ function Tv() {
       await playSides(view.id, session, sides);
       await reload();
     });
+  // Change players: an admin swaps in someone else (one is on a call, or has gone). Saved, so every screen shows it.
+  const [choosing, setChoosing] = useState(false);
+  const changePlayers = async (sides: { sideA: string[]; sideB: string[] }) => {
+    if (!view.session) return;
+    await playSides(view.id, view.session, sides);
+    await reload();
+  };
   const spin = !!pairKey && spinFor === pairKey;
   const hereNames = (view.session?.present ?? []).map(name);
   const size = view.session?.size ?? 1;
@@ -169,6 +176,7 @@ function Tv() {
                               : undefined
                           }
                           onRandom={canDraw ? randomMatch : undefined}
+                          onChange={canDraw ? () => setChoosing(true) : undefined}
                           busy={random.busy}
                           error={random.error}
                         />
@@ -291,6 +299,16 @@ function Tv() {
       </div>
 
       <MatchSheet draft={draft} onClose={() => setDraft(null)} />
+      {view.session && (
+        <PickPlayersSheet
+          open={choosing}
+          size={view.session.size}
+          current={now ?? { sideA: [], sideB: [] }}
+          only={view.session.present}
+          onPick={changePlayers}
+          onClose={() => setChoosing(false)}
+        />
+      )}
       {flash && <FullTime match={flash} team={team} />}
       {/* A random draw rolls after the full-time screen, so both are seen. */}
       {!flash && spin && now && (
@@ -313,15 +331,17 @@ function Tv() {
   );
 }
 
-/** Under the match on the TV: enter its result, and draw a random match next (admins). */
+/** Under the match on the TV: enter its result, draw a random match next, or change players (admins). */
 function TvActions({
   onResult,
   onRandom,
+  onChange,
   busy,
   error,
 }: {
   onResult?: () => void;
   onRandom?: () => void;
+  onChange?: () => void;
   busy: boolean;
   error: string;
 }) {
@@ -348,6 +368,12 @@ function TvActions({
         >
           <Icon name="shuffle" size={28} />
           {busy ? "Drawing…" : "Random match"}
+        </button>
+      )}
+      {onChange && (
+        <button type="button" className={`btn ${big}`} disabled={busy} onClick={onChange}>
+          <Icon name="swap" size={28} />
+          Change players
         </button>
       )}
       {error && (
