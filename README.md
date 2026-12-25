@@ -56,7 +56,7 @@ Taken on a local test run, 24 December 2026, in the current look: black and whit
 - **Live on every phone** through Supabase Realtime, and the last data stays readable offline.
 
 ### Tables and ratings
-- **Rating table** (Elo, start 0, K 32, bigger wins count slightly more) and a **Goal Points** table (win 3, draw 1, plus 1 per goal). Separate for 1v1 and 2v2.
+- **Rating table** (start 0; every goal scored +1, every goal conceded −1, the same for both sides whatever their rating) and a **Goal Points** table (win 3, draw 1, plus 1 per goal). Separate for 1v1 and 2v2.
 - Goals are adjusted for half length, so 6-minute halves and 4-minute halves compare fairly.
 - **Monthly seasons.** Ratings start again at 0 on the 1st. Past months, champions and an all-time table are kept, and every player gets a **season card** (rating, record, best win, biggest rival).
 - Ratings, tables, streaks and badges are never stored: they are worked out from match history, so editing or deleting a match fixes everything at once.

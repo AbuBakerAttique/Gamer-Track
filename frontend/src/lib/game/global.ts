@@ -3,7 +3,7 @@
 // account holders (the database supplies both, see gn_global_results). Only the first 3
 // confirmed results between the same two players in a calendar month count (owner's
 // answer, 21 December 2026). A rating is provisional for its first 10 counted matches.
-import { adjusted, goalPointsFor } from "./rankings";
+import { adjusted, goalChange, goalPointsFor } from "./rankings";
 
 export type GlobalPlayer = { id: string; username: string; country: string };
 export type GlobalMatch = {
@@ -54,7 +54,6 @@ export function timeLeft(deadline: string, now: string): string {
 export const PAIR_LIMIT = 3;
 export const PROVISIONAL_UNTIL = 10;
 const START = 0;
-const K = 32;
 
 export type GlobalRow = {
   id: string;
@@ -94,10 +93,8 @@ export function globalTable(data: GlobalData): GlobalRow[] {
     const a = row(m.a);
     const b = row(m.b);
     const score = m.goalsA > m.goalsB ? 1 : m.goalsA < m.goalsB ? 0 : 0.5;
-    const margin = Math.abs(adjusted(m.goalsA, m.halfLength) - adjusted(m.goalsB, m.halfLength));
-    const factor = margin >= 3 ? 1.5 : margin >= 2 ? 1.25 : 1;
-    const expected = 1 / (1 + 10 ** ((b.rating - a.rating) / 400));
-    const change = K * factor * (score - expected);
+    // The same as group ratings: +1 per goal scored, -1 per goal conceded, equal for both.
+    const change = goalChange(m.goalsA, m.goalsB);
     a.rating += change;
     b.rating -= change;
     const pens = score === 0.5 ? (m.penalty ?? null) : null;

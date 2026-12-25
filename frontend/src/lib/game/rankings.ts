@@ -2,7 +2,6 @@ import type { Match, Row, Size, Table } from "./types";
 
 /** Everyone starts each season on 0: a win takes you above it, a loss below (owner, 24 December 2026). */
 export const START = 0;
-const K = 32;
 export const RANKED_AFTER = 3;
 
 export const adjusted = (goals: number, halfLength: number) => (goals * 4) / halfLength;
@@ -11,7 +10,12 @@ export const adjusted = (goals: number, halfLength: number) => (goals * 4) / hal
 export const goalPointsFor = (result: number, adjustedGoals: number, wonShootout: boolean) =>
   (result === 1 ? 3 : result === 0.5 ? 1 + (wonShootout ? 1 : 0) : 0) + adjustedGoals;
 
-const marginFactor = (diff: number) => (diff >= 3 ? 1.5 : diff >= 2 ? 1.25 : 1);
+/**
+ * Rating points from one match, for side A (side B gets the opposite): every goal scored is +1 and
+ * every goal conceded is -1, the same for everyone whatever their rating (owner, 25 December 2026).
+ * 3-1: +2 and -2. A draw: 0. A penalty shootout does not count here.
+ */
+export const goalChange = (goalsA: number, goalsB: number) => goalsA - goalsB;
 
 export const resultOf = (m: Match): 1 | 0.5 | 0 => (m.goalsA > m.goalsB ? 1 : m.goalsA < m.goalsB ? 0 : 0.5);
 
@@ -70,8 +74,7 @@ export function replay(playerIds: string[], matches: Match[], size: Size, sessio
     const score = resultOf(match);
     const ratingA = average(a);
     const ratingB = average(b);
-    const expected = 1 / (1 + 10 ** ((ratingB - ratingA) / 400));
-    const change = K * marginFactor(Math.abs(adjA - adjB)) * (score - expected);
+    const change = goalChange(match.goalsA, match.goalsB);
     changes.set(match.id, change);
     before.set(match.id, [ratingA, ratingB]);
     const tonight = sessionId !== null && match.sessionId === sessionId;

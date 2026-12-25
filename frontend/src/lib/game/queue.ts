@@ -61,8 +61,14 @@ function queueOrder(input: QueueInput, played: Match[], exclude: string[]) {
     );
 }
 
-/** The most even split of four players into two teams of two. */
-export function bestSplit(four: string[], rating: (id: string) => number) {
+/** How many matches tonight had these two players on the same side. */
+const together = (played: Match[], pair: string[]) => played.filter((m) => sameTeam(m.sideA, pair) || sameTeam(m.sideB, pair)).length;
+
+/**
+ * The split of four players into two teams of two: partners who have played together least tonight
+ * first, so the same teams do not repeat all night (owner, 25 December 2026); then the most even.
+ */
+export function bestSplit(four: string[], rating: (id: string) => number, played: Match[] = []) {
   const [a, b, c, d] = four;
   const splits: [string[], string[]][] = [
     [[a, b], [c, d]],
@@ -71,7 +77,8 @@ export function bestSplit(four: string[], rating: (id: string) => number) {
   ];
   const team = (ids: string[]) => ids.reduce((s, id) => s + rating(id), 0) / ids.length;
   const gap = ([x, y]: [string[], string[]]) => Math.abs(team(x) - team(y));
-  const [sideA, sideB] = splits.sort((x, y) => gap(x) - gap(y))[0];
+  const used = ([x, y]: [string[], string[]]) => together(played, x) + together(played, y);
+  const [sideA, sideB] = splits.sort((x, y) => used(x) - used(y) || gap(x) - gap(y))[0];
   return { sideA, sideB, teamRatings: [Math.round(team(sideA)), Math.round(team(sideB))] as [number, number] };
 }
 
@@ -160,6 +167,12 @@ export function suggest(input: QueueInput): QueueResult {
         streak += 1;
       }
       const challengers = queueOrder(input, played, [...stayers, ...skip]).slice(0, size);
+      // 2v2 with only four players: the same two teams would play all night, so partners change instead.
+      const onlyFour = size === 2 && session.present.filter((id) => !skip.includes(id)).length === 4;
+      if (onlyFour) {
+        const four = session.present.filter((id) => !skip.includes(id));
+        return done(pick(four, size, rating, name, "Only four are here, so partners change each match. ", skipNote, played));
+      }
       const won = resultOf(last) !== 0.5;
       const how = won ? "won the last match" : "won the last match on penalties";
       if (streak < winLimit && challengers.length === size) {
@@ -175,7 +188,7 @@ export function suggest(input: QueueInput): QueueResult {
       if (enough([...stayers, ...skip])) {
         const order = queueOrder(input, played, [...stayers, ...skip]);
         const limit = `${joinNames(stayers, name)} won ${streak} in a row and ${stayers.length > 1 ? "sit" : "sits"} this one out.`;
-        return done(pick(order, size, rating, name, `${limit} `, skipNote));
+        return done(pick(order, size, rating, name, `${limit} `, skipNote, played));
       }
     }
   }
@@ -186,7 +199,7 @@ export function suggest(input: QueueInput): QueueResult {
   let prefix = "";
   if (session.mode === "winner" && last && !stayersOf(last)) prefix = "The last match was a draw, so both sides go to the back. ";
   if (session.mode === "fair" && size === 1) return done(fairPair(order, played, placeIn(session, played), rating, name, skipNote));
-  return done(pick(order, size, rating, name, prefix, skipNote));
+  return done(pick(order, size, rating, name, prefix, skipNote, played));
 }
 
 /** A number from a string (FNV-1a), to seed the random draw. */
@@ -249,16 +262,18 @@ function teamRatings(x: string[], y: string[], rating: (id: string) => number): 
   return [team(x), team(y)];
 }
 
-/** The longest-waiting players; in 2v2 split into the most even teams. */
-function pick(order: string[], size: number, rating: (id: string) => number, name: (id: string) => string, prefix: string, suffix: string): Suggestion {
+/** The longest-waiting players; in 2v2 split into new partners where possible, then the most even teams. */
+function pick(order: string[], size: number, rating: (id: string) => number, name: (id: string) => string, prefix: string, suffix: string, played: Match[] = []): Suggestion {
   if (size === 1) {
     const [x, y] = order;
     return { sideA: [x], sideB: [y], reason: `${prefix}${name(x)} and ${name(y)} have waited longest.${suffix}` };
   }
-  const split = bestSplit(order.slice(0, 4), rating);
+  const split = bestSplit(order.slice(0, 4), rating, played);
+  const fresh = together(played, split.sideA) + together(played, split.sideB) === 0;
+  const how = played.length && fresh ? "New partners: teams that have not played together tonight" : "The most even split";
   return {
     ...split,
-    reason: `${prefix}The most even split of the four who have waited longest.${suffix}`,
+    reason: `${prefix}${how}, from the four who have waited longest.${suffix}`,
   };
 }
 

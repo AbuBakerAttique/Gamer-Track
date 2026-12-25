@@ -8,10 +8,22 @@ const players = ["a", "b", "c", "d"].map((id) => ({ id, name: id }));
 test("rating is zero sum and goal points follow the plan", () => {
   const rows = rankings(players, [one("a", "b", 5, 2)], 1);
   const row = (id: string) => rows.find((r) => r.playerId === id)!;
-  assert.equal(row("a").rating, 24);
-  assert.equal(row("b").rating, -24);
+  // 5-2: +1 per goal scored, -1 per goal conceded, the same for both sides.
+  assert.equal(row("a").rating, 3);
+  assert.equal(row("b").rating, -3);
   assert.equal(row("a").goalPoints, 8);
   assert.equal(row("b").goalPoints, 2);
+});
+
+test("rating points: goals scored minus goals conceded, equal for both sides, whatever the ratings", () => {
+  // b is far ahead before the last match; the points for a 2-1 are the same as between equals.
+  const ms = [one("b", "c", 6, 0), one("a", "b", 2, 1)];
+  const rows = rankings(players, ms, 1);
+  const row = (id: string) => rows.find((r) => r.playerId === id)!;
+  assert.equal(row("a").rating, 1);
+  assert.equal(row("b").rating, 6 - 1);
+  assert.equal(row("c").rating, -6);
+  assert.equal(rankings(players, [one("a", "b", 3, 3)], 1).find((r) => r.playerId === "a")!.rating, 0, "a draw is 0");
 });
 
 test("goals are adjusted for half length", () => {

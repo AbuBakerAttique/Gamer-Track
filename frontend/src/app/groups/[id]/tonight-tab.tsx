@@ -16,11 +16,8 @@ import { MatchSheet, PickPlayersSheet, type MatchDraft } from "./match-form";
 import { ReadyToPlay } from "./ready-panel";
 import { useFlip } from "./use-flip";
 
-/**
- * The "Random" turn rule needs migration 20261224200000_random_turns.sql on the database. Until it is
- * pushed to production it stays hidden; the "Random match" button on a live session works without it.
- */
-const RANDOM_MODE_READY = false;
+/** The "Random" turn rule (migration 20261224200000_random_turns.sql, live since 25 December 2026). */
+const RANDOM_MODE_READY = true;
 
 const ALL_MODES: { value: Mode; label: string; hint: string }[] = [
   { value: "winner", label: "Winner stays on", hint: "Loser to the back" },

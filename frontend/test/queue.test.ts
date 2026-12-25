@@ -79,6 +79,29 @@ describe("winner stays on", () => {
   });
 });
 
+describe("2v2 with only four players", () => {
+  // The Sequence group: four players in 2v2 played the same two teams all night (owner, 25 December 2026).
+  const teams = (r: { sideA: string[]; sideB: string[] }) =>
+    [[...r.sideA].sort().join(""), [...r.sideB].sort().join("")].sort().join(" v ");
+  for (const mode of ["winner", "fair"] as const) {
+    test(`${mode}: partners change each match, through all three pairings`, () => {
+      const s = session(mode, ["a", "b", "c", "d"], 2);
+      const played: Match[] = [];
+      const seen: string[] = [];
+      for (let i = 0; i < 3; i++) {
+        const r = next(s, played).suggestion!;
+        seen.push(teams(r));
+        played.push(match(r.sideA, r.sideB, 1, 0));
+      }
+      assert.equal(new Set(seen).size, 3, `teams repeated: ${seen.join(", ")}`);
+    });
+  }
+  test("winner: the reason says why the winners do not stay together", () => {
+    const s = session("winner", ["a", "b", "c", "d"], 2);
+    assert.match(next(s, [match(["a", "b"], ["c", "d"], 2, 0)]).suggestion!.reason, /Only four are here, so partners change/);
+  });
+});
+
 describe("round robin", () => {
   test("every pair of present players once, then it is done", () => {
     const s = session("round_robin", ["a", "b", "c"]);
