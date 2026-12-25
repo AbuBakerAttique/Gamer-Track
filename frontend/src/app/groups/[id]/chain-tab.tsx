@@ -2,7 +2,13 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { Confirm, ErrorNote, Icon, Segmented, useAction } from "@/components/ui";
+import {
+  Confirm,
+  ErrorNote,
+  Icon,
+  Segmented,
+  useAction,
+} from "@/components/ui";
 import {
   BOARD,
   HAND_SIZE,
@@ -36,11 +42,15 @@ export function ChainTab() {
     return (
       <div className="card flex flex-col gap-2 p-5">
         <h2 className="display text-2xl">Chain Five is almost here</h2>
-        <p className="text-muted">The database needs an update before you can play. Ask whoever runs GameNight to update it.</p>
+        <p className="text-muted">
+          The database needs an update before you can play. Ask whoever runs
+          GameNight to update it.
+        </p>
       </div>
     );
   }
-  if (!chain || chain.game.status === "done") return <NoGame last={chain?.game ?? null} />;
+  if (!chain || chain.game.status === "done")
+    return <NoGame last={chain?.game ?? null} />;
   if (chain.game.status === "lobby") return <Lobby game={chain.game} />;
   return <Playing game={chain.game} hand={chain.hand} />;
 }
@@ -64,7 +74,11 @@ function useNames() {
   const { data, profiles, userId } = useGroupContext();
   return (uid: string) => {
     if (uid === userId) return "You";
-    return data.players.find((p) => p.userId === uid && !p.removedAt)?.name ?? profiles.get(uid)?.displayName ?? "Someone";
+    return (
+      data.players.find((p) => p.userId === uid && !p.removedAt)?.name ??
+      profiles.get(uid)?.displayName ??
+      "Someone"
+    );
   };
 }
 
@@ -73,14 +87,36 @@ function Rules() {
     <details className="card p-4 text-sm">
       <summary className="cursor-pointer font-semibold">How to play</summary>
       <ul className="mt-3 flex list-disc flex-col gap-1.5 pl-5 text-muted">
-        <li>On your turn, play a card from your hand and put a chip on a space that shows the same card. Each card is on the board twice.</li>
-        <li>Make a line of five chips in a row, across, down or diagonally. The four corners are free: they count for everyone.</li>
-        <li>Two teams need two lines to win; three teams need one. Two lines may share one chip.</li>
-        <li>Two-eyed Jacks (♦ ♣) are wild: put a chip on any open space. One-eyed Jacks (♠ ♥) take an opponent&apos;s chip off, but not one in a finished line.</li>
-        <li>A dead card (both its spaces taken) can be swapped for a new one, once a turn, before you play.</li>
-        <li>2, 3, 4, 6, 8, 9, 10 or 12 players. Up to 3 play on their own; more play in 2 or 3 teams, seated so teams take turns.</li>
+        <li>
+          On your turn, play a card from your hand and put a chip on a space
+          that shows the same card. Each card is on the board twice.
+        </li>
+        <li>
+          Make a line of five chips in a row, across, down or diagonally. The
+          four corners are free: they count for everyone.
+        </li>
+        <li>
+          Two teams need two lines to win; three teams need one. Two lines may
+          share one chip.
+        </li>
+        <li>
+          Two-eyed Jacks (♦ ♣) are wild: put a chip on any open space. One-eyed
+          Jacks (♠ ♥) take an opponent&apos;s chip off, but not one in a
+          finished line.
+        </li>
+        <li>
+          A dead card (both its spaces taken) can be swapped for a new one, once
+          a turn, before you play.
+        </li>
+        <li>
+          2, 3, 4, 6, 8, 9, 10 or 12 players. Up to 3 play on their own; more
+          play in 2 or 3 teams, seated so teams take turns.
+        </li>
       </ul>
-      <Link href="/rules#chain" className="mt-3 inline-block font-semibold text-accent underline">
+      <Link
+        href="/rules#chain"
+        className="mt-3 inline-block font-semibold text-accent underline"
+      >
         Full rules
       </Link>
     </details>
@@ -97,15 +133,33 @@ function NoGame({ last }: { last: ChainGame | null }) {
         <div className="card flex flex-col gap-1 p-5">
           <p className="text-sm text-muted">Last game</p>
           <p className="display text-2xl">
-            <TeamDot team={last.winner} /> {TEAM_COLOURS[last.winner].name} won
+            <TeamDot team={last.winner} /> {TEAM_COLOURS[last.winner].name} won{" "}
+            <span className="tabular-nums">
+              {Array.from({ length: last.teams }, (_, t) =>
+                linesOf(last, t),
+              ).join("–")}
+            </span>
           </p>
-          <p className="text-sm text-muted">{last.seats.filter((_, i) => teamOfSeat(i, last.teams) === last.winner).map(names).join(", ")}</p>
+          <p className="text-sm text-muted">
+            {last.seats
+              .filter((_, i) => teamOfSeat(i, last.teams) === last.winner)
+              .map(names)
+              .join(", ")}
+          </p>
         </div>
       )}
       <div className="card flex flex-col gap-3 p-5">
         <h2 className="display text-2xl">Chain Five</h2>
-        <p className="text-muted">Play a card, place a chip, make lines of five. Everyone plays from their own phone.</p>
-        <button type="button" className="btn btn-primary self-start" disabled={busy} onClick={() => go(() => db().chainCreate(view.id))}>
+        <p className="text-muted">
+          Play a card, place a chip, make lines of five. Everyone plays from
+          their own phone.
+        </p>
+        <button
+          type="button"
+          className="btn btn-primary self-start"
+          disabled={busy}
+          onClick={() => go(() => db().chainCreate(view.id))}
+        >
           <Icon name="plus" size={18} /> New game
         </button>
         {error && <ErrorNote message={error} />}
@@ -116,7 +170,13 @@ function NoGame({ last }: { last: ChainGame | null }) {
 }
 
 function TeamDot({ team, size = 12 }: { team: number; size?: number }) {
-  return <span aria-hidden className="inline-block shrink-0 rounded-full align-middle" style={{ width: size, height: size, background: TEAM_COLOURS[team].chip }} />;
+  return (
+    <span
+      aria-hidden
+      className="inline-block shrink-0 rounded-full align-middle"
+      style={{ width: size, height: size, background: TEAM_COLOURS[team].chip }}
+    />
+  );
 }
 
 function Lobby({ game }: { game: ChainGame }) {
@@ -127,7 +187,8 @@ function Lobby({ game }: { game: ChainGame }) {
   const n = game.seats.length;
   const options = teamOptions(n);
   const [picked, setPicked] = useState<number | null>(null);
-  const teams = picked !== null && options.includes(picked) ? picked : (options[0] ?? 0);
+  const teams =
+    picked !== null && options.includes(picked) ? picked : (options[0] ?? 0);
   const joined = game.seats.includes(userId);
   const host = game.createdBy === userId || admin;
   const full = n >= 12;
@@ -138,58 +199,106 @@ function Lobby({ game }: { game: ChainGame }) {
         <div>
           <h2 className="display text-2xl">Waiting to start</h2>
           <p className="text-sm text-muted">
-            {n} {n === 1 ? "player" : "players"} in. Chain Five needs 2, 3, 4, 6, 8, 9, 10 or 12.
+            {n} {n === 1 ? "player" : "players"} in. Chain Five needs 2, 3, 4,
+            6, 8, 9, 10 or 12.
           </p>
         </div>
         <ul className="flex flex-wrap gap-2" aria-label="Players in this game">
           {game.seats.map((uid, i) => (
             <li key={uid} className="tag gap-1.5">
-              {options.length > 0 && <TeamDot team={teamOfSeat(i, teams)} size={10} />}
+              {options.length > 0 && (
+                <TeamDot team={teamOfSeat(i, teams)} size={10} />
+              )}
               {names(uid)}
             </li>
           ))}
         </ul>
         {host && options.length > 1 && (
-          <Segmented<number> label="Teams" value={teams} onChange={setPicked} options={options.map((t) => ({ value: t, label: `${t} teams of ${n / t}` }))} />
+          <Segmented<number>
+            label="Teams"
+            value={teams}
+            onChange={setPicked}
+            options={options.map((t) => ({
+              value: t,
+              label: `${t} teams of ${n / t}`,
+            }))}
+          />
         )}
         {host && options.length > 0 && (
           <p className="text-sm text-muted">
-            {options[0] === n && n <= 3 ? "Everyone plays on their own." : `Teams take turns round the table.`} {HAND_SIZE[n]} cards each, {linesToWin(teams)}{" "}
+            {options[0] === n && n <= 3
+              ? "Everyone plays on their own."
+              : `Teams take turns round the table.`}{" "}
+            {HAND_SIZE[n]} cards each, {linesToWin(teams)}{" "}
             {linesToWin(teams) === 1 ? "line" : "lines"} to win.
           </p>
         )}
         <div className="flex flex-wrap gap-2">
           {!joined && (
-            <button type="button" className="btn btn-primary" disabled={busy || full} onClick={() => go(() => db().chainJoin(game.id))}>
+            <button
+              type="button"
+              className="btn btn-primary"
+              disabled={busy || full}
+              onClick={() => go(() => db().chainJoin(game.id))}
+            >
               Join game
             </button>
           )}
           {joined && (
-            <button type="button" className="btn" disabled={busy} onClick={() => go(() => db().chainLeave(game.id))}>
+            <button
+              type="button"
+              className="btn"
+              disabled={busy}
+              onClick={() => go(() => db().chainLeave(game.id))}
+            >
               Leave
             </button>
           )}
           {host && (
-            <button type="button" className="btn btn-primary" disabled={busy || options.length === 0} onClick={() => go(() => db().chainStart(game.id, teams))}>
+            <button
+              type="button"
+              className="btn btn-primary"
+              disabled={busy || options.length === 0}
+              onClick={() => go(() => db().chainStart(game.id, teams))}
+            >
               Start game
             </button>
           )}
           {host && (
-            <button type="button" className="btn" disabled={busy} onClick={() => setEnding(true)}>
+            <button
+              type="button"
+              className="btn"
+              disabled={busy}
+              onClick={() => setEnding(true)}
+            >
               Cancel game
             </button>
           )}
         </div>
         {host && options.length === 0 && n > 0 && (
           <p className="text-sm text-muted">
-            {n < 2 ? "Waiting for at least one more player." : `${n} players can't split evenly. Need ${PLAYER_COUNTS.filter((c) => c > n)[0] ?? 12} or ${PLAYER_COUNTS.filter((c) => c < n).at(-1)}.`}
+            {n < 2
+              ? "Waiting for at least one more player."
+              : `${n} players can't split evenly. Need ${PLAYER_COUNTS.filter((c) => c > n)[0] ?? 12} or ${PLAYER_COUNTS.filter((c) => c < n).at(-1)}.`}
           </p>
         )}
-        {!host && joined && <p className="text-sm text-muted">Waiting for the host to start.</p>}
+        {!host && joined && (
+          <p className="text-sm text-muted">Waiting for the host to start.</p>
+        )}
         {error && <ErrorNote message={error} />}
       </div>
       <Rules />
-      <Confirm open={ending} title="Cancel this game?" body="Everyone in the lobby is sent back." action="Cancel game" onConfirm={async () => { await db().chainEnd(game.id); await reload(); }} onClose={() => setEnding(false)} />
+      <Confirm
+        open={ending}
+        title="Cancel this game?"
+        body="Everyone in the lobby is sent back."
+        action="Cancel game"
+        onConfirm={async () => {
+          await db().chainEnd(game.id);
+          await reload();
+        }}
+        onClose={() => setEnding(false)}
+      />
     </div>
   );
 }
@@ -206,7 +315,9 @@ function Playing({ game, hand }: { game: ChainGame; hand: string[] }) {
   const team = playing ? teamOfSeat(seat, game.teams) : -1;
   const myTurn = game.status === "playing" && seat === game.turn;
   const card = selected && hand.includes(selected) ? selected : null;
-  const targets = new Set(card && myTurn ? playableCells(card, game.board, team, game.locked) : []);
+  const targets = new Set(
+    card && myTurn ? playableCells(card, game.board, team, game.locked) : [],
+  );
   const host = game.createdBy === userId || admin;
   const need = linesToWin(game.teams);
   const done = game.status === "done";
@@ -222,17 +333,25 @@ function Playing({ game, hand }: { game: ChainGame; hand: string[] }) {
   return (
     <div className="flex flex-col gap-4 lg:flex-row lg:items-start">
       <div className="flex min-w-0 flex-1 flex-col gap-3">
-        <div className="card flex flex-wrap items-center justify-between gap-3 p-4" aria-live="polite">
+        <div
+          className="card flex flex-wrap items-center justify-between gap-3 p-4"
+          aria-live="polite"
+        >
           {done && game.winner !== null ? (
             <p className="display text-2xl">
-              <TeamDot team={game.winner} size={16} /> {game.winner === team ? "You won!" : `${TEAM_COLOURS[game.winner].name} won`}
+              <TeamDot team={game.winner} size={16} />{" "}
+              {game.winner === team
+                ? "You won!"
+                : `${TEAM_COLOURS[game.winner].name} won`}
             </p>
           ) : (
             <p className="text-lg font-semibold">
-              <TeamDot team={turnTeam} /> {myTurn ? "Your turn" : `${names(game.seats[game.turn])}'s turn`}
+              <TeamDot team={turnTeam} />{" "}
+              {myTurn ? "Your turn" : `${names(game.seats[game.turn])}'s turn`}
             </p>
           )}
-          <ul className="flex gap-3 text-sm" aria-label="Lines">
+          <ul className="flex items-center gap-3 text-sm" aria-label="Lines">
+            <li className="text-muted">First to {need}</li>
             {Array.from({ length: game.teams }, (_, t) => (
               <li key={t} className="flex items-center gap-1.5">
                 <TeamDot team={t} size={10} />
@@ -247,7 +366,11 @@ function Playing({ game, hand }: { game: ChainGame; hand: string[] }) {
         {last && (
           <p className="text-sm text-muted">
             Last: {names(game.seats[last.seat])}{" "}
-            {last.kind === "dead" ? `swapped a dead ${cardName(last.card)}` : last.kind === "remove" ? `took a chip off with the ${cardName(last.card)}` : `played the ${cardName(last.card)}`}
+            {last.kind === "dead"
+              ? `swapped a dead ${cardName(last.card)}`
+              : last.kind === "remove"
+                ? `took a chip off with the ${cardName(last.card)}`
+                : `played the ${cardName(last.card)}`}
             {game.deckLeft >= 0 && ` · ${game.deckLeft} cards left in the deck`}
           </p>
         )}
@@ -258,14 +381,26 @@ function Playing({ game, hand }: { game: ChainGame; hand: string[] }) {
           <div className="card flex flex-col gap-3 p-4">
             <div className="flex items-center justify-between">
               <h2 className="font-semibold">
-                Your hand <span className="text-sm font-normal text-muted">· {TEAM_COLOURS[team].name}</span>
+                Your hand{" "}
+                <span className="text-sm font-normal text-muted">
+                  · {TEAM_COLOURS[team].name}
+                </span>
               </h2>
               <TeamDot team={team} size={14} />
             </div>
             <ul className="flex flex-wrap gap-2" aria-label="Your cards">
               {hand.map((c, i) => (
                 <li key={`${c}-${i}`}>
-                  <HandCard card={c} selected={card === c} dead={isDead(c, game.board)} disabled={done} onClick={() => (setError(""), setSelected(card === c ? null : c))} />
+                  <HandCard
+                    card={c}
+                    selected={card === c}
+                    dead={isDead(c, game.board)}
+                    disabled={done}
+                    onClick={() => (
+                      setError(""),
+                      setSelected(card === c ? null : c)
+                    )}
+                  />
                 </li>
               ))}
             </ul>
@@ -292,24 +427,40 @@ function Playing({ game, hand }: { game: ChainGame; hand: string[] }) {
                   if (ok) setSelected(null);
                 }}
               >
-                <Icon name="swap" size={18} /> {game.deadUsed ? "Already swapped this turn" : "Swap dead card"}
+                <Icon name="swap" size={18} />{" "}
+                {game.deadUsed ? "Already swapped this turn" : "Swap dead card"}
               </button>
             )}
-            {!myTurn && !done && <p className="text-sm text-muted">Pick a card while you wait; you can play it on your turn.</p>}
+            {!myTurn && !done && (
+              <p className="text-sm text-muted">
+                Pick a card while you wait; you can play it on your turn.
+              </p>
+            )}
             {error && <ErrorNote message={error} />}
           </div>
         ) : (
-          <div className="card p-4 text-sm text-muted">You&apos;re watching. Join the next game to play.</div>
+          <div className="card p-4 text-sm text-muted">
+            You&apos;re watching. Join the next game to play.
+          </div>
         )}
         <div className="card flex flex-col gap-2 p-4 text-sm">
           <h2 className="font-semibold">Players</h2>
           <ol className="flex flex-col gap-1.5">
             {game.seats.map((uid, i) => (
-              <li key={uid} className={`flex items-center gap-2 ${i === game.turn && !done ? "font-semibold" : "text-muted"}`}>
+              <li
+                key={uid}
+                className={`flex items-center gap-2 ${i === game.turn && !done ? "font-semibold" : "text-muted"}`}
+              >
                 <TeamDot team={teamOfSeat(i, game.teams)} size={10} />
                 {names(uid)}
-                {i === game.turn && !done && <span className="tag tag-live tag-plain ml-auto">Turn</span>}
-                {game.discards[String(i)] && <span className="ml-auto text-xs">{cardLabel(game.discards[String(i)])}</span>}
+                {i === game.turn && !done && (
+                  <span className="tag tag-live tag-plain ml-auto">Turn</span>
+                )}
+                {game.discards[String(i)] && (
+                  <span className="ml-auto text-xs">
+                    {cardLabel(game.discards[String(i)])}
+                  </span>
+                )}
               </li>
             ))}
           </ol>
@@ -318,13 +469,27 @@ function Playing({ game, hand }: { game: ChainGame; hand: string[] }) {
           <NewGameButton />
         ) : (
           host && (
-            <button type="button" className="btn" onClick={() => setEnding(true)}>
+            <button
+              type="button"
+              className="btn"
+              onClick={() => setEnding(true)}
+            >
               End game
             </button>
           )
         )}
       </aside>
-      <Confirm open={ending} title="End this game?" body="The game stops for everyone, with no winner." action="End game" onConfirm={async () => { await db().chainEnd(game.id); await reload(); }} onClose={() => setEnding(false)} />
+      <Confirm
+        open={ending}
+        title="End this game?"
+        body="The game stops for everyone, with no winner."
+        action="End game"
+        onConfirm={async () => {
+          await db().chainEnd(game.id);
+          await reload();
+        }}
+        onClose={() => setEnding(false)}
+      />
     </div>
   );
 }
@@ -334,7 +499,12 @@ function NewGameButton() {
   const { busy, error, go } = useMove();
   return (
     <>
-      <button type="button" className="btn btn-primary" disabled={busy} onClick={() => go(() => db().chainCreate(view.id))}>
+      <button
+        type="button"
+        className="btn btn-primary"
+        disabled={busy}
+        onClick={() => go(() => db().chainCreate(view.id))}
+      >
         <Icon name="plus" size={18} /> New game
       </button>
       {error && <ErrorNote message={error} />}
@@ -342,7 +512,19 @@ function NewGameButton() {
   );
 }
 
-function HandCard({ card, selected, dead, disabled, onClick }: { card: string; selected: boolean; dead: boolean; disabled: boolean; onClick: () => void }) {
+function HandCard({
+  card,
+  selected,
+  dead,
+  disabled,
+  onClick,
+}: {
+  card: string;
+  selected: boolean;
+  dead: boolean;
+  disabled: boolean;
+  onClick: () => void;
+}) {
   const jack = isJack(card);
   return (
     <button
@@ -352,27 +534,56 @@ function HandCard({ card, selected, dead, disabled, onClick }: { card: string; s
       disabled={disabled}
       onClick={onClick}
       className={`relative flex h-20 w-14 flex-col items-center justify-center rounded-xl border-2 bg-[#fff] font-bold shadow-sm transition ${
-        selected ? "-translate-y-2 border-accent ring-2 ring-accent" : "border-[#d4d4d8]"
+        selected
+          ? "-translate-y-2 border-accent ring-2 ring-accent"
+          : "border-[#d4d4d8]"
       } ${isRed(card) ? "text-[#c81e1e]" : "text-[#111]"} ${dead ? "opacity-50" : ""}`}
     >
       <span className="text-lg leading-none">{cardLabel(card)}</span>
-      {jack && <span className="mt-1 text-[10px] font-semibold text-[#52525b] uppercase">{isTwoEyed(card) ? "wild" : "remove"}</span>}
-      {dead && <span className="mt-1 text-[10px] font-semibold text-[#52525b] uppercase">dead</span>}
+      {jack && (
+        <span className="mt-1 text-[10px] font-semibold text-[#52525b] uppercase">
+          {isTwoEyed(card) ? "wild" : "remove"}
+        </span>
+      )}
+      {dead && (
+        <span className="mt-1 text-[10px] font-semibold text-[#52525b] uppercase">
+          dead
+        </span>
+      )}
     </button>
   );
 }
 
-function BoardGrid({ game, targets, onPick, busy }: { game: ChainGame; targets: Set<number>; onPick: (cell: number) => void; busy: boolean }) {
+function BoardGrid({
+  game,
+  targets,
+  onPick,
+  busy,
+}: {
+  game: ChainGame;
+  targets: Set<number>;
+  onPick: (cell: number) => void;
+  busy: boolean;
+}) {
   const locked = new Set(game.locked);
   const lastCell = game.lastMove?.cell ?? null;
   return (
-    <div className="rounded-2xl bg-[#14532d] p-1.5 shadow-lg sm:p-2.5" role="grid" aria-label="Board">
-      <div className="grid gap-[3px] sm:gap-1" style={{ gridTemplateColumns: `repeat(${SIZE}, minmax(0, 1fr))` }}>
+    <div
+      className="rounded-2xl bg-[#14532d] p-1.5 shadow-lg sm:p-2.5"
+      role="grid"
+      aria-label="Board"
+    >
+      <div
+        className="grid gap-[3px] sm:gap-1"
+        style={{ gridTemplateColumns: `repeat(${SIZE}, minmax(0, 1fr))` }}
+      >
         {BOARD.map((c, cell) => {
           const chip = game.board[cell] ?? "";
           const corner = isCorner(cell);
           const target = targets.has(cell);
-          const label = corner ? "Free corner" : `${cardName(c)}${chip !== "" ? `, ${TEAM_COLOURS[Number(chip)].name} chip` : ""}${locked.has(cell) ? " in a line" : ""}`;
+          const label = corner
+            ? "Free corner"
+            : `${cardName(c)}${chip !== "" ? `, ${TEAM_COLOURS[Number(chip)].name} chip` : ""}${locked.has(cell) ? " in a line" : ""}`;
           return (
             <button
               key={cell}
@@ -382,15 +593,26 @@ function BoardGrid({ game, targets, onPick, busy }: { game: ChainGame; targets: 
               disabled={!target || busy}
               onClick={() => onPick(cell)}
               className={`relative flex aspect-[5/7] items-center justify-center overflow-hidden rounded-[4px] text-[9px] font-bold leading-none sm:text-xs ${
-                corner ? "bg-[#fde68a] text-[#92400e]" : `bg-[#fff] ${isRed(c) ? "text-[#c81e1e]" : "text-[#111]"}`
+                corner
+                  ? "bg-[#fde68a] text-[#92400e]"
+                  : `bg-[#fff] ${isRed(c) ? "text-[#c81e1e]" : "text-[#111]"}`
               } ${target ? "z-10 cursor-pointer ring-2 ring-[#facc15] ring-offset-1 ring-offset-[#14532d] chain-glow" : ""} ${lastCell === cell ? "outline-2 outline-offset-1 outline-[#facc15]" : ""}`}
             >
-              {corner ? <Icon name="star" size={14} /> : <span className={chip !== "" ? "opacity-40" : ""}>{cardLabel(c)}</span>}
+              {corner ? (
+                <Icon name="star" size={14} />
+              ) : (
+                <span className={chip !== "" ? "opacity-40" : ""}>
+                  {cardLabel(c)}
+                </span>
+              )}
               {chip !== "" && (
                 <span
                   aria-hidden
                   className="absolute inset-[12%] m-auto aspect-square max-h-[76%] rounded-full shadow-[inset_0_-2px_0_rgba(0,0,0,0.25)]"
-                  style={{ background: TEAM_COLOURS[Number(chip)].chip, outline: locked.has(cell) ? "2px solid #111" : undefined }}
+                  style={{
+                    background: TEAM_COLOURS[Number(chip)].chip,
+                    outline: locked.has(cell) ? "2px solid #111" : undefined,
+                  }}
                 />
               )}
             </button>
