@@ -432,6 +432,51 @@ function Playing({ game, hand }: { game: ChainGame; hand: string[] }) {
     }
   }
 
+  // The move waiting for "Place chip": under the board on computers, in the dock on phones.
+  const moveBar = (m: { card: string; cell: number }) => (
+    <div className="flex flex-wrap items-center gap-3" role="group" aria-label="Your move">
+      <span className="w-10 shrink-0">
+        <HandCard card={m.card} selected={false} dead={false} disabled onClick={() => {}} />
+      </span>
+      <p className="min-w-0 flex-1 font-semibold">
+        {isOneEyed(m.card)
+          ? `Take this ${TEAM_COLOURS[Number(game.board[m.cell])].name.toLowerCase()} chip off with the ${cardLabel(m.card)}?`
+          : `Put your chip on the ${cardLabel(BOARD[m.cell])}${isTwoEyed(m.card) ? ` with the wild ${cardLabel(m.card)}` : ""}?`}
+      </p>
+      <div className="flex gap-2 max-sm:w-full max-sm:[&>*]:flex-1">
+        <button type="button" className="btn" onClick={() => setPending(null)} disabled={busy}>
+          Cancel
+        </button>
+        <button type="button" className="btn-primary" onClick={play} disabled={busy}>
+          {isOneEyed(m.card) ? "Take it off" : "Place chip"}
+        </button>
+      </div>
+      {error && <ErrorNote message={error} />}
+    </div>
+  );
+
+  const handCards = (className: string, label: string) => (
+    <ul className={className} aria-label={label}>
+      {hand.map((c, i) => (
+        <li key={`${c}-${i}`}>
+          <HandCard
+            card={c}
+            selected={card === c}
+            dead={isDead(c, game.board)}
+            disabled={done}
+            onClick={() => (setError(""), setPending(null), setSelected(card === c ? null : c))}
+          />
+        </li>
+      ))}
+    </ul>
+  );
+
+  async function swapDead() {
+    if (!card) return;
+    if (await go(() => db().chainDeadCard(game.id, card))) setSelected(null);
+  }
+  const canSwap = !!card && myTurn && !done && isDead(card, game.board);
+
   // What to do right now, in one line above the board.
   const guide = done
     ? null
@@ -494,32 +539,7 @@ function Playing({ game, hand }: { game: ChainGame; hand: string[] }) {
           </p>
         )}
         <BoardGrid game={game} targets={targets} onPick={pick} busy={busy} pending={move} team={team} />
-        {move && (
-          // Phones: pinned above the tab bar, so it shows wherever the tapped space was. Computers: under the board.
-          <div
-            className="flex flex-wrap items-center gap-3 rounded-[22px] border-2 border-accent bg-background p-3 shadow-2xl max-lg:animate-slide-in max-lg:fixed max-lg:inset-x-3 max-lg:bottom-24 max-lg:z-40"
-            role="group"
-            aria-label="Your move"
-          >
-            <span className="w-10 shrink-0">
-              <HandCard card={move.card} selected={false} dead={false} disabled onClick={() => {}} />
-            </span>
-            <p className="min-w-0 flex-1 font-semibold">
-              {isOneEyed(move.card)
-                ? `Take this ${TEAM_COLOURS[Number(game.board[move.cell])].name.toLowerCase()} chip off with the ${cardLabel(move.card)}?`
-                : `Put your chip on the ${cardLabel(BOARD[move.cell])}${isTwoEyed(move.card) ? ` with the wild ${cardLabel(move.card)}` : ""}?`}
-            </p>
-            <div className="flex gap-2 max-sm:w-full max-sm:[&>*]:flex-1">
-              <button type="button" className="btn" onClick={() => setPending(null)} disabled={busy}>
-                Cancel
-              </button>
-              <button type="button" className="btn-primary" onClick={play} disabled={busy}>
-                {isOneEyed(move.card) ? "Take it off" : "Place chip"}
-              </button>
-            </div>
-            {error && <ErrorNote message={error} />}
-          </div>
-        )}
+        {move && <div className="card p-3 max-lg:hidden">{moveBar(move)}</div>}
         {last && (
           <p className="text-sm text-muted">
             Last: {names(game.seats[last.seat])}{" "}
@@ -535,7 +555,8 @@ function Playing({ game, hand }: { game: ChainGame; hand: string[] }) {
 
       <aside className="flex flex-col gap-3 lg:w-80 lg:shrink-0">
         {playing ? (
-          <div className="card flex flex-col gap-3 p-4">
+          // Phones show the hand in the dock at the bottom instead.
+          <div className="card flex flex-col gap-3 p-4 max-lg:hidden">
             <div className="flex items-center justify-between">
               <h2 className="font-semibold">
                 Your hand{" "}
@@ -545,35 +566,10 @@ function Playing({ game, hand }: { game: ChainGame; hand: string[] }) {
               </h2>
               <TeamDot team={team} size={14} />
             </div>
-            <ul className="grid grid-cols-4 gap-2 pt-2" aria-label="Your cards">
-              {hand.map((c, i) => (
-                <li key={`${c}-${i}`}>
-                  <HandCard
-                    card={c}
-                    selected={card === c}
-                    dead={isDead(c, game.board)}
-                    disabled={done}
-                    onClick={() => (
-                      setError(""),
-                      setPending(null),
-                      setSelected(card === c ? null : c)
-                    )}
-                  />
-                </li>
-              ))}
-            </ul>
-            {card && myTurn && !done && isDead(card, game.board) && (
-              <button
-                type="button"
-                className="btn"
-                disabled={busy || game.deadUsed}
-                onClick={async () => {
-                  const ok = await go(() => db().chainDeadCard(game.id, card));
-                  if (ok) setSelected(null);
-                }}
-              >
-                <Icon name="swap" size={18} />{" "}
-                {game.deadUsed ? "Already swapped this turn" : "Swap dead card"}
+            {handCards("grid grid-cols-4 gap-2 pt-2 max-lg:hidden", "Your cards")}
+            {canSwap && (
+              <button type="button" className="btn" disabled={busy || game.deadUsed} onClick={swapDead}>
+                <Icon name="swap" size={18} /> {game.deadUsed ? "Already swapped this turn" : "Swap dead card"}
               </button>
             )}
             {myTurn && !done && (
@@ -625,6 +621,35 @@ function Playing({ game, hand }: { game: ChainGame; hand: string[] }) {
           )
         )}
       </aside>
+      {playing && !done && (
+        <>
+          {/* Phones: the hand stays at the bottom, above the tab bar; it turns into the Place chip question. */}
+          <div aria-hidden className="h-44 lg:hidden" />
+          <div
+            className={`fixed inset-x-3 bottom-[5.5rem] z-40 rounded-[22px] border-2 bg-background p-3 shadow-2xl lg:hidden ${move ? "border-accent" : "border-white/12"}`}
+          >
+            {move ? (
+              moveBar(move)
+            ) : (
+              <div className="flex flex-col gap-2">
+                <div className="flex items-center justify-between gap-2 text-sm">
+                  <span className="flex items-center gap-1.5 font-semibold">
+                    <TeamDot team={team} size={10} /> Your cards
+                    <span className="font-normal text-muted">{myTurn ? "· your turn" : `· ${names(game.seats[game.turn])} is playing`}</span>
+                  </span>
+                  {canSwap && (
+                    <button type="button" className="btn min-h-8 px-3 text-sm" disabled={busy || game.deadUsed} onClick={swapDead}>
+                      <Icon name="swap" size={14} /> {game.deadUsed ? "Swapped" : "Swap dead"}
+                    </button>
+                  )}
+                </div>
+                {handCards("grid grid-cols-7 gap-1.5", "Your cards (bottom)")}
+                {error && <ErrorNote message={error} />}
+              </div>
+            )}
+          </div>
+        </>
+      )}
       <Confirm
         open={ending}
         title="End this game?"
