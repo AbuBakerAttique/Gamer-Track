@@ -5,12 +5,12 @@ import { ids, next, one, session } from "./helpers";
 
 const players = ["a", "b", "c", "d"].map((id) => ({ id, name: id }));
 
-test("rating: +3 a goal scored, +5 for a win, -5 for a loss; goal points follow the plan", () => {
+test("rating: +5 a goal scored, +5 for a win, -10 for a loss; goal points follow the plan", () => {
   const rows = rankings(players, [one("a", "b", 5, 2)], 1);
   const row = (id: string) => rows.find((r) => r.playerId === id)!;
-  // 5-2: the winner 5 x 3 + 5 = 20; the loser 2 x 3 - 5 = 1 (conceding costs nothing).
-  assert.equal(row("a").rating, 20);
-  assert.equal(row("b").rating, 1);
+  // 5-2: the winner 5 x 5 + 5 = 30; the loser 2 x 5 - 10 = 0 (conceding costs nothing).
+  assert.equal(row("a").rating, 30);
+  assert.equal(row("b").rating, 0);
   assert.equal(row("a").goalPoints, 8);
   assert.equal(row("b").goalPoints, 2);
 });
@@ -20,10 +20,10 @@ test("rating points depend only on the score, whatever the ratings", () => {
   const ms = [one("b", "c", 6, 0), one("a", "b", 2, 1)];
   const rows = rankings(players, ms, 1);
   const row = (id: string) => rows.find((r) => r.playerId === id)!;
-  assert.equal(row("a").rating, 2 * 3 + 5);
-  assert.equal(row("b").rating, 6 * 3 + 5 + (1 * 3 - 5));
-  assert.equal(row("c").rating, -5);
-  assert.equal(rankings(players, [one("a", "b", 3, 3)], 1).find((r) => r.playerId === "a")!.rating, 9, "a draw is just the goals");
+  assert.equal(row("a").rating, 2 * 5 + 5);
+  assert.equal(row("b").rating, 6 * 5 + 5 + (1 * 5 - 10));
+  assert.equal(row("c").rating, -10);
+  assert.equal(rankings(players, [one("a", "b", 3, 3)], 1).find((r) => r.playerId === "a")!.rating, 15, "a draw is just the goals");
 });
 
 test("goals are adjusted for half length", () => {
@@ -36,8 +36,8 @@ test("penalty shootout: the winner gets 1 extra goal point; ratings stay a draw"
   const row = (id: string) => rows.find((r) => r.playerId === id)!;
   assert.equal(row("a").goalPoints, 3, "draw 1 + 2 goals");
   assert.equal(row("b").goalPoints, 4, "draw 1 + shootout 1 + 2 goals");
-  assert.equal(row("a").rating, 6, "a draw: 2 goals x 3, no bonus");
-  assert.equal(row("b").rating, 6);
+  assert.equal(row("a").rating, 10, "a draw: 2 goals x 5, no bonus");
+  assert.equal(row("b").rating, 10);
   assert.equal(row("b").won, 0, "still a draw in the record");
   // A penalty winner on a match that was not level is ignored.
   const odd = rankings(players, [one("a", "b", 2, 1, { penaltyWinner: "b" })], 1);

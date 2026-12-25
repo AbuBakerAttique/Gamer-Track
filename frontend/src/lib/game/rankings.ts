@@ -11,14 +11,15 @@ export const goalPointsFor = (result: number, adjustedGoals: number, wonShootout
   (result === 1 ? 3 : result === 0.5 ? 1 + (wonShootout ? 1 : 0) : 0) + adjustedGoals;
 
 /**
- * Rating points from one match for one side (owner, 25 December 2026): +3 for every goal scored,
- * +5 more for a win and -5 for a loss. Conceding costs nothing, and a draw (shootouts included) is
- * just the goals. So a 3-1 win is +14 for the winners and -2 for the losers.
+ * Rating points from one match for one side (owner, 25 December 2026): +5 for every goal scored,
+ * +5 more for a win and -10 for a loss. Conceding costs nothing, and a draw (shootouts included) is
+ * just the goals. So a 3-1 win is +20 for the winners and -5 for the losers.
  */
-export const POINTS_PER_GOAL = 3;
+export const POINTS_PER_GOAL = 5;
 export const WIN_BONUS = 5;
+export const LOSS_PENALTY = 10;
 export const goalChange = (goalsFor: number, goalsAgainst: number) =>
-  goalsFor * POINTS_PER_GOAL + (goalsFor > goalsAgainst ? WIN_BONUS : goalsFor < goalsAgainst ? -WIN_BONUS : 0);
+  goalsFor * POINTS_PER_GOAL + (goalsFor > goalsAgainst ? WIN_BONUS : goalsFor < goalsAgainst ? -LOSS_PENALTY : 0);
 
 export const resultOf = (m: Match): 1 | 0.5 | 0 => (m.goalsA > m.goalsB ? 1 : m.goalsA < m.goalsB ? 0 : 0.5);
 

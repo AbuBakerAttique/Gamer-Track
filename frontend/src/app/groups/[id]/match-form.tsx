@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { ScanResultButton } from "@/components/scan-result";
 import { Confirm, ErrorNote, Icon, Segmented, Sheet, signed, useAction } from "@/components/ui";
-import { goalChange } from "@/lib/game/rankings";
+import { LOSS_PENALTY, POINTS_PER_GOAL, WIN_BONUS, goalChange } from "@/lib/game/rankings";
 import type { Match, Side, Size } from "@/lib/game/types";
 import { db } from "@/lib/supabase";
 import { useGroupContext } from "./context";
@@ -190,7 +190,7 @@ function MatchForm({ draft, onDone }: { draft: MatchDraft; onDone: () => void })
   const pensMissing = level && shootout && pensA === pensB;
 
   const sideName = (ids: string[]) => ids.map(name).join(" & ") || "Pick players";
-  // Rating points this score gives each side: +3 a goal, +5 for a win, -5 for a loss.
+  // Rating points this score gives each side: +5 a goal, +5 for a win, -10 for a loss.
   const pointsA = goalChange(goalsA, goalsB);
   const pointsB = goalChange(goalsB, goalsA);
   // After saving a new result: the score and the points, then Done.
@@ -221,8 +221,8 @@ function MatchForm({ draft, onDone }: { draft: MatchDraft; onDone: () => void })
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-lg font-bold">{sideName(ids)}</span>
                 <span className="text-xs text-muted">
-                  {gf} {gf === 1 ? "goal" : "goals"} × 3 = {gf * 3}
-                  {gf > ga ? " · win +5" : gf < ga ? " · loss −5" : " · draw"}
+                  {gf} {gf === 1 ? "goal" : "goals"} × {POINTS_PER_GOAL} = {gf * POINTS_PER_GOAL}
+                  {gf > ga ? ` · win +${WIN_BONUS}` : gf < ga ? ` · loss −${LOSS_PENALTY}` : " · draw"}
                 </span>
               </span>
               <span className={`display text-3xl tabular-nums ${pts >= 0 ? "text-gain" : "text-danger"}`}>{signed(pts)}</span>
