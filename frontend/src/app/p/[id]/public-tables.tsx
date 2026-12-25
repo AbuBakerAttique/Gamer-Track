@@ -58,6 +58,7 @@ export function PublicTables({ tables, names, seasonLabel }: { tables: Record<Pe
                 <th className="px-1 font-semibold">Player</th>
                 <th className="hidden px-1 text-right font-semibold sm:table-cell" title="Played">P</th>
                 <th className="px-1 text-right font-semibold whitespace-nowrap" title="Wins - draws - losses">W-D-L</th>
+                <th className="px-1 text-right font-semibold" title="Total goals scored">Goals</th>
                 <th className="px-1 text-right font-semibold">GD</th>
                 <th className="px-1 pr-3 text-right font-semibold sm:pr-4">{metric === "rating" ? "Rating" : "Pts"}</th>
               </tr>
@@ -75,7 +76,8 @@ export function PublicTables({ tables, names, seasonLabel }: { tables: Record<Pe
                   <td className="px-1 text-right tabular-nums whitespace-nowrap">
                     {r.won}-{r.drawn}-{r.lost}
                   </td>
-                  <td className="px-1 text-right tabular-nums">{signed(Math.round(r.adjustedDiff * 10) / 10)}</td>
+                  <td className="px-1 text-right tabular-nums">{r.goalsFor}</td>
+      <td className="px-1 text-right tabular-nums">{signed(Math.round(r.adjustedDiff * 10) / 10)}</td>
                   <td className="px-1 pr-3 text-right font-bold tabular-nums sm:pr-4">{Math.round(metric === "rating" ? r.rating : r.goalPoints)}</td>
                 </tr>
               ))}
