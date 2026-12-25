@@ -57,7 +57,7 @@ function Invite() {
       <TopBar back={back} title="Invite players" />
       <section className="card flex flex-col items-center gap-4 p-5 text-center">
         <span className="label">QR code</span>
-        <button className="rounded-[20px] bg-white p-2" onClick={() => setFull(true)} aria-label="Show the QR code full screen">
+        <button className="rounded-[20px] bg-[#fff] p-2" onClick={() => setFull(true)} aria-label="Show the QR code full screen">
           {/* A data URL made in the browser: nothing for next/image to optimise. */}
           {/* eslint-disable-next-line @next/next/no-img-element */}
           {qr ? <img src={qr} alt={`QR code for ${link}`} width={220} height={220} /> : <span className="block size-[220px]" />}
@@ -146,7 +146,7 @@ function Invite() {
 
       {full && (
         <button
-          className="animate-fade-in fixed inset-0 z-50 flex flex-col items-center justify-center gap-6 bg-white p-6 text-background"
+          className="animate-fade-in fixed inset-0 z-50 flex flex-col items-center justify-center gap-6 bg-[#fff] p-6 text-[#000]"
           onClick={() => setFull(false)}
           aria-label="Close the full-screen QR code"
         >

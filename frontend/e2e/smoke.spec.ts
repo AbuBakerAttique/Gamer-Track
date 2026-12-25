@@ -99,6 +99,8 @@ test.describe("signed in", () => {
     await page.reload();
     await expect(html).toHaveAttribute("data-theme", "galaxy");
     await expect(page.getByRole("radio", { name: /Galaxy/ })).toBeChecked();
+    await page.getByText("Warm Sunset", { exact: true }).click();
+    await expect(html).toHaveAttribute("data-theme", "sunset");
     await page.goto("/account");
     await page.getByText("Black and white", { exact: true }).click();
     await expect(html).toHaveAttribute("data-theme", "mono");

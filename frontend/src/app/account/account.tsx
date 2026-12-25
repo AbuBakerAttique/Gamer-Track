@@ -67,7 +67,7 @@ function Appearance() {
       <span className="label" aria-hidden>
         Appearance
       </span>
-      <div className="grid gap-2 sm:grid-cols-2">
+      <div className="grid gap-2">
         {THEMES.map((t) => {
           const on = theme === t.id;
           return (

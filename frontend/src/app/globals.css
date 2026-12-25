@@ -599,6 +599,93 @@ body {
   }
 }
 
+/* ==========================================================================================
+   THEME: WARM SUNSET (html[data-theme="sunset"], picked on Account > Appearance)
+   The light theme: cream page with a soft orange glow, white cards, burnt orange for the one
+   primary action and highlights, dark gold for first place. Every text/background pair is 4.5:1 or
+   better. "white" in class names is a theme colour (--color-white): here it is the dark ink, so the
+   faint tints the app uses (bg-white/6, border-white/10…) become faint warm-dark tints on cream.
+   ========================================================================================== */
+[data-theme="sunset"],
+[data-theme="sunset"] .on-white {
+  color-scheme: light;
+  --color-background: #fbf6ee;
+  --color-surface: #f6efe3;
+  --color-raised: #f3ebdd;
+  --color-white: #1c1612;
+  --color-foreground: #1c1612;
+  --color-muted: #5f544a;
+  --color-accent: #c2410c;
+  --color-on-accent: #ffffff;
+  --color-gold: #a16207;
+  --color-silver: #6b6b6b;
+  --color-bronze: #9a5b2e;
+  --color-danger: #c0262d;
+  --color-gain: #15803d;
+  --panel: #ffffff;
+  --panel-edge: rgb(28 22 18 / 0.08);
+  --chip: #ffffff;
+  --chip-edge: rgb(28 22 18 / 0.16);
+  --chip-hover: #f3ebdd;
+}
+[data-theme="sunset"] ::selection {
+  background: rgb(194 65 12 / 0.2);
+  color: inherit;
+}
+/* The backdrop: cream, with a warm glow from the top and a little gold in the far corner. */
+[data-theme="sunset"] .space {
+  background:
+    radial-gradient(ellipse 80% 40% at 50% -10%, rgb(251 146 60 / 0.18), transparent),
+    radial-gradient(ellipse 60% 30% at 100% 100%, rgb(250 204 21 / 0.1), transparent),
+    var(--color-background);
+}
+[data-theme="sunset"] .game-pattern {
+  /* The symbols, drawn in warm ink instead of white. */
+  filter: invert(1) sepia(0.6);
+  opacity: 0.45;
+}
+@layer components {
+  [data-theme="sunset"] .card,
+  [data-theme="sunset"] .glass-card,
+  [data-theme="sunset"] .screen-panel {
+    box-shadow:
+      0 1px 2px rgb(124 74 30 / 0.08),
+      0 10px 28px -16px rgb(124 74 30 / 0.22);
+  }
+  [data-theme="sunset"] .glass-nav {
+    box-shadow: 0 10px 30px -12px rgb(124 74 30 / 0.25);
+  }
+  /* Headline highlight: a burnt orange gradient. */
+  [data-theme="sunset"] .glow {
+    background: linear-gradient(90deg, #c2410c 0%, #b45309 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  [data-theme="sunset"] .btn-primary {
+    background: linear-gradient(135deg, #cc4a0e 0%, #b23a0a 100%);
+    box-shadow: 0 8px 20px -8px rgb(194 65 12 / 0.55);
+  }
+  [data-theme="sunset"] .tag-live {
+    @apply border-accent/70 text-accent;
+  }
+  [data-theme="sunset"] .live-dot {
+    background: var(--color-accent);
+  }
+  [data-theme="sunset"] .live-dot::after {
+    border-color: var(--color-accent);
+  }
+  [data-theme="sunset"] .select {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%235f544a' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  }
+  [data-theme="sunset"] .select option {
+    background: #ffffff;
+  }
+  [data-theme="sunset"] .glass-sheet::backdrop {
+    background: rgb(28 22 18 / 0.45);
+  }
+}
+
 /* ---------- entry choreography ----------
    Opt in: .enter plus one motion class, with --d (delay) and --t (duration). Runs on a screen's
    first paint only (see useIntro in ui.tsx). Fills "backwards", so an element ends on its own style. */

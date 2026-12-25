@@ -48,7 +48,7 @@ function MyCode({ username }: { username: string }) {
 
   return (
     <div className="flex flex-col items-center gap-4 text-center">
-      <div className="rounded-[20px] bg-white p-2 shadow-sm">
+      <div className="rounded-[20px] bg-[#fff] p-2 shadow-sm">
         {/* eslint-disable-next-line @next/next/no-img-element -- a data URL made in the browser */}
         {qr ? <img src={qr} alt={`QR code to add @${username}`} width={240} height={240} className="size-60" /> : <div className="size-60" />}
       </div>

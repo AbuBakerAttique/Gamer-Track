@@ -19,6 +19,13 @@ export const THEMES = [
     themeColor: "#05060f",
     swatch: ["#05060f", "#1b1f3a", "#5ee7ff", "#a78bfa"],
   },
+  {
+    id: "sunset",
+    name: "Warm Sunset",
+    hint: "Light and warm: cream page, white cards, burnt orange",
+    themeColor: "#fbf6ee",
+    swatch: ["#fbf6ee", "#ffffff", "#c2410c", "#a16207"],
+  },
 ] as const;
 
 export type ThemeId = (typeof THEMES)[number]["id"];
