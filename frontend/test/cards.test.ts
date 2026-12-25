@@ -52,14 +52,14 @@ const group = (matches: Match[], sessions: Session[] = [night("s")], ids = ["a",
 });
 
 describe("result card", () => {
-  test("score, rating changes and new ratings from the season table (5-2: +30 for the winner, 0 for the loser)", () => {
+  test("score, rating changes and new ratings from the season table (5-2: +35 for the winner, 0 for the loser)", () => {
     const m = one("a", "b", 5, 2);
     const card = resultCard(group([m]), m.id)!;
     assert.equal(card.goalsA, 5);
     assert.equal(card.goalsB, 2);
-    assert.equal(card.change, 30);
+    assert.equal(card.change, 35);
     assert.equal(card.changeB, 0);
-    assert.deepEqual(card.sideA, [{ name: "A", rating: 30 }]);
+    assert.deepEqual(card.sideA, [{ name: "A", rating: 35 }]);
     assert.deepEqual(card.sideB, [{ name: "B", rating: 0 }]);
     assert.ok(card.callouts.includes("A earned First Win"), card.callouts.join("; "));
     assert.equal(cardSummary({ card, groupName: "Hostel 4B" }), "A 5-2 B · Hostel 4B");
@@ -69,7 +69,7 @@ describe("result card", () => {
     const first = one("a", "b", 1, 0);
     const later = one("b", "a", 3, 0);
     const card = resultCard(group([first, later]), first.id)!;
-    assert.equal(card.sideA[0].rating, 10);
+    assert.equal(card.sideA[0].rating, 15);
   });
 
   test("a streak of 3 or more shows by the name", () => {
@@ -90,7 +90,7 @@ describe("result card", () => {
     const m = match(["a", "b"], ["c", "d"], 2, 1);
     const card = resultCard(group([m]), m.id)!;
     assert.equal(card.size, "2v2");
-    assert.deepEqual(card.sideA.map((p) => p.rating), [15, 15]);
+    assert.deepEqual(card.sideA.map((p) => p.rating), [20, 20]);
     assert.deepEqual(card.sideB.map((p) => p.rating), [-5, -5]);
   });
 

@@ -5,11 +5,11 @@ import { ids, next, one, session } from "./helpers";
 
 const players = ["a", "b", "c", "d"].map((id) => ({ id, name: id }));
 
-test("rating: +5 a goal scored, +5 for a win, -10 for a loss; goal points follow the plan", () => {
+test("rating: +5 a goal scored, +10 for a win, -10 for a loss; goal points follow the plan", () => {
   const rows = rankings(players, [one("a", "b", 5, 2)], 1);
   const row = (id: string) => rows.find((r) => r.playerId === id)!;
-  // 5-2: the winner 5 x 5 + 5 = 30; the loser 2 x 5 - 10 = 0 (conceding costs nothing).
-  assert.equal(row("a").rating, 30);
+  // 5-2: the winner 5 x 5 + 10 = 35; the loser 2 x 5 - 10 = 0 (conceding costs nothing).
+  assert.equal(row("a").rating, 35);
   assert.equal(row("b").rating, 0);
   assert.equal(row("a").goalPoints, 8);
   assert.equal(row("b").goalPoints, 2);
@@ -20,8 +20,8 @@ test("rating points depend only on the score, whatever the ratings", () => {
   const ms = [one("b", "c", 6, 0), one("a", "b", 2, 1)];
   const rows = rankings(players, ms, 1);
   const row = (id: string) => rows.find((r) => r.playerId === id)!;
-  assert.equal(row("a").rating, 2 * 5 + 5);
-  assert.equal(row("b").rating, 6 * 5 + 5 + (1 * 5 - 10));
+  assert.equal(row("a").rating, 2 * 5 + 10);
+  assert.equal(row("b").rating, 6 * 5 + 10 + (1 * 5 - 10));
   assert.equal(row("c").rating, -10);
   assert.equal(rankings(players, [one("a", "b", 3, 3)], 1).find((r) => r.playerId === "a")!.rating, 15, "a draw is just the goals");
 });

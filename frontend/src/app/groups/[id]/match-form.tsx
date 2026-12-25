@@ -190,7 +190,7 @@ function MatchForm({ draft, onDone }: { draft: MatchDraft; onDone: () => void })
   const pensMissing = level && shootout && pensA === pensB;
 
   const sideName = (ids: string[]) => ids.map(name).join(" & ") || "Pick players";
-  // Rating points this score gives each side: +5 a goal, +5 for a win, -10 for a loss.
+  // Rating points this score gives each side: +5 a goal, +10 for a win, -10 for a loss.
   const pointsA = goalChange(goalsA, goalsB);
   const pointsB = goalChange(goalsB, goalsA);
   // After saving a new result: the score and the points, then Done.
