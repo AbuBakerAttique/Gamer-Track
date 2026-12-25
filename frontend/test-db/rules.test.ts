@@ -11,6 +11,7 @@ import type { ResultCard } from "../src/lib/game/cards";
 import { groupView, withFirstNames } from "../src/lib/game/views";
 import type { GroupView } from "../src/lib/game/types";
 import type { GlobalData } from "../src/lib/game/global";
+import { BOARD as CHAIN_BOARD } from "../src/lib/game/chain";
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL!;
 const publishable = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!;
@@ -1143,3 +1144,90 @@ describe("first names", () => {
     assert.equal(named.players.find((p) => p.userId === hamza.id)?.name, "Hamza");
   });
 });
+
+describe("Chain Five", () => {
+  /** Puts the game in a known state: whose turn, chips on the board, and the cards in a hand. */
+  async function arrange(game: string, set: { turn?: number; chips?: Record<number, string>; hand?: [string, string[]] }) {
+    const row = await admin.from("chain_games").select("board").eq("id", game).single();
+    assert.ifError(row.error);
+    const board = row.data.board as string[];
+    for (const [cell, team] of Object.entries(set.chips ?? {})) board[Number(cell)] = team;
+    assert.ifError((await admin.from("chain_games").update({ board, dead_used: false, ...(set.turn !== undefined ? { turn: set.turn } : {}) }).eq("id", game)).error);
+    if (set.hand) assert.ifError((await admin.from("chain_hands").update({ cards: set.hand[1] }).eq("game_id", game).eq("user_id", set.hand[0])).error);
+  }
+
+  test("lobby: members join, one open game a group, only the host starts, strangers are kept out", async () => {
+    const { ali, id, v, pid } = await hostel();
+    const hamza = await hamzaJoins(v.inviteCode!, pid("Hamza"));
+    const stranger = await user("zed");
+    const game = await ali.data.chainCreate(id);
+    await refused(ali.data.chainCreate(id), 409);
+    await refused(stranger.data.chainJoin(game), 404);
+    await refused(ali.data.chainStart(game, 2), 400);
+    await hamza.data.chainJoin(game);
+    await refused(hamza.data.chainStart(game, 2), 403);
+    await ali.data.chainStart(game, 2);
+    await refused(stranger.data.chainJoin(game), 404);
+
+    const seen = await hamza.data.group(id, hamza.id);
+    assert.equal(seen!.chain!.game.status, "playing");
+    assert.equal(seen!.chain!.hand.length, 7);
+    assert.equal(seen!.chain!.game.deckLeft, 104 - 14);
+    // Hands are secret, the deck too; strangers see no game at all.
+    assert.equal((await hamza.db.from("chain_hands").select("*").eq("user_id", ali.id)).data!.length, 0);
+    assert.equal((await hamza.db.from("chain_private").select("*")).data?.length ?? 0, 0);
+    assert.equal((await stranger.db.from("chain_games").select("*").eq("id", game)).data!.length, 0);
+  });
+
+  test("moves: your turn only, the right card on the right space, lines found, Jacks, dead cards and a win", async () => {
+    const { ali, id, v, pid } = await hostel();
+    const hamza = await hamzaJoins(v.inviteCode!, pid("Hamza"));
+    const game = await ali.data.chainCreate(id);
+    await hamza.data.chainJoin(game);
+    await ali.data.chainStart(game, 2);
+    const state = async (u: User) => (await u.data.group(id, u.id))!.chain!;
+
+    // Ali (seat 0, blue) finishes row 0 with the corner: one line, locked.
+    await arrange(game, { turn: 0, chips: { 1: "0", 2: "0", 3: "0" }, hand: [ali.id, ["4S", "AD", "8H", "KD", "2D", "3D", "5D"]] });
+    await refused(hamza.data.chainPlay(game, "4S", 4), 403, /turn/i);
+    await refused(ali.data.chainPlay(game, "QS", 4), 400, /hand/);
+    await refused(ali.data.chainPlay(game, "AD", 4), 400, /same card/);
+    await refused(ali.data.chainPlay(game, "4S", 0), 400, /corner/);
+    await ali.data.chainPlay(game, "4S", 4);
+    let s = await state(ali);
+    assert.deepEqual(s.game.lines, [{ team: 0, cells: [0, 1, 2, 3, 4] }]);
+    assert.equal(s.game.turn, 1);
+    assert.equal(s.hand.length, 7, "drew a new card");
+    assert.equal(s.game.discards["0"], "4S");
+
+    // Hamza's one-eyed Jack cannot take a chip in a line, but can take another.
+    await arrange(game, { chips: { 55: "0" }, hand: [hamza.id, ["JS", "2C", "3C", "4C", "5C", "6C", "7C"]] });
+    await refused(hamza.data.chainPlay(game, "JS", 2), 400, /line/);
+    await hamza.data.chainPlay(game, "JS", 55);
+    s = await state(hamza);
+    assert.equal(s.game.board[55], "");
+    assert.equal(s.game.lastMove?.kind, "remove");
+
+    // A dead card swaps once a turn.
+    const kd = BOARD_CELLS("KD");
+    await arrange(game, { turn: 0, chips: { [kd[0]]: "1", [kd[1]]: "1" } });
+    await ali.data.chainDeadCard(game, "KD");
+    await refused(ali.data.chainDeadCard(game, (await state(ali)).hand.find((c) => c !== "8H")!), 400);
+
+    // Column 0 shares the corner with row 0: the second line wins it for blue.
+    await arrange(game, { turn: 0, chips: { 10: "0", 20: "0", 30: "0" }, hand: [ali.id, ["8H", "AD", "2D", "3D", "5D", "6D", "7D"]] });
+    await ali.data.chainPlay(game, "8H", 40);
+    s = await state(hamza);
+    assert.equal(s.game.status, "done");
+    assert.equal(s.game.winner, 0);
+    assert.equal(s.game.lines.length, 2);
+    await refused(hamza.data.chainPlay(game, "2C", 55), 400);
+    // A finished game makes room for a new one.
+    await hamza.data.chainCreate(id);
+  });
+});
+
+/** The two spaces of a card on the Chain Five board. */
+function BOARD_CELLS(card: string) {
+  return CHAIN_BOARD.flatMap((c, i) => (c === card ? [i] : []));
+}
