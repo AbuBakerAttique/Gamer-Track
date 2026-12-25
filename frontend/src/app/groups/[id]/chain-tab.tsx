@@ -28,7 +28,6 @@ import {
   cardName,
   isCorner,
   isDead,
-  isJack,
   isOneEyed,
   isRed,
   isTwoEyed,
@@ -470,7 +469,7 @@ function Playing({ game, hand }: { game: ChainGame; hand: string[] }) {
               </h2>
               <TeamDot team={team} size={14} />
             </div>
-            <ul className="flex flex-wrap gap-2" aria-label="Your cards">
+            <ul className="grid grid-cols-4 gap-2 pt-2" aria-label="Your cards">
               {hand.map((c, i) => (
                 <li key={`${c}-${i}`}>
                   <HandCard
@@ -607,7 +606,8 @@ function HandCard({
   disabled: boolean;
   onClick: () => void;
 }) {
-  const jack = isJack(card);
+  // The same face as the board's spaces, bigger. Jacks are not on the board, so they say what they do.
+  const note = isTwoEyed(card) ? "Wild" : isOneEyed(card) ? "Remove" : dead ? "Dead" : "";
   return (
     <button
       type="button"
@@ -615,21 +615,14 @@ function HandCard({
       aria-label={`${cardName(card)}${isTwoEyed(card) ? ", wild" : isOneEyed(card) ? ", removes a chip" : ""}${dead ? ", dead" : ""}`}
       disabled={disabled}
       onClick={onClick}
-      className={`relative flex h-20 w-14 flex-col items-center justify-center rounded-xl border-2 bg-[#fff] font-bold shadow-sm transition ${
-        selected
-          ? "-translate-y-2 border-accent ring-2 ring-accent"
-          : "border-[#d4d4d8]"
-      } ${isRed(card) ? "text-[#c81e1e]" : "text-[#111]"} ${dead ? "opacity-50" : ""}`}
+      className={`chain-card @container relative block aspect-[5/7] w-full overflow-hidden rounded-xl transition ${
+        selected ? "-translate-y-2 outline-3 outline-offset-2 outline-accent" : "hover:-translate-y-1"
+      } ${dead ? "opacity-50" : ""}`}
     >
-      <span className="text-lg leading-none">{cardLabel(card)}</span>
-      {jack && (
-        <span className="mt-1 text-[10px] font-semibold text-[#52525b] uppercase">
-          {isTwoEyed(card) ? "wild" : "remove"}
-        </span>
-      )}
-      {dead && (
-        <span className="mt-1 text-[10px] font-semibold text-[#52525b] uppercase">
-          dead
+      <BoardCard card={card} faded={false} />
+      {note && (
+        <span className="absolute inset-x-[8%] bottom-[5%] rounded-full bg-[#1d1d27] py-[2%] text-center text-[13cqw] font-bold tracking-wide text-[#fff] uppercase">
+          {note}
         </span>
       )}
     </button>
