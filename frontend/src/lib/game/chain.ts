@@ -1,0 +1,134 @@
+// Chain Five: an online card-and-board game for 2 to 12 players in a group. Play a card from your
+// hand, put a chip on a matching space, and make lines of five. The database deals, keeps every
+// hand secret, checks each move and finds the lines (migration 20261225120000_chain_five.sql);
+// this file is the same rules for the screen: the board, the cards, and where a card can go.
+
+/** Ranks on the board, in order. Jacks are not on the board. */
+export const RANKS = ["A", "2", "3", "4", "5", "6", "7", "8", "9", "10", "Q", "K"] as const;
+export const SUITS = ["S", "H", "D", "C"] as const;
+export type Suit = (typeof SUITS)[number];
+
+export const SIZE = 10;
+/** The four corners are free spaces: they count as everyone's chip. */
+export const CORNERS = [0, 9, 90, 99] as const;
+export const isCorner = (cell: number) => (CORNERS as readonly number[]).includes(cell);
+
+/**
+ * The board: 100 spaces, row by row. Each of the 48 cards that are not Jacks appears twice. The board is
+ * four 5 by 5 quarters, each with a free corner: spades and hearts top left (A to K, row by row), diamonds
+ * and clubs top right, and the second copies in the same order in the quarter below each, so a card's two
+ * spaces are always four or five spaces apart.
+ */
+export const BOARD: readonly string[] = (() => {
+  const board: string[] = Array(SIZE * SIZE).fill("");
+  const quarter = (rows: number[], cols: number[], suits: Suit[]) => {
+    const cells = rows.flatMap((r) => cols.map((c) => r * SIZE + c)).filter((cell) => !isCorner(cell));
+    const cards = suits.flatMap((s) => RANKS.map((r) => r + s));
+    cells.forEach((cell, i) => (board[cell] = cards[i]));
+  };
+  const top = [0, 1, 2, 3, 4];
+  const bottom = [5, 6, 7, 8, 9];
+  quarter(top, top, ["S", "H"]);
+  quarter(top, bottom, ["D", "C"]);
+  quarter(bottom, top, ["S", "H"]);
+  quarter(bottom, bottom, ["D", "C"]);
+  return board;
+})();
+
+/** Two-eyed Jacks (diamonds and clubs) are wild: a chip on any open space. */
+export const isTwoEyed = (card: string) => card === "JD" || card === "JC";
+/** One-eyed Jacks (spades and hearts) take an opponent's chip off, unless it is part of a finished line. */
+export const isOneEyed = (card: string) => card === "JS" || card === "JH";
+export const isJack = (card: string) => card[0] === "J";
+
+export const suitOf = (card: string) => card.slice(-1) as Suit;
+export const rankOf = (card: string) => card.slice(0, -1);
+export const SUIT_SYMBOL: Record<Suit, string> = { S: "♠", H: "♥", D: "♦", C: "♣" };
+export const isRed = (card: string) => suitOf(card) === "H" || suitOf(card) === "D";
+export const cardLabel = (card: string) => `${rankOf(card)}${SUIT_SYMBOL[suitOf(card)]}`;
+const SUIT_NAME: Record<Suit, string> = { S: "spades", H: "hearts", D: "diamonds", C: "clubs" };
+const RANK_NAME: Record<string, string> = { A: "Ace", J: "Jack", Q: "Queen", K: "King" };
+/** "Queen of hearts": for screen readers and the move log. */
+export const cardName = (card: string) => `${RANK_NAME[rankOf(card)] ?? rankOf(card)} of ${SUIT_NAME[suitOf(card)]}`;
+
+/** How many cards each player holds, by the number of players. */
+export const HAND_SIZE: Record<number, number> = { 2: 7, 3: 6, 4: 6, 6: 5, 8: 4, 9: 4, 10: 3, 12: 3 };
+export const PLAYER_COUNTS = [2, 3, 4, 6, 8, 9, 10, 12];
+
+/**
+ * How many teams a game of this many players can have: up to 3 play on their own (one team each); more
+ * than 3 must split evenly into 2 or 3 teams. Empty when the number cannot play.
+ */
+export function teamOptions(players: number): number[] {
+  if (!PLAYER_COUNTS.includes(players)) return [];
+  if (players <= 3) return [players];
+  return [2, 3].filter((t) => players % t === 0);
+}
+
+/** Lines of five needed to win: two with two teams, one with three. */
+export const linesToWin = (teams: number) => (teams === 2 ? 2 : 1);
+
+/** Team colours, by team number: blue and green, and red for a third team. */
+export const TEAM_COLOURS = [
+  { name: "Blue", chip: "#3b82f6" },
+  { name: "Green", chip: "#22c55e" },
+  { name: "Red", chip: "#ef4444" },
+] as const;
+
+/** Players sit round the table so teams alternate: seat 0 is team 0, seat 1 team 1, and so on. */
+export const teamOfSeat = (seat: number, teams: number) => seat % teams;
+
+/** A board space: "" when open, otherwise the team number of the chip on it, as text ("0", "1", "2"). */
+export type Board = string[];
+
+/** The spaces a card can be played on now. One-eyed Jacks: the opponents' chips not in a finished line. */
+export function playableCells(card: string, board: Board, team: number, locked: number[]): number[] {
+  const cells: number[] = [];
+  for (let cell = 0; cell < SIZE * SIZE; cell++) {
+    if (isCorner(cell)) continue;
+    const chip = board[cell] ?? "";
+    if (isOneEyed(card)) {
+      if (chip !== "" && chip !== String(team) && !locked.includes(cell)) cells.push(cell);
+    } else if (chip === "" && (isTwoEyed(card) || BOARD[cell] === card)) {
+      cells.push(cell);
+    }
+  }
+  return cells;
+}
+
+/** A dead card: both its spaces are covered, so it can be swapped for a new one (once a turn). */
+export const isDead = (card: string, board: Board) =>
+  !isJack(card) && BOARD.every((c, cell) => c !== card || (board[cell] ?? "") !== "");
+
+export type ChainLine = { team: number; cells: number[] };
+export type ChainStatus = "lobby" | "playing" | "done";
+export type ChainMove = { seat: number; card: string; cell: number | null; kind: "chip" | "remove" | "dead" };
+
+/** A game as everyone in the group sees it. Hands are not here: each player reads only their own. */
+export type ChainGame = {
+  id: string;
+  groupId: string;
+  createdBy: string;
+  status: ChainStatus;
+  teams: number;
+  /** User ids, in seat order. */
+  seats: string[];
+  /** Whose turn: an index into seats. */
+  turn: number;
+  board: Board;
+  /** Spaces that are part of a finished line: they cannot be taken off. */
+  locked: number[];
+  lines: ChainLine[];
+  /** Each seat's last played card (its discard pile, face up). */
+  discards: Record<string, string>;
+  deckLeft: number;
+  winner: number | null;
+  lastMove: ChainMove | null;
+  deadUsed: boolean;
+  createdAt: string;
+};
+
+export type ChainState = { game: ChainGame; hand: string[] } | null;
+
+/** Lines each team has finished. */
+export const linesOf = (game: ChainGame, team: number) => game.lines.filter((l) => l.team === team).length;

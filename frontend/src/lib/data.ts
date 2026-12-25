@@ -19,6 +19,7 @@ import type {
 import type { PublicGroupData, PublicGroupSummary, SharedCard } from "./game/cards";
 import type { Challenge, GlobalData, MyGlobal } from "./game/global";
 import type { CardResult, Game, GameFormat } from "./game/card-games";
+import type { ChainGame, ChainState } from "./game/chain";
 
 /** A friend, a request sent to you, or one you sent. */
 export type Friend = { id: string; username: string; status: "friend" | "received" | "sent"; since: string };
@@ -146,6 +147,25 @@ function check<T>(result: { data: T; error: { code?: string; message: string } |
   return result.data;
 }
 
+const chainGameFrom = (r: Row): ChainGame => ({
+  id: r.id as string,
+  groupId: r.group_id as string,
+  createdBy: r.created_by as string,
+  status: r.status as ChainGame["status"],
+  teams: r.teams as number,
+  seats: r.seats as string[],
+  turn: r.turn as number,
+  board: r.board as string[],
+  locked: r.locked as number[],
+  lines: r.lines as ChainGame["lines"],
+  discards: (r.discards as Record<string, string>) ?? {},
+  deckLeft: r.deck_left as number,
+  winner: (r.winner as number | null) ?? null,
+  lastMove: (r.last_move as ChainGame["lastMove"]) ?? null,
+  deadUsed: !!r.dead_used,
+  createdAt: iso(r.created_at),
+});
+
 const GROUP_COLUMNS = "id, name, created_by, default_half_length, win_limit, join_approval, banter_badges, public_requested, created_at";
 
 /** Calls that may queue a push notification for someone (see 20261223220000_push_notifications.sql). */
@@ -185,7 +205,7 @@ export function gameData(db: SupabaseClient, options: { afterNotify?: () => void
 
   /** Everything about one group, or null when it does not exist or is not the user's. */
   async function group(id: string, userId: string): Promise<GroupData | null> {
-    const [g, players, sessions, matches, requests, games, cardResults] = await Promise.all([
+    const [g, players, sessions, matches, requests, games, cardResults, chain] = await Promise.all([
       db.from("groups").select(GROUP_COLUMNS).eq("id", id).maybeSingle(),
       db.from("players").select("*").eq("group_id", id).order("created_at"),
       db.from("sessions").select("*").eq("group_id", id).order("started_at"),
@@ -193,6 +213,7 @@ export function gameData(db: SupabaseClient, options: { afterNotify?: () => void
       db.from("join_requests").select("*").eq("group_id", id).order("created_at"),
       db.from("games").select("*").eq("group_id", id).order("created_at"),
       db.from("card_results").select("*").eq("group_id", id).order("played_at"),
+      chainState(id, userId),
     ]);
     const row = check(g) as Row | null;
     if (!row) return null;
@@ -208,7 +229,21 @@ export function gameData(db: SupabaseClient, options: { afterNotify?: () => void
       joinRequests: (check(requests) as Row[]).map(requestFrom),
       games: (check(games) as Row[]).map(gameFrom),
       cardResults: (check(cardResults) as Row[]).map(cardResultFrom),
+      chain,
     };
+  }
+
+  /**
+   * The group's Chain Five game: the open one, else the last finished one, with the user's hand.
+   * Undefined, never an error, when the database has no Chain Five yet, so the group still loads.
+   */
+  async function chainState(groupId: string, userId: string): Promise<ChainState | undefined> {
+    const games = await db.from("chain_games").select("*").eq("group_id", groupId).order("created_at", { ascending: false }).limit(1);
+    if (games.error) return undefined;
+    const row = (games.data as Row[])[0];
+    if (!row) return null;
+    const hand = await db.from("chain_hands").select("cards").eq("game_id", row.id).eq("user_id", userId).maybeSingle();
+    return { game: chainGameFrom(row), hand: ((hand.data as Row | null)?.cards as string[]) ?? [] };
   }
 
   /** The user's groups for the desktop sidebar: names and whether a night is live. Light: no matches. */
@@ -229,6 +264,14 @@ export function gameData(db: SupabaseClient, options: { afterNotify?: () => void
     setUsername: (username: string) => rpc("set_username", { username }),
     setFirstName: (firstName: string) => rpc("set_first_name", { first_name: firstName }),
     deleteAccount: () => rpc("delete_account"),
+
+    chainCreate: (g: string) => rpc<string>("chain_create", { g }),
+    chainJoin: (game: string) => rpc("chain_join", { game }),
+    chainLeave: (game: string) => rpc("chain_leave", { game }),
+    chainStart: (game: string, teams: number) => rpc("chain_start", { game, teams }),
+    chainEnd: (game: string) => rpc("chain_end", { game }),
+    chainPlay: (game: string, card: string, cell: number) => rpc("chain_play", { game, card, cell }),
+    chainDeadCard: (game: string, card: string) => rpc("chain_dead_card", { game, card }),
 
     createGroup: (name: string, guests: string[]) => rpc<string>("create_group", { name, guests }),
     updateGroup: (g: GroupRow) =>
