@@ -592,7 +592,19 @@ body {
     opacity: 0;
     transform: translate3d(80vw, 20vh, 0) rotate(13deg);
   }
+}/* Chain Five: a space you can play on pulses gently. */
+.chain-glow {
+  animation: chain-glow 1.2s ease-in-out infinite alternate;
 }
+@keyframes chain-glow {
+  from {
+    background-color: #fff;
+  }
+  to {
+    background-color: #fef9c3;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   [data-theme="galaxy"] .shooting-star {
     display: none;

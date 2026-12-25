@@ -255,9 +255,18 @@ test.describe("signed in", () => {
       await admin.from("profiles").update({ public_profile: true }).eq("id", seed.userId);
     }
   });
-  for (const tab of ["tonight", "table", "matches", "players", "badges", "settings"]) {
+  for (const tab of ["tonight", "table", "matches", "players", "chain", "badges", "settings"]) {
     test(`group: ${tab}`, async () => visit(page, `/groups/${seed.group}?tab=${tab}`, "Smoke FC"));
   }
+  test("chain five: make a game, then cancel it", async () => {
+    await page.goto(`/groups/${seed.group}?tab=chain`);
+    await page.getByRole("button", { name: "New game" }).click();
+    await expect(page.getByRole("heading", { name: "Waiting to start" })).toBeVisible();
+    await expect(page.getByRole("list", { name: "Players in this game" })).toContainText("You");
+    await page.getByRole("button", { name: "Cancel game" }).click();
+    await page.getByRole("dialog").getByRole("button", { name: "Cancel game" }).click();
+    await expect(page.getByRole("button", { name: "New game" })).toBeVisible();
+  });
   test("group: a card game table", async () => visit(page, `/groups/${seed.group}?tab=table`, "UNO"));
   test("player page", async () => visit(page, `/groups/${seed.group}/players/${seed.guest}`, "Hamza"));
   test("invite", async () => visit(page, `/groups/${seed.group}/invite`, "Invite players"));

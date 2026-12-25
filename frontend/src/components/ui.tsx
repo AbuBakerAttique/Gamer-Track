@@ -35,6 +35,8 @@ const paths = {
   list: "M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01",
   medal: "M12 22a6 6 0 1 0 0-12 6 6 0 0 0 0 12ZM8 11 5 2h4l3 6 3-6h4l-3 9",
   tv: "M3 6h18v11H3zM8 21h8M12 17v4",
+  // Two playing cards, fanned.
+  cards: "M4 7.5 11 5l4 12-7 2.5L4 7.5ZM14 4.5h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-2",
   expand: "M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5",
   // A four-point star, drawn filled: champions and first place.
   star: "M12 2.5c.7 5.2 2.9 7.6 9.5 9.5-6.6 1.9-8.8 4.3-9.5 9.5-.7-5.2-2.9-7.6-9.5-9.5 6.6-1.9 8.8-4.3 9.5-9.5Z",

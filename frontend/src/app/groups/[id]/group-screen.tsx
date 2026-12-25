@@ -8,6 +8,7 @@ import { SignedIn } from "@/components/signed-in";
 import { ErrorNote, Icon, Screen, Spinner, TopBar, enter, useIntro, type IconName } from "@/components/ui";
 import { useGroup } from "@/lib/use-group";
 import { BadgesTab } from "./badges-tab";
+import { ChainTab } from "./chain-tab";
 import { GroupContext, useGroupContext, type Group } from "./context";
 import { MatchesTab } from "./matches-tab";
 import { PlayersTab } from "./players-tab";
@@ -33,9 +34,10 @@ const TABS = [
   { id: "table", label: "Table", icon: "table" },
   { id: "matches", label: "Matches", icon: "list" },
   { id: "players", label: "Players", icon: "users" },
+  { id: "chain", label: "Chain Five", short: "Chain", icon: "cards" },
   { id: "badges", label: "Badges", icon: "medal" },
   { id: "settings", label: "Settings", icon: "settings", admin: true },
-] as const satisfies readonly { id: string; label: string; icon: IconName; admin?: boolean }[];
+] as const satisfies readonly { id: string; label: string; short?: string; icon: IconName; admin?: boolean }[];
 type Tab = (typeof TABS)[number]["id"];
 
 export default function GroupScreen() {
@@ -176,7 +178,7 @@ function Tabs() {
                 }`}
               >
                 <Icon name={t.icon} size={20} />
-                <span className="max-w-full truncate">{t.label}</span>
+                <span className="max-w-full truncate">{"short" in t ? t.short : t.label}</span>
                 {t.id === "matches" && waiting > 0 && (
                   <span
                     className="absolute top-1 right-1 grid min-w-4.5 place-items-center rounded-full bg-danger px-1 text-[10px] leading-4.5 font-bold text-on-accent"
@@ -228,6 +230,7 @@ function Tabs() {
             {tab === "table" && <TableTab />}
             {tab === "matches" && <MatchesTab />}
             {tab === "players" && <PlayersTab />}
+            {tab === "chain" && <ChainTab />}
             {tab === "badges" && <BadgesTab />}
             {tab === "settings" && <SettingsTab />}
           </div>
