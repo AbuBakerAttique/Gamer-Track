@@ -110,7 +110,7 @@ describe("TV mode", () => {
 
   test("a full-time flash only for a newer result, never on first load", () => {
     const view = (id: string, playedAt: string) =>
-      ({ ...one("a", "b", 1, 0), id, playedAt, change: 0 }) as MatchView;
+      ({ ...one("a", "b", 1, 0), id, playedAt, change: 0, changeB: 0 }) as MatchView;
     const first = view("1", "2026-12-01T20:00:00Z");
     const second = view("2", "2026-12-01T20:10:00Z");
     assert.equal(freshResult(undefined, first), null, "first load");

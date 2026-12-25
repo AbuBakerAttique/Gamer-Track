@@ -93,23 +93,23 @@ export default function Rules() {
 
         <Section id="rating" title="Rating (the main table)">
           <P>
-            Everyone starts at <b className="text-foreground">0</b>. Every goal you score is <b className="text-foreground">+1</b>, and every goal you concede is{" "}
-            <b className="text-foreground">−1</b>. Both players move by the same amount, whoever they are: it does not matter who is higher in the table.
+            Everyone starts at <b className="text-foreground">0</b>. Every goal you score is <b className="text-foreground">+3</b>. Win and you get{" "}
+            <b className="text-foreground">+5</b> more; lose and you get <b className="text-foreground">−5</b>. Goals you concede cost nothing, so the loser
+            still earns 3 for every goal they score. It does not matter who is higher in the table.
           </P>
           <Examples
             head={["Match", "You", "Them"]}
             rows={[
-              ["Win 1-0", "+1", "−1"],
-              ["Win 3-1", "+2", "−2"],
-              ["Win 5-0", "+5", "−5"],
-              ["Draw 2-2", "0", "0"],
-              ["Lose 1-4", "−3", "+3"],
+              ["Win 1-0", "+8", "−5"],
+              ["Win 3-1", "+14", "−2"],
+              ["Win 5-0", "+20", "−5"],
+              ["Draw 2-2", "+6", "+6"],
+              ["Lose 2-4", "+1", "+17"],
             ]}
           />
-          <P>A penalty shootout after a draw does not change the rating: it stays a draw.</P>
+          <P>A penalty shootout after a draw does not change the rating: it stays a draw, so each side gets just 3 a goal.</P>
           <P>
-            <b className="text-foreground">2v2:</b> both teammates gain or lose the same amount: the team&apos;s goals scored minus goals conceded. 1v1 and 2v2
-            have separate ratings and tables.
+            <b className="text-foreground">2v2:</b> both teammates get their side&apos;s points. 1v1 and 2v2 have separate ratings and tables.
           </P>
         </Section>
 

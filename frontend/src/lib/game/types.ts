@@ -73,6 +73,9 @@ export type Match = {
   clubB: string;
   /** Noted when a draw went to penalties. Gives the shootout winner 1 extra Goal Point; ratings treat it as a draw. */
   penaltyWinner: Side | null;
+  /** The shootout score, when one was entered. Never counts as goals. */
+  penaltiesA?: number | null;
+  penaltiesB?: number | null;
   playedAt: string;
   createdBy: string | null;
   updatedAt: string;
@@ -172,8 +175,10 @@ export type Suggestion = {
 export type QueueEntry = { playerId: string; played: number };
 
 export type MatchView = Match & {
-  /** Rating change for side A in the match's season table. Side B changed by the opposite. */
+  /** Rating change for each player on side A in the match's season table. */
   change: number;
+  /** Rating change for each player on side B (both sides can gain: points come from goals scored). */
+  changeB: number;
 };
 
 export type PlayerView = {

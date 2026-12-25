@@ -135,7 +135,7 @@ function Profile() {
         <ul className="flex flex-col gap-1">
           {page.recent.map((m) => {
             const onA = m.sideA.includes(player.id);
-            const change = Math.round(onA ? m.change : -m.change);
+            const change = Math.round(onA ? m.change : m.changeB);
             return (
               <li key={m.id} className="flex min-h-11 items-center gap-2 rounded-2xl bg-surface px-4 text-sm">
                 <span className="w-14 text-muted">{shortDate(m.playedAt)}</span>

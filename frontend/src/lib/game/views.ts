@@ -73,8 +73,13 @@ export class Stats {
     return this.replay(seasonOf(m.playedAt), sizeOf(m)).changes.get(m.id) ?? 0;
   }
 
+  /** Side B's rating change of a match in its own season's table. */
+  changeB(m: Match) {
+    return this.replay(seasonOf(m.playedAt), sizeOf(m)).changesB.get(m.id) ?? 0;
+  }
+
   matchView(m: Match): MatchView {
-    return { ...m, change: Math.round(this.change(m)) };
+    return { ...m, change: Math.round(this.change(m)), changeB: Math.round(this.changeB(m)) };
   }
 
   /** Past seasons, newest first, with the champion of each table. */

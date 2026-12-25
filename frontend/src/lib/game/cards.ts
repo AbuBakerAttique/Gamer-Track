@@ -36,8 +36,10 @@ export type ResultCard = {
   penaltyWinner: Side | null;
   sideA: CardPlayer[];
   sideB: CardPlayer[];
-  /** Rating change of each player on side A; side B changed by the opposite. */
+  /** Rating change of each player on side A. */
   change: number;
+  /** Rating change of each player on side B. */
+  changeB: number;
   /** Streak enders, new badges and titles changing hands. */
   callouts: string[];
 };
@@ -197,6 +199,7 @@ export function resultCard(all: GroupData, matchId: string): ResultCard | null {
     sideA: m.sideA.map(player),
     sideB: m.sideB.map(player),
     change: Math.round(r.changes.get(m.id) ?? 0),
+    changeB: Math.round(r.changesB.get(m.id) ?? 0),
     callouts: [
       ...streakEnders(prior, m, name),
       ...newBadges(data, everyone, prior, after, m.playedAt, name),

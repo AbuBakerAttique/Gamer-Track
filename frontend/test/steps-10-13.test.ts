@@ -74,7 +74,7 @@ describe("confirmation and disputes", () => {
     const stats = new Stats(group([won, disputed]), "2026-12-20T00:00:00.000Z");
     const a = stats.tables(stats.season)["1v1"].unranked.find((r) => r.playerId === "a")!;
     assert.equal(a.played, 1);
-    assert.equal(a.rating, 3);
+    assert.equal(a.rating, 20);
   });
 });
 
@@ -125,7 +125,7 @@ describe("global rating", () => {
     ];
     const rows = globalTable({ players, matches: [gm("m1", "x", "hidden", 5, 2, "2026-12-01T10:00:00.000Z")] });
     assert.deepEqual(rows.map((r) => [r.username, r.rating, r.played, r.provisional]), [
-      ["xa", 3, 1, true],
+      ["xa", 20, 1, true],
       ["yb", 0, 0, true],
     ]);
   });

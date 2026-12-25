@@ -543,6 +543,9 @@ function FullTime({
   const winA = match.goalsA > match.goalsB || match.penaltyWinner === "a";
   const winB = match.goalsB > match.goalsA || match.penaltyWinner === "b";
   const change = Math.round(match.change);
+  const changeB = Math.round(match.changeB);
+  // Each side's rating change, the bigger gain first.
+  const sides: [string[], number][] = change >= changeB ? [[match.sideA, change], [match.sideB, changeB]] : [[match.sideB, changeB], [match.sideA, change]];
   return (
     <div
       className="animate-fade-in fixed inset-0 z-10 grid place-items-center bg-background p-[6vh]"
@@ -567,20 +570,19 @@ function FullTime({
         {match.penaltyWinner && (
           <p className="text-[clamp(1rem,2.5vh,2rem)] text-foreground/80">
             {team(match.penaltyWinner === "a" ? match.sideA : match.sideB)} won
-            on penalties
+            on penalties{match.penaltiesA != null && match.penaltiesB != null && ` ${match.penaltiesA}–${match.penaltiesB}`}
           </p>
         )}
-        {change !== 0 && (
+        {(change !== 0 || changeB !== 0) && (
           <p className="text-[clamp(1rem,2.8vh,2.2rem)] font-bold">
-            <span className="text-gain">
-              {team(change > 0 ? match.sideA : match.sideB)}{" "}
-              {signed(Math.abs(change))}
-            </span>
-            <span className="text-foreground/80"> · </span>
-            <span className="text-danger">
-              {team(change > 0 ? match.sideB : match.sideA)}{" "}
-              {signed(-Math.abs(change))}
-            </span>
+            {sides.map(([ids, c], i) => (
+              <span key={i}>
+                {i > 0 && <span className="text-foreground/80"> · </span>}
+                <span className={c >= 0 ? "text-gain" : "text-danger"}>
+                  {team(ids)} {signed(c)}
+                </span>
+              </span>
+            ))}
           </p>
         )}
       </div>

@@ -93,10 +93,9 @@ export function globalTable(data: GlobalData): GlobalRow[] {
     const a = row(m.a);
     const b = row(m.b);
     const score = m.goalsA > m.goalsB ? 1 : m.goalsA < m.goalsB ? 0 : 0.5;
-    // The same as group ratings: +1 per goal scored, -1 per goal conceded, equal for both.
-    const change = goalChange(m.goalsA, m.goalsB);
-    a.rating += change;
-    b.rating -= change;
+    // The same as group ratings: +3 a goal scored, +5 for a win, -5 for a loss.
+    a.rating += goalChange(m.goalsA, m.goalsB);
+    b.rating += goalChange(m.goalsB, m.goalsA);
     const pens = score === 0.5 ? (m.penalty ?? null) : null;
     for (const [r, s, goals, side] of [[a, score, m.goalsA, "a"], [b, 1 - score, m.goalsB, "b"]] as const) {
       r.played += 1;

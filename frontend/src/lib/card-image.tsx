@@ -162,7 +162,7 @@ function Result({ card }: { card: ResultCard }) {
           <span style={{ fontSize: 150, fontWeight: 900, letterSpacing: "-0.04em", color: ACCENT }}>{`${card.goalsA}-${card.goalsB}`}</span>
           {penalty && <span style={{ fontSize: 22, color: MUTED }}>{`${penalty} won on penalties`}</span>}
         </div>
-        {side(card.sideB, -card.change, card.clubB, card.goalsB >= card.goalsA, "flex-end")}
+        {side(card.sideB, card.changeB, card.clubB, card.goalsB >= card.goalsA, "flex-end")}
       </div>
       <Callouts lines={card.callouts} max={3} />
     </div>

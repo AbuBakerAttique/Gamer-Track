@@ -11,11 +11,14 @@ export const goalPointsFor = (result: number, adjustedGoals: number, wonShootout
   (result === 1 ? 3 : result === 0.5 ? 1 + (wonShootout ? 1 : 0) : 0) + adjustedGoals;
 
 /**
- * Rating points from one match, for side A (side B gets the opposite): every goal scored is +1 and
- * every goal conceded is -1, the same for everyone whatever their rating (owner, 25 December 2026).
- * 3-1: +2 and -2. A draw: 0. A penalty shootout does not count here.
+ * Rating points from one match for one side (owner, 25 December 2026): +3 for every goal scored,
+ * +5 more for a win and -5 for a loss. Conceding costs nothing, and a draw (shootouts included) is
+ * just the goals. So a 3-1 win is +14 for the winners and -2 for the losers.
  */
-export const goalChange = (goalsA: number, goalsB: number) => goalsA - goalsB;
+export const POINTS_PER_GOAL = 3;
+export const WIN_BONUS = 5;
+export const goalChange = (goalsFor: number, goalsAgainst: number) =>
+  goalsFor * POINTS_PER_GOAL + (goalsFor > goalsAgainst ? WIN_BONUS : goalsFor < goalsAgainst ? -WIN_BONUS : 0);
 
 export const resultOf = (m: Match): 1 | 0.5 | 0 => (m.goalsA > m.goalsB ? 1 : m.goalsA < m.goalsB ? 0 : 0.5);
 
@@ -46,6 +49,8 @@ export type Replay = {
   rows: Map<string, Row>;
   /** Match id -> rating change for side A. */
   changes: Map<string, number>;
+  /** Match id -> rating change for side B (not the opposite of side A's: both can gain). */
+  changesB: Map<string, number>;
   /** Match id -> average rating of side A and side B before the match. */
   before: Map<string, [number, number]>;
 };
@@ -57,6 +62,7 @@ export type Replay = {
 export function replay(playerIds: string[], matches: Match[], size: Size, sessionId: string | null = null): Replay {
   const rows = new Map(playerIds.map((id) => [id, emptyRow(id)]));
   const changes = new Map<string, number>();
+  const changesB = new Map<string, number>();
   const before = new Map<string, [number, number]>();
   const row = (id: string) => {
     if (!rows.has(id)) rows.set(id, emptyRow(id));
@@ -75,7 +81,9 @@ export function replay(playerIds: string[], matches: Match[], size: Size, sessio
     const ratingA = average(a);
     const ratingB = average(b);
     const change = goalChange(match.goalsA, match.goalsB);
+    const changeB = goalChange(match.goalsB, match.goalsA);
     changes.set(match.id, change);
+    changesB.set(match.id, changeB);
     before.set(match.id, [ratingA, ratingB]);
     const tonight = sessionId !== null && match.sessionId === sessionId;
 
@@ -98,9 +106,9 @@ export function replay(playerIds: string[], matches: Match[], size: Size, sessio
     // A shootout only counts after a draw, and only for Goal Points (owner, 22 December 2026). Ratings treat it as a draw.
     const pens = score === 0.5 ? match.penaltyWinner : null;
     apply(a, score, change, match.goalsA, match.goalsB, adjA, adjB, pens === "a");
-    apply(b, 1 - score, -change, match.goalsB, match.goalsA, adjB, adjA, pens === "b");
+    apply(b, 1 - score, changeB, match.goalsB, match.goalsA, adjB, adjA, pens === "b");
   }
-  return { rows, changes, before };
+  return { rows, changes, changesB, before };
 }
 
 /** Rating table, highest first. Kept for callers that want every row in one list. */
