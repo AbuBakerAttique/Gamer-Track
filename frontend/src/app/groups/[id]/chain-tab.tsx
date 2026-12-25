@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import {
   Confirm,
   Crown,
@@ -41,6 +41,7 @@ import {
   teamOptions,
   type ChainGame,
 } from "@/lib/game/chain";
+import { chipDown, chipUp, lineMade, setSoundOn, useSoundOn, useSoundUnlock } from "@/lib/sound";
 import { db } from "@/lib/supabase";
 import { useGroupContext } from "./context";
 
@@ -393,6 +394,28 @@ function Playing({ game, hand }: { game: ChainGame; hand: string[] }) {
   // A space tapped but not played yet: the move waits for "Place chip", so a slip costs nothing.
   const [pending, setPending] = useState<{ card: string; cell: number } | null>(null);
   const [ending, setEnding] = useState(false);
+  const sound = useSoundOn();
+  useSoundUnlock();
+  // A chip sound for every move, yours or a friend's (theirs arrive by realtime). Yours plays the
+  // moment you tap Place chip, so it is not played again when the board comes back.
+  const mine = useRef<number | null>(null);
+  const seen = useRef<{ board: string; lines: number } | null>(null);
+  const boardKey = game.board.join(",");
+  useEffect(() => {
+    const before = seen.current;
+    seen.current = { board: boardKey, lines: game.lines.length };
+    if (!before) return;
+    if (game.lines.length > before.lines) lineMade();
+    if (before.board === boardKey) return;
+    const m = game.lastMove;
+    if (!m || m.cell === null) return;
+    if (mine.current === m.cell) {
+      mine.current = null;
+      return;
+    }
+    if (m.kind === "chip") chipDown();
+    else if (m.kind === "remove") chipUp();
+  }, [boardKey, game.lines.length, game.lastMove]);
 
   const seat = game.seats.indexOf(userId);
   const playing = seat >= 0;
@@ -425,11 +448,14 @@ function Playing({ game, hand }: { game: ChainGame; hand: string[] }) {
 
   async function play() {
     if (!move) return;
+    mine.current = move.cell;
+    if (isOneEyed(move.card)) chipUp();
+    else chipDown();
     const ok = await go(() => db().chainPlay(game.id, move.card, move.cell));
     if (ok) {
       setSelected(null);
       setPending(null);
-    }
+    } else mine.current = null;
   }
 
   // The move waiting for "Place chip": under the board on computers, in the dock on phones.
@@ -520,17 +546,28 @@ function Playing({ game, hand }: { game: ChainGame; hand: string[] }) {
               {myTurn ? "Your turn" : `${names(game.seats[game.turn])}'s turn`}
             </p>
           )}
-          <ul className="flex items-center gap-3 text-sm" aria-label="Lines">
-            <li className="text-muted">First to {need}</li>
-            {Array.from({ length: game.teams }, (_, t) => (
-              <li key={t} className="flex items-center gap-1.5">
-                <TeamDot team={t} size={10} />
-                <span className="tabular-nums">
-                  {linesOf(game, t)}/{need}
-                </span>
-              </li>
-            ))}
-          </ul>
+          <div className="flex items-center gap-2">
+            <ul className="flex items-center gap-3 text-sm" aria-label="Lines">
+              <li className="text-muted">First to {need}</li>
+              {Array.from({ length: game.teams }, (_, t) => (
+                <li key={t} className="flex items-center gap-1.5">
+                  <TeamDot team={t} size={10} />
+                  <span className="tabular-nums">
+                    {linesOf(game, t)}/{need}
+                  </span>
+                </li>
+              ))}
+            </ul>
+            <button
+              type="button"
+              className="btn-quiet"
+              onClick={() => setSoundOn(!sound)}
+              aria-label={sound ? "Turn sound off" : "Turn sound on"}
+              title={sound ? "Sound on" : "Sound off"}
+            >
+              <Icon name={sound ? "volume" : "mute"} />
+            </button>
+          </div>
         </div>
         <HowToPlay />
         {guide && (

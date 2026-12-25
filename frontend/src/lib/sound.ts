@@ -108,3 +108,58 @@ export function chime() {
   );
   tone(1567.98, { at: 0.36, length: 0.9, type: "triangle", volume: 0.06 });
 }
+
+/** A short burst of filtered noise: the click of clay on felt. */
+function noise({
+  at = 0,
+  length = 0.05,
+  freq = 3000,
+  q = 1.2,
+  volume = 0.3,
+}: {
+  at?: number;
+  length?: number;
+  freq?: number;
+  q?: number;
+  volume?: number;
+} = {}) {
+  const a = soundOn() ? audio() : null;
+  if (!a || a.state !== "running") return;
+  const start = a.currentTime + at;
+  const frames = Math.ceil(a.sampleRate * length);
+  const buffer = a.createBuffer(1, frames, a.sampleRate);
+  const data = buffer.getChannelData(0);
+  // Noise that dies away fast, so it clicks rather than hisses.
+  for (let i = 0; i < frames; i++)
+    data[i] = (Math.random() * 2 - 1) * (1 - i / frames) ** 3;
+  const src = a.createBufferSource();
+  src.buffer = buffer;
+  const filter = a.createBiquadFilter();
+  filter.type = "bandpass";
+  filter.frequency.value = freq;
+  filter.Q.value = q;
+  const gain = a.createGain();
+  gain.gain.value = volume;
+  src.connect(filter).connect(gain).connect(a.destination);
+  src.start(start);
+}
+
+/** Chain Five: a chip put down on the board. A sharp click, a little bounce, a soft thud. */
+export function chipDown() {
+  noise({ length: 0.045, freq: 3200, volume: 0.55 });
+  noise({ at: 0.055, length: 0.03, freq: 3800, volume: 0.18 });
+  tone(240, { length: 0.09, type: "triangle", volume: 0.22, slideTo: 120 });
+}
+
+/** Chain Five: a chip taken off by a one-eyed Jack. A scrape that rises. */
+export function chipUp() {
+  noise({ length: 0.09, freq: 1800, q: 0.8, volume: 0.3 });
+  tone(300, { length: 0.14, type: "triangle", volume: 0.14, slideTo: 620 });
+}
+
+/** Chain Five: a line of five made. */
+export function lineMade() {
+  [659.25, 783.99, 987.77].forEach((f, i) =>
+    tone(f, { at: 0.12 + i * 0.08, length: 0.4, type: "sine", volume: 0.14 }),
+  );
+}
