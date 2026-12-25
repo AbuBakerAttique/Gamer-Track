@@ -129,9 +129,14 @@ function Tv() {
                         </span>
                       </p>
                       <p className="text-[clamp(1rem,2.4vh,1.75rem)] text-foreground/80">
-                        {view.defaultHalfLength} minute halves
-                        {board.winStreak >= 1 &&
-                          ` · ${name(board.nowPlaying.sideA[0])} is on ${plural(board.winStreak, "win")} in a row`}
+                        {[
+                          // No match length while Chain Five is on: it has no clock.
+                          !chain && `${view.defaultHalfLength} minute halves`,
+                          board.winStreak >= 1 &&
+                            `${name(board.nowPlaying.sideA[0])} is on ${plural(board.winStreak, "win")} in a row`,
+                        ]
+                          .filter(Boolean)
+                          .join(" · ")}
                       </p>
                     </div>
                   ) : (
