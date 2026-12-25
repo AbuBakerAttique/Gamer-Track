@@ -56,9 +56,9 @@ Taken on a local test run, 24 December 2026, in the current look: black and whit
 - **Live on every phone** through Supabase Realtime, and the last data stays readable offline.
 
 ### Tables and ratings
-- **Rating table** (Elo, start 1000, K 32, bigger wins count slightly more) and a **Goal Points** table (win 3, draw 1, plus 1 per goal). Separate for 1v1 and 2v2.
+- **Rating table** (Elo, start 0, K 32, bigger wins count slightly more) and a **Goal Points** table (win 3, draw 1, plus 1 per goal). Separate for 1v1 and 2v2.
 - Goals are adjusted for half length, so 6-minute halves and 4-minute halves compare fairly.
-- **Monthly seasons.** Ratings start again at 1000 on the 1st. Past months, champions and an all-time table are kept, and every player gets a **season card** (rating, record, best win, biggest rival).
+- **Monthly seasons.** Ratings start again at 0 on the 1st. Past months, champions and an all-time table are kept, and every player gets a **season card** (rating, record, best win, biggest rival).
 - Ratings, tables, streaks and badges are never stored: they are worked out from match history, so editing or deleting a match fixes everything at once.
 - The **How points work** page (trophy in the menu, `/rules`) explains it all with examples.
 
@@ -74,6 +74,7 @@ Taken on a local test run, 24 December 2026, in the current look: black and whit
 - **Roles:** admin and member; more than one admin; merge a guest typed twice; remove and restore players.
 - **Confirm and dispute:** a result counts at once and confirms itself after 24 hours. A disputed result leaves the table until an admin settles it.
 - **Friends:** add by QR code or username, then add a friend straight into a group.
+- **Chain Five:** a board-and-card game the group plays online, each player on their own phone (the Chain Five tab). 2 to 12 players, up to 3 on their own or 2 to 3 teams; play a card, place a chip, make lines of five; Jacks are wild or take a chip off. The database deals, keeps every hand secret and checks each move (migration `20261225120000_chain_five.sql`; the tab says so until it is in production).
 - **Other games:** an admin adds Ludo, Carrom, Chess, UNO, Teen Patti, Rung, Spades, Tekken... or any name. Only the finishing order is saved, and each game has its own rating table.
 
 ### Sharing and going public
@@ -89,7 +90,7 @@ Taken on a local test run, 24 December 2026, in the current look: black and whit
 
 ### App
 - Installable on Android and iPhone (PWA), with **push notifications** for friend requests, challenges, disputes and join requests.
-- Sign in with email and password, or Google. Pick the app's look (Black and white, or Galaxy; kept on the device, see `frontend/src/lib/theme.ts`), change username or delete the account at `/account`; a deleted account's players stay in their groups as guests.
+- Sign in with email and password, or Google. Pick the app's look (Black and white, Galaxy or Warm Sunset; kept on the device, see `frontend/src/lib/theme.ts`), change username or delete the account at `/account`; a deleted account's players stay in their groups as guests.
 
 ## Who uses it
 
