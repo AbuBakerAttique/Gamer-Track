@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import {
   Confirm,
   Crown,
@@ -28,6 +28,7 @@ import {
   cardName,
   isCorner,
   isDead,
+  isJack,
   isOneEyed,
   isRed,
   isTwoEyed,
@@ -235,7 +236,7 @@ function NoGame({ last }: { last: ChainGame | null }) {
         </p>
         <button
           type="button"
-          className="btn btn-primary self-start"
+          className="btn-primary self-start"
           disabled={busy}
           onClick={() => go(() => db().chainCreate(view.id))}
         >
@@ -317,7 +318,7 @@ function Lobby({ game }: { game: ChainGame }) {
           {!joined && (
             <button
               type="button"
-              className="btn btn-primary"
+              className="btn-primary"
               disabled={busy || full}
               onClick={() => go(() => db().chainJoin(game.id))}
             >
@@ -337,7 +338,7 @@ function Lobby({ game }: { game: ChainGame }) {
           {host && (
             <button
               type="button"
-              className="btn btn-primary"
+              className="btn-primary"
               disabled={busy || options.length === 0}
               onClick={() => go(() => db().chainStart(game.id, teams))}
             >
@@ -389,6 +390,8 @@ function Playing({ game, hand }: { game: ChainGame; hand: string[] }) {
   const names = useNames();
   const { busy, error, go, setError } = useMove();
   const [selected, setSelected] = useState<string | null>(null);
+  // A space tapped but not played yet: the move waits for "Place chip", so a slip costs nothing.
+  const [pending, setPending] = useState<{ card: string; cell: number } | null>(null);
   const [ending, setEnding] = useState(false);
 
   const seat = game.seats.indexOf(userId);
@@ -396,20 +399,61 @@ function Playing({ game, hand }: { game: ChainGame; hand: string[] }) {
   const team = playing ? teamOfSeat(seat, game.teams) : -1;
   const myTurn = game.status === "playing" && seat === game.turn;
   const card = selected && hand.includes(selected) ? selected : null;
-  const targets = new Set(
-    card && myTurn ? playableCells(card, game.board, team, game.locked) : [],
-  );
+  // Which card goes on each glowing space. With a card picked, only its spaces. With none picked,
+  // every space an ordinary card in the hand fits, so a turn is one tap on the board.
+  const cardFor = new Map<number, string>();
+  if (myTurn) {
+    const cards = card ? [card] : hand.filter((c) => !isJack(c));
+    for (const c of cards) for (const cell of playableCells(c, game.board, team, game.locked)) if (!cardFor.has(cell)) cardFor.set(cell, c);
+  }
+  const targets = new Set(cardFor.keys());
+  const move = pending && myTurn && hand.includes(pending.card) && cardFor.get(pending.cell) === pending.card ? pending : null;
   const host = game.createdBy === userId || admin;
   const need = linesToWin(game.teams);
   const done = game.status === "done";
   const turnTeam = teamOfSeat(game.turn, game.teams);
   const last = game.lastMove;
+  const hasJack = hand.some(isJack);
+  const deadCards = hand.filter((c) => isDead(c, game.board));
 
-  async function play(cell: number) {
-    if (!card || !targets.has(cell)) return;
-    const ok = await go(() => db().chainPlay(game.id, card, cell));
-    if (ok) setSelected(null);
+  function pick(cell: number) {
+    const c = cardFor.get(cell);
+    if (!c) return;
+    setError("");
+    setPending({ card: c, cell });
   }
+
+  async function play() {
+    if (!move) return;
+    const ok = await go(() => db().chainPlay(game.id, move.card, move.cell));
+    if (ok) {
+      setSelected(null);
+      setPending(null);
+    }
+  }
+
+  // What to do right now, in one line above the board.
+  const guide = done
+    ? null
+    : !playing
+      ? "You're watching this game."
+      : !myTurn
+        ? `Waiting for ${names(game.seats[game.turn])} to play. Plan your next move with your cards below.`
+        : card && isOneEyed(card)
+          ? targets.size
+            ? "Tap an opponent's chip to take it off."
+            : "No chip can be taken off right now. Pick another card."
+          : card && isTwoEyed(card)
+            ? "Wild Jack: tap any open space."
+            : card && isDead(card, game.board)
+              ? "Both spaces for this card are taken. Swap it for a new one below."
+              : card
+                ? `Tap a glowing ${cardLabel(card)} space.`
+                : targets.size
+                  ? "Your turn! Tap a glowing space to put your chip there."
+                  : hasJack
+                    ? "None of your cards fit an open space. Pick a Jack below."
+                    : "None of your cards fit. Swap a dead card below.";
 
   return (
     <div className="flex flex-col gap-4 lg:flex-row lg:items-start">
@@ -443,7 +487,39 @@ function Playing({ game, hand }: { game: ChainGame; hand: string[] }) {
             ))}
           </ul>
         </div>
-        <BoardGrid game={game} targets={targets} onPick={play} busy={busy} />
+        <HowToPlay />
+        {guide && (
+          <p className={`rounded-2xl px-4 py-3 text-base font-semibold ${myTurn ? "bg-accent text-on-accent" : "bg-white/6"}`} aria-live="polite">
+            {guide}
+          </p>
+        )}
+        <BoardGrid game={game} targets={targets} onPick={pick} busy={busy} pending={move} team={team} />
+        {move && (
+          // Phones: pinned above the tab bar, so it shows wherever the tapped space was. Computers: under the board.
+          <div
+            className="flex flex-wrap items-center gap-3 rounded-[22px] border-2 border-accent bg-background p-3 shadow-2xl max-lg:animate-slide-in max-lg:fixed max-lg:inset-x-3 max-lg:bottom-24 max-lg:z-40"
+            role="group"
+            aria-label="Your move"
+          >
+            <span className="w-10 shrink-0">
+              <HandCard card={move.card} selected={false} dead={false} disabled onClick={() => {}} />
+            </span>
+            <p className="min-w-0 flex-1 font-semibold">
+              {isOneEyed(move.card)
+                ? `Take this ${TEAM_COLOURS[Number(game.board[move.cell])].name.toLowerCase()} chip off with the ${cardLabel(move.card)}?`
+                : `Put your chip on the ${cardLabel(BOARD[move.cell])}${isTwoEyed(move.card) ? ` with the wild ${cardLabel(move.card)}` : ""}?`}
+            </p>
+            <div className="flex gap-2 max-sm:w-full max-sm:[&>*]:flex-1">
+              <button type="button" className="btn" onClick={() => setPending(null)} disabled={busy}>
+                Cancel
+              </button>
+              <button type="button" className="btn-primary" onClick={play} disabled={busy}>
+                {isOneEyed(move.card) ? "Take it off" : "Place chip"}
+              </button>
+            </div>
+            {error && <ErrorNote message={error} />}
+          </div>
+        )}
         {last && (
           <p className="text-sm text-muted">
             Last: {names(game.seats[last.seat])}{" "}
@@ -479,25 +555,13 @@ function Playing({ game, hand }: { game: ChainGame; hand: string[] }) {
                     disabled={done}
                     onClick={() => (
                       setError(""),
+                      setPending(null),
                       setSelected(card === c ? null : c)
                     )}
                   />
                 </li>
               ))}
             </ul>
-            {card && myTurn && !done && (
-              <p className="text-sm text-muted">
-                {isDead(card, game.board)
-                  ? "Both spaces for this card are taken."
-                  : targets.size === 0
-                    ? "Nowhere to play this card right now."
-                    : isOneEyed(card)
-                      ? "Tap an opponent's chip to take it off."
-                      : isTwoEyed(card)
-                        ? "Wild: tap any open space."
-                        : "Tap a glowing space to place your chip."}
-              </p>
-            )}
             {card && myTurn && !done && isDead(card, game.board) && (
               <button
                 type="button"
@@ -512,9 +576,10 @@ function Playing({ game, hand }: { game: ChainGame; hand: string[] }) {
                 {game.deadUsed ? "Already swapped this turn" : "Swap dead card"}
               </button>
             )}
-            {!myTurn && !done && (
+            {myTurn && !done && (
               <p className="text-sm text-muted">
-                Pick a card while you wait; you can play it on your turn.
+                {hasJack ? "Jacks: tap the Jack first, then the board. " : ""}
+                {deadCards.length > 0 ? "A dead card (both spaces taken) can be swapped: tap it." : "Or tap a card to see only its spaces."}
               </p>
             )}
             {error && <ErrorNote message={error} />}
@@ -575,6 +640,59 @@ function Playing({ game, hand }: { game: ChainGame; hand: string[] }) {
   );
 }
 
+const HOWTO_KEY = "gamenight-chain-howto";
+const howtoListeners = new Set<() => void>();
+const howtoSeen = () => {
+  try {
+    return localStorage.getItem(HOWTO_KEY) === "1";
+  } catch {
+    return true;
+  }
+};
+
+/** Three steps, shown above the board until "Got it" (kept on the device). */
+function HowToPlay() {
+  const seen = useSyncExternalStore(
+    (on) => (howtoListeners.add(on), () => howtoListeners.delete(on)),
+    howtoSeen,
+    () => true,
+  );
+  if (seen) return null;
+  const steps = [
+    ["Tap a glowing space", "Spaces that match a card in your hand glow on your turn. Tap one, then Place chip."],
+    ["Make lines of five", "Five of your chips in a row, across, down or diagonally. The star corners count for everyone."],
+    ["Jacks are special", "J♦ J♣ go anywhere. J♠ J♥ take an opponent's chip off. Tap the Jack first, then the board."],
+  ];
+  return (
+    <div className="card flex flex-col gap-3 p-4">
+      <h2 className="font-semibold">How to play</h2>
+      <ol className="grid gap-3 sm:grid-cols-3">
+        {steps.map(([title, body], i) => (
+          <li key={title} className="flex gap-3">
+            <span className="grid size-7 shrink-0 place-items-center rounded-full bg-accent text-sm font-bold text-on-accent">{i + 1}</span>
+            <span className="text-sm">
+              <span className="block font-semibold">{title}</span>
+              <span className="text-muted">{body}</span>
+            </span>
+          </li>
+        ))}
+      </ol>
+      <button
+        type="button"
+        className="btn self-start"
+        onClick={() => {
+          try {
+            localStorage.setItem(HOWTO_KEY, "1");
+          } catch {}
+          howtoListeners.forEach((on) => on());
+        }}
+      >
+        Got it
+      </button>
+    </div>
+  );
+}
+
 function NewGameButton() {
   const { view } = useGroupContext();
   const { busy, error, go } = useMove();
@@ -582,7 +700,7 @@ function NewGameButton() {
     <>
       <button
         type="button"
-        className="btn btn-primary"
+        className="btn-primary"
         disabled={busy}
         onClick={() => go(() => db().chainCreate(view.id))}
       >
@@ -634,11 +752,15 @@ function BoardGrid({
   targets,
   onPick,
   busy,
+  pending,
+  team,
 }: {
   game: ChainGame;
   targets: Set<number>;
   onPick: (cell: number) => void;
   busy: boolean;
+  pending: { card: string; cell: number } | null;
+  team: number;
 }) {
   const locked = new Set(game.locked);
   const lastCell = game.lastMove?.cell ?? null;
@@ -659,6 +781,7 @@ function BoardGrid({
               role="gridcell"
               aria-label={label}
               disabled={!target || busy}
+              aria-pressed={pending?.cell === cell || undefined}
               onClick={() => onPick(cell)}
               className={`chain-card @container relative aspect-[5/7] overflow-hidden rounded-[5px] sm:rounded-lg ${corner ? "chain-corner" : ""} ${
                 target ? "z-10 cursor-pointer chain-glow" : ""
@@ -672,6 +795,14 @@ function BoardGrid({
                 <BoardCard card={c} faded={chip !== ""} />
               )}
               {chip !== "" && <Chip team={Number(chip)} locked={locked.has(cell)} />}
+              {pending?.cell === cell &&
+                (isOneEyed(pending.card) ? (
+                  <span aria-hidden className="absolute inset-0 flex items-center justify-center text-[70cqw] font-black text-[#fff] drop-shadow-[0_1px_2px_rgb(0_0_0/0.8)]">
+                    ×
+                  </span>
+                ) : (
+                  <Chip team={team} locked={false} ghost />
+                ))}
             </button>
           );
         })}
@@ -730,14 +861,17 @@ function BoardCard({ card, faded }: { card: string; faded: boolean }) {
   );
 }
 
-/** A poker chip in the team's colour: striped edge, inner ring; a gold ring once it is part of a line. */
-function Chip({ team, locked }: { team: number; locked: boolean }) {
+/** A poker chip in the team's colour, seen from above at a slight tilt: a thick striped edge, an inlaid
+ * centre and a shine. A gold ring once it is part of a line; see-through while a move waits for "Place chip". */
+function Chip({ team, locked, ghost = false }: { team: number; locked: boolean; ghost?: boolean }) {
   return (
     <span aria-hidden className="absolute inset-0 flex items-center justify-center">
       <span
-        className={`chain-chip relative aspect-square w-[84%] rounded-full ${locked ? "chain-chip-locked" : ""}`}
+        className={`chain-chip ${locked ? "chain-chip-locked" : ""} ${ghost ? "chain-chip-ghost" : ""}`}
         style={{ "--chip": TEAM_COLOURS[team].chip } as React.CSSProperties}
-      />
+      >
+        <span className="chain-chip-inlay" />
+      </span>
     </span>
   );
 }
