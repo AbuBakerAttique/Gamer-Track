@@ -13,6 +13,7 @@ import { monthName } from "@/lib/format";
 import {
   BOARD,
   HAND_SIZE,
+  POINTS_FOR_LOSS,
   POINTS_FOR_WIN,
   POINTS_PER_LINE,
   chainTable,
@@ -153,7 +154,8 @@ function PointsTable() {
       </div>
       <p className="text-sm text-muted">
         {POINTS_PER_LINE} for each line of five, {POINTS_FOR_WIN} more for the
-        win. Teammates share their team&apos;s points.
+        win, {-POINTS_FOR_LOSS} off for a loss. Teammates share their
+        team&apos;s points.
         {period === "month" && ` ${monthName(month)}, starting from 0.`}
       </p>
       {rows.length === 0 ? (

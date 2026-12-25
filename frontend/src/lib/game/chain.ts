@@ -134,22 +134,23 @@ export type ChainState = { game: ChainGame; hand: string[] } | null;
 export const linesOf = (game: ChainGame, team: number) => game.lines.filter((l) => l.team === team).length;
 
 // ---------------------------------------------------------------------------------------------
-// Points (owner's request, 25 December 2026): 5 for each line of five your team makes, and 5 more
-// for winning the game. In teams, every teammate gets the team's points. Only games that were won
+// Points (owner's request, 25 December 2026): 5 for each line of five your team makes, 5 more for
+// winning the game, and 5 off for losing it. In teams, every teammate gets the team's points. Only games that were won
 // count: a game ended early gives nobody points. The table starts at 0 each month (UTC), like the
 // group's other games, with an all-time total beside it.
 // ---------------------------------------------------------------------------------------------
 
 export const POINTS_PER_LINE = 5;
 export const POINTS_FOR_WIN = 5;
+export const POINTS_FOR_LOSS = -5;
 
 /** A finished game, as the points table needs it. */
 export type ChainResult = { id: string; seats: string[]; teams: number; lines: ChainLine[]; winner: number; finishedAt: string };
 
-/** What one game gives a team: 5 a line, and 5 for the win. */
+/** What one game gives a team: 5 a line, +5 for the win, -5 for a loss. */
 export function gamePoints(result: Pick<ChainResult, "lines" | "winner">, team: number) {
   const lines = result.lines.filter((l) => l.team === team).length;
-  return lines * POINTS_PER_LINE + (result.winner === team ? POINTS_FOR_WIN : 0);
+  return lines * POINTS_PER_LINE + (result.winner === team ? POINTS_FOR_WIN : POINTS_FOR_LOSS);
 }
 
 export type ChainPointsRow = { userId: string; points: number; lines: number; wins: number; played: number };
