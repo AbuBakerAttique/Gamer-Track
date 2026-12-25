@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Screen, TopBar } from "@/components/ui";
+import { Simple } from "@/components/points-list";
 
 export const metadata: Metadata = {
   title: "Chain Five rules",
@@ -123,20 +124,14 @@ export default function ChainFiveRules() {
         </Card>
         <Card>
           <h2 className="text-xl font-bold">Points</h2>
-          <P>
-            Every line of five your team makes is worth <b className="text-foreground">5 points</b>. Winning the game adds{" "}
-            <b className="text-foreground">5 more</b>, and losing takes <b className="text-foreground">5 off</b>. In teams, every teammate gets the
-            team&apos;s points. A game ended early gives nobody points.
-          </P>
-          <Examples
-            head={["Game", "Points"]}
+          <Simple
             rows={[
-              ["Win with 2 lines", "5 + 5 + 5 = 15"],
-              ["Win with 1 line (3 teams)", "5 + 5 = 10"],
-              ["Lose, having made 1 line", "5 − 5 = 0"],
-              ["Lose with no lines", "−5"],
+              ["Each line of five", "+5"],
+              ["Win", "+5"],
+              ["Lose", "−5"],
             ]}
           />
+          <P>In teams, every teammate gets the same points. A game ended early gives nobody points.</P>
           <P>Points add up in the Chain Five tab: a table for this month that starts from 0 on the 1st, and an all-time total.</P>
         </Card>
         <Card>

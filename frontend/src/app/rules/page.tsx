@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Screen, TopBar } from "@/components/ui";
+import { Simple } from "@/components/points-list";
 
 export const metadata: Metadata = { title: "How points work", description: "How GameNight counts points, ratings, seasons, streaks and badges." };
 
@@ -73,44 +74,28 @@ export default function Rules() {
 
       <div className="grid gap-4 lg:grid-cols-2 lg:items-start">
         <Section id="points" title="Goal Points">
-          <P>
-            Every match gives you points: <b className="text-foreground">win 3, draw 1, loss 0</b>, plus <b className="text-foreground">1 point for every goal you score</b>. So
-            even in a loss, your goals still count.
-          </P>
-          <Examples
-            head={["Your result", "Result", "Goals", "Points"]}
+          <Simple
             rows={[
-              ["Win 3-1", 3, 3, 6],
-              ["Win 1-0", 3, 1, 4],
-              ["Draw 2-2", 1, 2, 3],
-              ["Draw 2-2, won on penalties", 2, 2, 4],
-              ["Lose 2-4", 0, 2, 2],
-              ["Lose 0-3", 0, 0, 0],
+              ["Each goal you score", "+1"],
+              ["Win", "+3"],
+              ["Draw", "+1"],
+              ["Draw, won on penalties", "+2"],
+              ["Lose", "0"],
             ]}
           />
-          <P>The Goal Points table is ordered by points, then goal difference, then wins. Switch to it with &ldquo;Goal Points&rdquo; on the Table tab.</P>
+          <P>Switch to it with &ldquo;Goal Points&rdquo; on the Table tab.</P>
         </Section>
 
         <Section id="rating" title="Rating (the main table)">
-          <P>
-            Everyone starts at <b className="text-foreground">0</b>. Every goal you score is <b className="text-foreground">+5</b>. Win and you get{" "}
-            <b className="text-foreground">+10</b> more; lose and you get <b className="text-foreground">−10</b>. Goals you concede cost nothing, so the loser
-            still earns 5 for every goal they score. It does not matter who is higher in the table.
-          </P>
-          <Examples
-            head={["Match", "You", "Them"]}
+          <Simple
             rows={[
-              ["Win 1-0", "+15", "−10"],
-              ["Win 3-1", "+25", "−5"],
-              ["Win 5-0", "+35", "−10"],
-              ["Draw 2-2", "+10", "+10"],
-              ["Lose 2-4", "0", "+30"],
+              ["Each goal you score", "+5"],
+              ["Win", "+10"],
+              ["Lose", "−10"],
+              ["Draw", "0"],
             ]}
           />
-          <P>A penalty shootout after a draw does not change the rating: it stays a draw, so each side gets just 5 a goal.</P>
-          <P>
-            <b className="text-foreground">2v2:</b> both teammates get their side&apos;s points. 1v1 and 2v2 have separate ratings and tables.
-          </P>
+          <P>Everyone starts at 0. In 2v2, both teammates get the same points.</P>
         </Section>
 
         <Section id="halves" title="⏱️ Different half lengths">
