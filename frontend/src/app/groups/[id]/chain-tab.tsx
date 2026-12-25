@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { Confirm, ErrorNote, Icon, Segmented, useAction } from "@/components/ui";
 import {
@@ -79,6 +80,9 @@ function Rules() {
         <li>A dead card (both its spaces taken) can be swapped for a new one, once a turn, before you play.</li>
         <li>2, 3, 4, 6, 8, 9, 10 or 12 players. Up to 3 play on their own; more play in 2 or 3 teams, seated so teams take turns.</li>
       </ul>
+      <Link href="/rules#chain" className="mt-3 inline-block font-semibold text-accent underline">
+        Full rules
+      </Link>
     </details>
   );
 }
