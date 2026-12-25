@@ -9,9 +9,14 @@ import {
   Segmented,
   useAction,
 } from "@/components/ui";
+import { monthName } from "@/lib/format";
 import {
   BOARD,
   HAND_SIZE,
+  POINTS_FOR_WIN,
+  POINTS_PER_LINE,
+  chainTable,
+  gamePoints,
   PLAYER_COUNTS,
   SIZE,
   TEAM_COLOURS,
@@ -123,6 +128,62 @@ function Rules() {
   );
 }
 
+/** Chain Five points: 5 a line and 5 for the win, this month (from 0) or all time. */
+function PointsTable() {
+  const { data, userId } = useGroupContext();
+  const names = useNames();
+  const [period, setPeriod] = useState<"month" | "all">("month");
+  const results = data.chainResults ?? [];
+  const month = new Date().toISOString().slice(0, 7);
+  const rows = chainTable(results, period === "month" ? month : undefined);
+  if (!results.length) return null;
+  return (
+    <section className="card flex flex-col gap-3 p-5">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="display text-2xl">Points</h2>
+        <Segmented<"month" | "all">
+          label="Period"
+          value={period}
+          onChange={setPeriod}
+          options={[
+            { value: "month", label: "This month" },
+            { value: "all", label: "All time" },
+          ]}
+        />
+      </div>
+      <p className="text-sm text-muted">
+        {POINTS_PER_LINE} for each line of five, {POINTS_FOR_WIN} more for the
+        win. Teammates share their team&apos;s points.
+        {period === "month" && ` ${monthName(month)}, starting from 0.`}
+      </p>
+      {rows.length === 0 ? (
+        <p className="text-sm text-muted">No games won yet this month.</p>
+      ) : (
+        <ol className="flex flex-col gap-1">
+          {rows.map((r, i) => (
+            <li
+              key={r.userId}
+              className={`flex min-h-11 items-center gap-3 rounded-2xl px-4 ${r.userId === userId ? "bg-accent/12" : "bg-white/6"}`}
+            >
+              <span className="w-5 text-muted tabular-nums">{i + 1}</span>
+              <span className="min-w-0 flex-1 truncate font-semibold">
+                {names(r.userId)}
+              </span>
+              <span className="text-xs whitespace-nowrap text-muted">
+                {r.lines} {r.lines === 1 ? "line" : "lines"} · {r.wins}{" "}
+                {r.wins === 1 ? "win" : "wins"}
+              </span>
+              <span className="w-10 text-right font-bold tabular-nums">
+                {r.points}
+              </span>
+            </li>
+          ))}
+        </ol>
+      )}
+    </section>
+  );
+}
+
 function NoGame({ last }: { last: ChainGame | null }) {
   const { view } = useGroupContext();
   const names = useNames();
@@ -146,6 +207,14 @@ function NoGame({ last }: { last: ChainGame | null }) {
               .map(names)
               .join(", ")}
           </p>
+          <p className="text-sm text-muted">
+            Points:{" "}
+            {Array.from(
+              { length: last.teams },
+              (_, t) =>
+                `${TEAM_COLOURS[t].name} ${gamePoints({ lines: last.lines, winner: last.winner! }, t)}`,
+            ).join(" · ")}
+          </p>
         </div>
       )}
       <div className="card flex flex-col gap-3 p-5">
@@ -164,6 +233,7 @@ function NoGame({ last }: { last: ChainGame | null }) {
         </button>
         {error && <ErrorNote message={error} />}
       </div>
+      <PointsTable />
       <Rules />
     </div>
   );
@@ -287,6 +357,7 @@ function Lobby({ game }: { game: ChainGame }) {
         )}
         {error && <ErrorNote message={error} />}
       </div>
+      <PointsTable />
       <Rules />
       <Confirm
         open={ending}

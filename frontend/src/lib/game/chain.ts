@@ -132,3 +132,45 @@ export type ChainState = { game: ChainGame; hand: string[] } | null;
 
 /** Lines each team has finished. */
 export const linesOf = (game: ChainGame, team: number) => game.lines.filter((l) => l.team === team).length;
+
+// ---------------------------------------------------------------------------------------------
+// Points (owner's request, 25 December 2026): 5 for each line of five your team makes, and 5 more
+// for winning the game. In teams, every teammate gets the team's points. Only games that were won
+// count: a game ended early gives nobody points. The table starts at 0 each month (UTC), like the
+// group's other games, with an all-time total beside it.
+// ---------------------------------------------------------------------------------------------
+
+export const POINTS_PER_LINE = 5;
+export const POINTS_FOR_WIN = 5;
+
+/** A finished game, as the points table needs it. */
+export type ChainResult = { id: string; seats: string[]; teams: number; lines: ChainLine[]; winner: number; finishedAt: string };
+
+/** What one game gives a team: 5 a line, and 5 for the win. */
+export function gamePoints(result: Pick<ChainResult, "lines" | "winner">, team: number) {
+  const lines = result.lines.filter((l) => l.team === team).length;
+  return lines * POINTS_PER_LINE + (result.winner === team ? POINTS_FOR_WIN : 0);
+}
+
+export type ChainPointsRow = { userId: string; points: number; lines: number; wins: number; played: number };
+
+/**
+ * The points table: everyone who played, most points first (then more wins, then fewer games). With a
+ * month ("2026-12"), only games finished that month.
+ */
+export function chainTable(results: ChainResult[], month?: string): ChainPointsRow[] {
+  const rows = new Map<string, ChainPointsRow>();
+  for (const r of results) {
+    if (month && r.finishedAt.slice(0, 7) !== month) continue;
+    r.seats.forEach((userId, seat) => {
+      const team = teamOfSeat(seat, r.teams);
+      const row = rows.get(userId) ?? { userId, points: 0, lines: 0, wins: 0, played: 0 };
+      row.points += gamePoints(r, team);
+      row.lines += r.lines.filter((l) => l.team === team).length;
+      row.wins += r.winner === team ? 1 : 0;
+      row.played += 1;
+      rows.set(userId, row);
+    });
+  }
+  return [...rows.values()].sort((a, b) => b.points - a.points || b.wins - a.wins || a.played - b.played || a.userId.localeCompare(b.userId));
+}

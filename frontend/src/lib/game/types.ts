@@ -1,6 +1,6 @@
 // Types for GameNight's data (as read from Supabase) and for what the screens show.
 import type { CardResult, Game } from "./card-games";
-import type { ChainState } from "./chain";
+import type { ChainResult, ChainState } from "./chain";
 
 export type Mode = "fair" | "winner" | "round_robin" | "random";
 export type Size = 1 | 2;
@@ -111,6 +111,8 @@ export type GroupData = {
    * undefined when the database has no Chain Five yet (its migration is not pushed).
    */
   chain?: ChainState;
+  /** Chain Five games that were won, for the points table. Empty when the database has no Chain Five yet. */
+  chainResults?: ChainResult[];
 };
 
 /** A table row. Ratings start at 0 each season. */

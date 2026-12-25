@@ -122,6 +122,23 @@ export default function ChainFiveRules() {
           </P>
         </Card>
         <Card>
+          <h2 className="text-xl font-bold">Points</h2>
+          <P>
+            Every line of five your team makes is worth <b className="text-foreground">5 points</b>, and winning the game is worth{" "}
+            <b className="text-foreground">5 more</b>. In teams, every teammate gets the team&apos;s points. A game ended early gives nobody points.
+          </P>
+          <Examples
+            head={["Game", "Points"]}
+            rows={[
+              ["Win with 2 lines", "5 + 5 + 5 = 15"],
+              ["Win with 1 line (3 teams)", "5 + 5 = 10"],
+              ["Lose, having made 1 line", "5"],
+              ["Lose with no lines", "0"],
+            ]}
+          />
+          <P>Points add up in the Chain Five tab: a table for this month that starts from 0 on the 1st, and an all-time total.</P>
+        </Card>
+        <Card>
           <h2 className="text-xl font-bold">Tips and manners</h2>
           <ul className="flex list-disc flex-col gap-1.5 pl-5 text-sm leading-relaxed text-muted">
             <li>Keep your hand secret, even from your teammates: no telling them which cards you hold or where to play.</li>

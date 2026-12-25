@@ -19,7 +19,7 @@ import type {
 import type { PublicGroupData, PublicGroupSummary, SharedCard } from "./game/cards";
 import type { Challenge, GlobalData, MyGlobal } from "./game/global";
 import type { CardResult, Game, GameFormat } from "./game/card-games";
-import type { ChainGame, ChainState } from "./game/chain";
+import type { ChainGame, ChainLine, ChainResult, ChainState } from "./game/chain";
 
 /** A friend, a request sent to you, or one you sent. */
 export type Friend = { id: string; username: string; status: "friend" | "received" | "sent"; since: string };
@@ -205,7 +205,7 @@ export function gameData(db: SupabaseClient, options: { afterNotify?: () => void
 
   /** Everything about one group, or null when it does not exist or is not the user's. */
   async function group(id: string, userId: string): Promise<GroupData | null> {
-    const [g, players, sessions, matches, requests, games, cardResults, chain] = await Promise.all([
+    const [g, players, sessions, matches, requests, games, cardResults, chain, chainResults] = await Promise.all([
       db.from("groups").select(GROUP_COLUMNS).eq("id", id).maybeSingle(),
       db.from("players").select("*").eq("group_id", id).order("created_at"),
       db.from("sessions").select("*").eq("group_id", id).order("started_at"),
@@ -214,6 +214,7 @@ export function gameData(db: SupabaseClient, options: { afterNotify?: () => void
       db.from("games").select("*").eq("group_id", id).order("created_at"),
       db.from("card_results").select("*").eq("group_id", id).order("played_at"),
       chainState(id, userId),
+      chainResultsOf(id),
     ]);
     const row = check(g) as Row | null;
     if (!row) return null;
@@ -230,7 +231,28 @@ export function gameData(db: SupabaseClient, options: { afterNotify?: () => void
       games: (check(games) as Row[]).map(gameFrom),
       cardResults: (check(cardResults) as Row[]).map(cardResultFrom),
       chain,
+      chainResults,
     };
+  }
+
+  /** The group's won Chain Five games, for the points table. Empty, never an error, without Chain Five. */
+  async function chainResultsOf(groupId: string): Promise<ChainResult[]> {
+    const games = await db
+      .from("chain_games")
+      .select("id, seats, teams, lines, winner, finished_at")
+      .eq("group_id", groupId)
+      .eq("status", "done")
+      .not("winner", "is", null)
+      .order("finished_at");
+    if (games.error) return [];
+    return (games.data as Row[]).map((r) => ({
+      id: r.id as string,
+      seats: r.seats as string[],
+      teams: r.teams as number,
+      lines: (r.lines as ChainLine[]) ?? [],
+      winner: r.winner as number,
+      finishedAt: iso(r.finished_at),
+    }));
   }
 
   /**

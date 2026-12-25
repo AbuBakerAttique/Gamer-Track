@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
-import { BOARD, CORNERS, HAND_SIZE, PLAYER_COUNTS, RANKS, SIZE, SUITS, isDead, linesToWin, playableCells, teamOfSeat, teamOptions } from "../src/lib/game/chain";
+import { BOARD, CORNERS, HAND_SIZE, PLAYER_COUNTS, RANKS, SIZE, SUITS, chainTable, gamePoints, isDead, linesToWin, playableCells, teamOfSeat, teamOptions } from "../src/lib/game/chain";
 
 const empty = () => Array<string>(SIZE * SIZE).fill("");
 const cellsOf = (card: string) => BOARD.flatMap((c, i) => (c === card ? [i] : []));
@@ -71,4 +71,20 @@ describe("Chain Five players", () => {
     assert.equal(linesToWin(2), 2);
     assert.equal(linesToWin(3), 1);
   });
+});
+
+test("points: 5 a line, 5 for the win, shared by the team, by month", () => {
+  const line = (team: number) => ({ team, cells: [1, 2, 3, 4, 5] });
+  // 4 players, 2 teams: seats a, c are team 0; b, d team 1. Team 0 wins with 2 lines, team 1 made 1.
+  const won = { id: "g1", seats: ["a", "b", "c", "d"], teams: 2, lines: [line(0), line(1), line(0)], winner: 0, finishedAt: "2026-12-25T20:00:00Z" };
+  assert.equal(gamePoints(won, 0), 15);
+  assert.equal(gamePoints(won, 1), 5);
+  // 3 on their own: b wins with its one line.
+  const solo = { id: "g2", seats: ["a", "b", "e"], teams: 3, lines: [line(1)], winner: 1, finishedAt: "2027-01-02T20:00:00Z" };
+  const all = chainTable([won, solo]);
+  assert.deepEqual(
+    all.map((r) => [r.userId, r.points, r.lines, r.wins, r.played]),
+    [["c", 15, 2, 1, 1], ["a", 15, 2, 1, 2], ["b", 15, 2, 1, 2], ["d", 5, 1, 0, 1], ["e", 0, 0, 0, 1]],
+  );
+  assert.deepEqual(chainTable([won, solo], "2027-01").map((r) => [r.userId, r.points]), [["b", 10], ["a", 0], ["e", 0]]);
 });
