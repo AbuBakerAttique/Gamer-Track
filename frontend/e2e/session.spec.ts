@@ -94,6 +94,8 @@ test("unticking a player in who is here shows straight away", async () => {
 test("a saved match can have its players changed from tonight so far", async () => {
   await page.getByRole("button", { name: "Enter result" }).filter({ visible: true }).click();
   await page.getByRole("button", { name: "Save", exact: true }).click();
+  // The full-time summary (points for each side) opens over the page after a save.
+  await page.getByRole("dialog", { name: "Full time" }).getByRole("button", { name: "Done" }).click();
   const edit = page.getByRole("button", { name: /^Edit / }).filter({ visible: true }).first();
   await expect(edit).toBeVisible({ timeout: 10_000 });
   await edit.click();
