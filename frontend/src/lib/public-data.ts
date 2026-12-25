@@ -3,6 +3,7 @@
 // (supabase/migrations/20261222090000_sharing.sql).
 import { cache } from "react";
 import type { PublicGroupData, PublicGroupSummary, SharedCard } from "./game/cards";
+import type { ChainResult } from "./game/chain";
 import type { GlobalData } from "./game/global";
 import { publicClient, supabaseConfigured } from "./supabase";
 
@@ -25,3 +26,6 @@ export const publicGroups = cache(async () => (await call<PublicGroupSummary[]>(
 
 /** The global table's data, limited to players with a public profile. */
 export const publicGlobal = cache(async () => (await call<GlobalData>("public_global_data")) ?? { players: [], matches: [] });
+
+/** Won Chain Five games for the global table: only public players are named, anyone else's seat is "". */
+export const publicChain = cache(async () => (await call<ChainResult[]>("public_chain_data")) ?? []);
