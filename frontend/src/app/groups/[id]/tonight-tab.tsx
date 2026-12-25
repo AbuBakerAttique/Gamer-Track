@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { RandomDraw } from "@/components/random-draw";
+import { drawSides, playSides, type Sides } from "./random-match";
 import { useSoundUnlock } from "@/lib/sound";
 import { ShareCardButton } from "@/components/share-card";
 import {
@@ -18,7 +19,7 @@ import {
 import { monthName, ordinal, plural, shortDate } from "@/lib/format";
 import { seasonsPlayed } from "@/lib/game/cards";
 import { START, seasonOf } from "@/lib/game/rankings";
-import { bestSplit, seededShuffle, withTeamsInOrder } from "@/lib/game/queue";
+import { bestSplit, withTeamsInOrder } from "@/lib/game/queue";
 import type { Match, Mode, Size } from "@/lib/game/types";
 import { useSharingConfigured } from "@/lib/share";
 import { db } from "@/lib/supabase";
@@ -203,35 +204,10 @@ function LiveSession() {
     e("enter-slide-r", 0.91, 0.95),
   ];
 
-  // Plays exactly these players next. Everyone else who is here sits this one out, so every phone
-  // and the TV suggest the same match. Used by "Change players" and "Random match".
-  const playThese = async (
-    sides: { sideA: string[]; sideB: string[] },
-    reason?: string,
-  ) => {
-    // Everyone else who is here sits this one out, so every phone and the TV suggest
-    // exactly these players. Saving the result clears it, as with any skip.
-    const picked = [...sides.sideA, ...sides.sideB];
-    const stillSkipped = picked.filter((id) => session.skipped.includes(id));
-    // 2v2: the order of who is here carries the teams to every screen (see suggest).
-    // 2v2 and round robin: the order of who is here carries the sides to every screen (see suggest).
-    const ordered =
-      session.size === 2 || session.mode === "round_robin"
-        ? withTeamsInOrder(session.present, sides.sideA, sides.sideB)
-        : session.present;
-    if (stillSkipped.length) {
-      // A skip cannot be undone directly: leaving and coming back clears it.
-      await db().setSession(
-        view.id,
-        session.mode,
-        session.size,
-        session.present.filter((id) => !stillSkipped.includes(id)),
-      );
-    }
-    if (stillSkipped.length || ordered.join() !== session.present.join())
-      await db().setSession(view.id, session.mode, session.size, ordered);
-    const others = session.present.filter((id) => !picked.includes(id));
-    if (others.length) await db().skip(view.id, others);
+  // Plays exactly these players next (see playSides), and shows them here at once.
+  // Used by "Change players" and "Random match".
+  const playThese = async (sides: Sides, reason?: string) => {
+    await playSides(view.id, session, sides);
     setChosen({
       ...sides,
       matches: sessionMatches.length,
@@ -241,31 +217,15 @@ function LiveSession() {
     await reload();
   };
 
-  // Random match: draws the next match from everyone who is here, not the same match as now when
-  // others could play. Saved like "Change players", so it needs no database change.
+  // Random match: drawn from everyone who is here, saved like "Change players".
   const randomMatch = () =>
     run(async () => {
-      const size = session.size;
-      const pool = session.present;
-      if (pool.length < size * 2) return;
-      const now = s ? [...s.sideA, ...s.sideB].sort().join() : "";
-      let draw = seededShuffle(pool, Math.floor(Math.random() * 2 ** 32));
-      for (
-        let i = 0;
-        i < 20 &&
-        pool.length > size * 2 &&
-        draw
-          .slice(0, size * 2)
-          .sort()
-          .join() === now;
-        i++
-      ) {
-        draw = seededShuffle(pool, Math.floor(Math.random() * 2 ** 32));
-      }
+      const sides = drawSides(session, s);
+      if (!sides) return;
       setRandomPressed(true);
       await playThese(
-        { sideA: draw.slice(0, size), sideB: draw.slice(size, size * 2) },
-        `Drawn at random from the ${pool.length} who are here.`,
+        sides,
+        `Drawn at random from the ${session.present.length} who are here.`,
       );
       setRandomPressed(false);
     });

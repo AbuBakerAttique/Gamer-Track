@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
 import { RandomDraw } from "@/components/random-draw";
 import { SignedIn } from "@/components/signed-in";
 import { useSoundUnlock } from "@/lib/sound";
-import { Icon, signed } from "@/components/ui";
+import { Icon, signed, useAction } from "@/components/ui";
 import { monthName, plural } from "@/lib/format";
 import {
   TEAM_COLOURS,
@@ -24,6 +24,8 @@ import {
 import type { MatchView } from "@/lib/game/types";
 import { useGroupContext } from "../context";
 import { GroupLoader } from "../group-screen";
+import { MatchSheet, type MatchDraft } from "../match-form";
+import { drawSides, playSides } from "../random-match";
 
 export default function TvScreen() {
   return (
@@ -42,7 +44,7 @@ export default function TvScreen() {
  * table, in type big enough to read from the sofa. Updates live, like the rest of the group.
  */
 function Tv() {
-  const { view, name, data, profiles } = useGroupContext();
+  const { view, name, data, profiles, admin, reload } = useGroupContext();
   const board = tvBoard(view);
   const team = (ids: string[]) => ids.map(name).join(" + ");
   const flash = useFullTime(view.matches[0]);
@@ -59,10 +61,37 @@ function Tv() {
   const pairKey = now ? [...now.sideA, ...now.sideB].join() : "";
   const [prevKey, setPrevKey] = useState(pairKey);
   const [spinFor, setSpinFor] = useState<string | null>(null);
+  // Admins can draw a random match from here too; it rolls on this screen in any mode.
+  const [randomPressed, setRandomPressed] = useState(false);
+  const random = useAction();
   if (pairKey !== prevKey) {
     setPrevKey(pairKey);
-    setSpinFor(pairKey && view.session?.mode === "random" ? pairKey : null);
+    setSpinFor(
+      pairKey && (view.session?.mode === "random" || randomPressed)
+        ? pairKey
+        : null,
+    );
+    setRandomPressed(false);
   }
+  // Enter result: admins, or a player in the match, as on the Tonight tab. Then Random draws the next.
+  const [draft, setDraft] = useState<MatchDraft | null>(null);
+  const canEnter =
+    !!view.session &&
+    !!now &&
+    (admin || [...now.sideA, ...now.sideB].includes(view.me));
+  const canDraw =
+    admin &&
+    !!view.session &&
+    view.session.present.length >= view.session.size * 2;
+  const randomMatch = () =>
+    random.run(async () => {
+      const session = view.session;
+      const sides = session && drawSides(session, now);
+      if (!session || !sides) return;
+      setRandomPressed(true);
+      await playSides(view.id, session, sides);
+      await reload();
+    });
   const spin = !!pairKey && spinFor === pairKey;
   const hereNames = (view.session?.present ?? []).map(name);
   const size = view.session?.size ?? 1;
@@ -126,6 +155,24 @@ function Tv() {
                           .filter(Boolean)
                           .join(" · ")}
                       </p>
+                      {(canDraw || canEnter) && (
+                        <TvActions
+                          onResult={
+                            canEnter
+                              ? () =>
+                                  now &&
+                                  setDraft({
+                                    sideA: now.sideA,
+                                    sideB: now.sideB,
+                                    size,
+                                  })
+                              : undefined
+                          }
+                          onRandom={canDraw ? randomMatch : undefined}
+                          busy={random.busy}
+                          error={random.error}
+                        />
+                      )}
                     </div>
                   ) : (
                     <div className="flex flex-col gap-[2vh]">
@@ -243,6 +290,7 @@ function Tv() {
         </main>
       </div>
 
+      <MatchSheet draft={draft} onClose={() => setDraft(null)} />
       {flash && <FullTime match={flash} team={team} />}
       {/* A random draw rolls after the full-time screen, so both are seen. */}
       {!flash && spin && now && (
@@ -260,6 +308,52 @@ function Tv() {
           moment={moment}
           userName={userName}
         />
+      )}
+    </div>
+  );
+}
+
+/** Under the match on the TV: enter its result, and draw a random match next (admins). */
+function TvActions({
+  onResult,
+  onRandom,
+  busy,
+  error,
+}: {
+  onResult?: () => void;
+  onRandom?: () => void;
+  busy: boolean;
+  error: string;
+}) {
+  const big =
+    "min-h-[clamp(3rem,7vh,5rem)] gap-[1vh] rounded-full px-[3vh] text-[clamp(1rem,2.6vh,2rem)]";
+  return (
+    <div className="flex flex-wrap items-center gap-[2vh] pt-[1vh]">
+      {onResult && (
+        <button
+          type="button"
+          className={`btn btn-primary ${big}`}
+          onClick={onResult}
+        >
+          Enter result
+          <Icon name="arrow" size={28} />
+        </button>
+      )}
+      {onRandom && (
+        <button
+          type="button"
+          className={`btn ${big}`}
+          disabled={busy}
+          onClick={onRandom}
+        >
+          <Icon name="shuffle" size={28} />
+          {busy ? "Drawing…" : "Random match"}
+        </button>
+      )}
+      {error && (
+        <span className="text-[clamp(0.9rem,2vh,1.4rem)] text-danger">
+          {error}
+        </span>
       )}
     </div>
   );
