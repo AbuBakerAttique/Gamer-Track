@@ -89,7 +89,7 @@ Taken on a local test run, 24 December 2026, in the current look: black and whit
 
 ### App
 - Installable on Android and iPhone (PWA), with **push notifications** for friend requests, challenges, disputes and join requests.
-- Sign in with email and password, or Google. Change username or delete the account at `/account`; a deleted account's players stay in their groups as guests.
+- Sign in with email and password, or Google. Pick the app's look (Black and white, or Galaxy; kept on the device, see `frontend/src/lib/theme.ts`), change username or delete the account at `/account`; a deleted account's players stay in their groups as guests.
 
 ## Who uses it
 
