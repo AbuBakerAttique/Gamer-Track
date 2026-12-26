@@ -663,7 +663,7 @@ function Playing({ game, hand }: { game: ChainGame; hand: string[] }) {
           {/* Phones: the hand stays at the bottom, above the tab bar; it turns into the Place chip question. */}
           <div aria-hidden className="h-44 lg:hidden" />
           <div
-            className={`fixed inset-x-3 bottom-[5.5rem] z-40 rounded-[22px] border-2 bg-background p-3 shadow-2xl lg:hidden ${move ? "border-accent" : "border-white/12"}`}
+            className={`fixed inset-x-3 bottom-[5.5rem] z-40 [@media(display-mode:standalone)]:bottom-[calc(max(0.5rem,calc(env(safe-area-inset-bottom)-0.5rem))+4.75rem)] rounded-[22px] border-2 bg-background p-3 shadow-2xl lg:hidden ${move ? "border-accent" : "border-white/12"}`}
           >
             {move ? (
               moveBar(move)
