@@ -682,7 +682,7 @@ function Playing({ game, hand }: { game: ChainGame; hand: string[] }) {
                 {deadCards.length > 0 ? "A dead card (both spaces taken) can be swapped: tap it." : "Or tap a card to see only its spaces."}
               </p>
             )}
-            {error && <ErrorNote message={error} />}
+            {error && !move && <ErrorNote message={error} />}
           </div>
         ) : (
           <div className="card p-4 text-sm text-muted">
