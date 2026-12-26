@@ -153,7 +153,7 @@ function check<T>(result: { data: T; error: { code?: string; message: string } |
 const chainGameFrom = (r: Row): ChainGame => ({
   id: r.id as string,
   groupId: r.group_id as string,
-  createdBy: r.created_by as string,
+  createdBy: (r.created_by as string | null) ?? null,
   status: r.status as ChainGame["status"],
   teams: r.teams as number,
   seats: r.seats as string[],

@@ -118,7 +118,8 @@ export type ChainMove =
 export type ChainGame = {
   id: string;
   groupId: string;
-  createdBy: string;
+  /** Null once whoever made it deleted their account. */
+  createdBy: string | null;
   status: ChainStatus;
   teams: number;
   /** User ids, in seat order. */

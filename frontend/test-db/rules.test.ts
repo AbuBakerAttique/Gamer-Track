@@ -1301,6 +1301,20 @@ describe("Chain Five", () => {
     assert.equal(g.turn, 1);
     assert.equal(g.lastMove?.kind, "skip");
   });
+
+  test("a won game stays when whoever made it deletes their account; an admin can end an open one", async () => {
+    const { ali, id, v, pid } = await hostel();
+    const hamza = await hamzaJoins(v.inviteCode!, pid("Hamza"));
+    const won = await hamza.data.chainCreate(id);
+    await ali.data.chainJoin(won);
+    await hamza.data.chainStart(won, 2);
+    assert.ifError((await admin.from("chain_games").update({ status: "done", winner: 0, finished_at: new Date().toISOString() }).eq("id", won)).error);
+    const open = await hamza.data.chainCreate(id);
+    await hamza.data.deleteAccount();
+    const left = await admin.from("chain_games").select("id, created_by").in("id", [won, open]).order("created_at");
+    assert.deepEqual(left.data, [{ id: won, created_by: null }, { id: open, created_by: null }]);
+    await ali.data.chainEnd(open);
+  });
 });
 
 /** The two spaces of a card on the Chain Five board. */
