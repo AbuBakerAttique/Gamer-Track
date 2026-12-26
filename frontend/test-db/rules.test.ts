@@ -1270,6 +1270,37 @@ describe("Chain Five", () => {
     assert.ifError((await admin.from("chain_games").update({ dead_used: true }).eq("id", game)).error);
     await refused(ali.data.chainDeadCard(game, "KD"), 400, /one dead card/);
   });
+
+  test("players who leave: the host passes on, the start drops them, and their turn can be skipped", async () => {
+    const { ali, id, v, pid } = await hostel();
+    const hamza = await hamzaJoins(v.inviteCode!, pid("Hamza"));
+    const bilal = await user("bilal");
+    assert.equal((await bilal.data.join(v.inviteCode!, pid("Bilal"))).status, "joined");
+    const state = async (u: User) => (await u.data.group(id, u.id))!.chain!.game;
+
+    // Ali made the game and leaves its lobby: Hamza is the host now and can start it.
+    const game = await ali.data.chainCreate(id);
+    await hamza.data.chainJoin(game);
+    await bilal.data.chainJoin(game);
+    await ali.data.chainLeave(game);
+    assert.equal((await state(hamza)).createdBy, hamza.id);
+    await ali.data.chainJoin(game);
+    // Bilal leaves the group from the lobby: starting deals only Hamza and Ali.
+    await bilal.data.leaveGroup(id);
+    await hamza.data.chainStart(game, 2);
+    let g = await state(hamza);
+    assert.deepEqual(g.seats, [hamza.id, ali.id]);
+
+    // Hamza's turn, and he is still here: nobody can skip him.
+    await arrange(game, { turn: 0 });
+    await refused(ali.data.chainSkip(game), 400, /still in the group/);
+    // He leaves the group: Ali skips his turn and plays on.
+    await hamza.data.leaveGroup(id);
+    await ali.data.chainSkip(game);
+    g = await state(ali);
+    assert.equal(g.turn, 1);
+    assert.equal(g.lastMove?.kind, "skip");
+  });
 });
 
 /** The two spaces of a card on the Chain Five board. */

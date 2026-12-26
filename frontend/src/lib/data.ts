@@ -298,6 +298,7 @@ export function gameData(db: SupabaseClient, options: { afterNotify?: () => void
     chainEnd: (game: string) => rpc("chain_end", { game }),
     chainPlay: (game: string, card: string, cell: number) => rpc("chain_play", { game, card, cell }),
     chainDeadCard: (game: string, card: string) => rpc("chain_dead_card", { game, card }),
+    chainSkip: (game: string) => rpc("chain_skip", { game }),
 
     createGroup: (name: string, guests: string[]) => rpc<string>("create_group", { name, guests }),
     updateGroup: (g: GroupRow) =>

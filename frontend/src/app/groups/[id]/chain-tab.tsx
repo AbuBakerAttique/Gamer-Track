@@ -85,6 +85,12 @@ function useMove() {
   return { ...action, go };
 }
 
+/** Whether someone in a game is still in the group (not left, removed, or gone with their account). */
+function useInGroup() {
+  const { data } = useGroupContext();
+  return (uid: string) => data.players.some((p) => p.userId === uid && !p.removedAt);
+}
+
 function useNames() {
   const { data, profiles, userId } = useGroupContext();
   return (uid: string) => {
@@ -474,6 +480,10 @@ function Playing({ game, hand }: { game: ChainGame; hand: string[] }) {
   const deadCards = hand.filter((c) => isDead(c, game.board));
   // No card can go anywhere: any card can be swapped, as often as it takes.
   const stuck = myTurn && !done && isStuck(hand, game.board, team, game.locked);
+  const inGroup = useInGroup();
+  // Whose turn it is left the group: anyone in the game can skip them, or the game would wait forever.
+  const gone = !done && !inGroup(game.seats[game.turn]);
+  const canSkip = gone && (playing || admin);
 
   function pick(cell: number) {
     const c = cardFor.get(cell);
@@ -543,7 +553,9 @@ function Playing({ game, hand }: { game: ChainGame; hand: string[] }) {
   // What to do right now, in one line above the board.
   const guide = done
     ? null
-    : !playing
+    : gone
+      ? `${names(game.seats[game.turn])} has left the group.${canSkip ? " Skip their turn to keep playing." : ""}`
+      : !playing
       ? "You're watching this game."
       : !myTurn
         ? `Waiting for ${names(game.seats[game.turn])} to play. Plan your next move with your cards below.`
@@ -614,18 +626,32 @@ function Playing({ game, hand }: { game: ChainGame; hand: string[] }) {
         {guide && (
           <p className={`rounded-2xl px-4 py-3 text-base font-semibold ${myTurn ? "bg-accent text-on-accent" : "bg-white/6"}`} aria-live="polite">
             {guide}
+            {canSkip && (
+              <button
+                type="button"
+                className="btn-primary mt-2 flex"
+                disabled={busy}
+                onClick={() => go(() => db().chainSkip(game.id))}
+              >
+                Skip their turn
+              </button>
+            )}
           </p>
         )}
+        {/* Players see errors with their cards; an admin watching sees them here. */}
+        {canSkip && !playing && error && <ErrorNote message={error} />}
         <BoardGrid game={game} targets={targets} onPick={pick} busy={busy} pending={move} team={team} />
         {move && <div className="card p-3 max-lg:hidden">{moveBar(move)}</div>}
         {last && (
           <p className="text-sm text-muted">
             Last: {names(game.seats[last.seat])}{" "}
-            {last.kind === "dead"
-              ? `swapped the ${cardName(last.card)} for a new card`
-              : last.kind === "remove"
-                ? `took a chip off with the ${cardName(last.card)}`
-                : `played the ${cardName(last.card)}`}
+            {last.kind === "skip"
+              ? "left the group: their turn was skipped"
+              : last.kind === "dead"
+                ? `swapped the ${cardName(last.card)} for a new card`
+                : last.kind === "remove"
+                  ? `took a chip off with the ${cardName(last.card)}`
+                  : `played the ${cardName(last.card)}`}
             {game.deckLeft >= 0 && ` · ${game.deckLeft} cards left in the deck`}
           </p>
         )}
@@ -673,6 +699,7 @@ function Playing({ game, hand }: { game: ChainGame; hand: string[] }) {
               >
                 <TeamDot team={teamOfSeat(i, game.teams)} size={10} />
                 {names(uid)}
+                {!inGroup(uid) && <span className="text-xs">(left)</span>}
                 {i === game.turn && !done && (
                   <span className="tag tag-live tag-plain ml-auto">Turn</span>
                 )}

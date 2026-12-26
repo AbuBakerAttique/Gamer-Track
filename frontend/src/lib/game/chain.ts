@@ -109,7 +109,10 @@ export const isDead = (card: string, board: Board) =>
 
 export type ChainLine = { team: number; cells: number[] };
 export type ChainStatus = "lobby" | "playing" | "done";
-export type ChainMove = { seat: number; card: string; cell: number | null; kind: "chip" | "remove" | "dead" };
+export type ChainMove =
+  | { seat: number; card: string; cell: number | null; kind: "chip" | "remove" | "dead" }
+  /** The turn of a player who left the group, skipped by someone else. */
+  | { seat: number; card: null; cell: null; kind: "skip" };
 
 /** A game as everyone in the group sees it. Hands are not here: each player reads only their own. */
 export type ChainGame = {
