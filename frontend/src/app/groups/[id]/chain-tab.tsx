@@ -31,6 +31,7 @@ import {
   isJack,
   isOneEyed,
   isRed,
+  isStuck,
   isTwoEyed,
   linesOf,
   rankOf,
@@ -471,6 +472,8 @@ function Playing({ game, hand }: { game: ChainGame; hand: string[] }) {
   const last = game.lastMove;
   const hasJack = hand.some(isJack);
   const deadCards = hand.filter((c) => isDead(c, game.board));
+  // No card can go anywhere: any card can be swapped, as often as it takes.
+  const stuck = myTurn && !done && isStuck(hand, game.board, team, game.locked);
 
   function pick(cell: number) {
     const c = cardFor.get(cell);
@@ -534,7 +537,8 @@ function Playing({ game, hand }: { game: ChainGame; hand: string[] }) {
     if (!card) return;
     if (await go(() => db().chainDeadCard(game.id, card))) setSelected(null);
   }
-  const canSwap = !!card && myTurn && !done && isDead(card, game.board);
+  const canSwap = !!card && myTurn && !done && (stuck || isDead(card, game.board));
+  const swapUsed = game.deadUsed && !stuck;
 
   // What to do right now, in one line above the board.
   const guide = done
@@ -543,7 +547,11 @@ function Playing({ game, hand }: { game: ChainGame; hand: string[] }) {
       ? "You're watching this game."
       : !myTurn
         ? `Waiting for ${names(game.seats[game.turn])} to play. Plan your next move with your cards below.`
-        : card && isOneEyed(card)
+        : stuck
+          ? card
+            ? "Swap this card for a new one."
+            : "None of your cards can be played. Tap one and swap it for a new card."
+          : card && isOneEyed(card)
           ? targets.size
             ? "Tap an opponent's chip to take it off."
             : "No chip can be taken off right now. Pick another card."
@@ -614,7 +622,7 @@ function Playing({ game, hand }: { game: ChainGame; hand: string[] }) {
           <p className="text-sm text-muted">
             Last: {names(game.seats[last.seat])}{" "}
             {last.kind === "dead"
-              ? `swapped a dead ${cardName(last.card)}`
+              ? `swapped the ${cardName(last.card)} for a new card`
               : last.kind === "remove"
                 ? `took a chip off with the ${cardName(last.card)}`
                 : `played the ${cardName(last.card)}`}
@@ -638,8 +646,8 @@ function Playing({ game, hand }: { game: ChainGame; hand: string[] }) {
             </div>
             {handCards("grid grid-cols-4 gap-2 pt-2 max-lg:hidden", "Your cards")}
             {canSwap && (
-              <button type="button" className="btn" disabled={busy || game.deadUsed} onClick={swapDead}>
-                <Icon name="swap" size={18} /> {game.deadUsed ? "Already swapped this turn" : "Swap dead card"}
+              <button type="button" className="btn" disabled={busy || swapUsed} onClick={swapDead}>
+                <Icon name="swap" size={18} /> {swapUsed ? "Already swapped this turn" : stuck ? "Swap for a new card" : "Swap dead card"}
               </button>
             )}
             {myTurn && !done && (
@@ -713,8 +721,8 @@ function Playing({ game, hand }: { game: ChainGame; hand: string[] }) {
                     <span className="font-normal text-muted">{myTurn ? "· your turn" : `· ${names(game.seats[game.turn])} is playing`}</span>
                   </span>
                   {canSwap && (
-                    <button type="button" className="btn min-h-8 px-3 text-sm" disabled={busy || game.deadUsed} onClick={swapDead}>
-                      <Icon name="swap" size={14} /> {game.deadUsed ? "Swapped" : "Swap dead"}
+                    <button type="button" className="btn min-h-8 px-3 text-sm" disabled={busy || swapUsed} onClick={swapDead}>
+                      <Icon name="swap" size={14} /> {swapUsed ? "Swapped" : stuck ? "Swap" : "Swap dead"}
                     </button>
                   )}
                 </div>

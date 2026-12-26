@@ -1248,6 +1248,28 @@ describe("Chain Five", () => {
     // A finished game makes room for a new one.
     await hamza.data.chainCreate(id);
   });
+
+  test("stuck: with no card that can be played, any card swaps, as often as needed", async () => {
+    const { ali, id, v, pid } = await hostel();
+    const hamza = await hamzaJoins(v.inviteCode!, pid("Hamza"));
+    const game = await ali.data.chainCreate(id);
+    await hamza.data.chainJoin(game);
+    await ali.data.chainStart(game, 2);
+    // Ali holds a dead King and a one-eyed Jack, has already swapped this turn, and the board has
+    // no green chip to take off: stuck. The Jack can still be swapped.
+    const kd = BOARD_CELLS("KD");
+    await arrange(game, { turn: 0, chips: { [kd[0]]: "0", [kd[1]]: "0" }, hand: [ali.id, ["KD", "JS"]] });
+    assert.ifError((await admin.from("chain_games").update({ dead_used: true }).eq("id", game)).error);
+    await ali.data.chainDeadCard(game, "JS");
+    const hand = (await ali.data.group(id, ali.id))!.chain!.hand;
+    assert.equal(hand.length, 2);
+    assert.equal(hand[0], "KD", "the Jack went; a new card came");
+    // With a card that can be played, the normal rules are back: one swap a turn, never a Jack.
+    await arrange(game, { turn: 0, hand: [ali.id, ["8H", "KD", "JS"]] });
+    await refused(ali.data.chainDeadCard(game, "JS"), 400, /Jack/);
+    assert.ifError((await admin.from("chain_games").update({ dead_used: true }).eq("id", game)).error);
+    await refused(ali.data.chainDeadCard(game, "KD"), 400, /one dead card/);
+  });
 });
 
 /** The two spaces of a card on the Chain Five board. */

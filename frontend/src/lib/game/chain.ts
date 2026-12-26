@@ -96,6 +96,13 @@ export function playableCells(card: string, board: Board, team: number, locked: 
   return cells;
 }
 
+/**
+ * No card in the hand can be played: then any card may be swapped for a new one, as often as needed
+ * (otherwise the game could never go on).
+ */
+export const isStuck = (hand: string[], board: Board, team: number, locked: number[]) =>
+  !hand.some((c) => playableCells(c, board, team, locked).length > 0);
+
 /** A dead card: both its spaces are covered, so it can be swapped for a new one (once a turn). */
 export const isDead = (card: string, board: Board) =>
   !isJack(card) && BOARD.every((c, cell) => c !== card || (board[cell] ?? "") !== "");

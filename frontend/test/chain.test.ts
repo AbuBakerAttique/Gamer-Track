@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
-import { BOARD, CORNERS, HAND_SIZE, PLAYER_COUNTS, RANKS, SIZE, SUITS, chainTable, gamePoints, isDead, linesToWin, playableCells, teamOfSeat, teamOptions } from "../src/lib/game/chain";
+import { BOARD, CORNERS, HAND_SIZE, PLAYER_COUNTS, RANKS, SIZE, SUITS, chainTable, gamePoints, isDead, isStuck, linesToWin, playableCells, teamOfSeat, teamOptions } from "../src/lib/game/chain";
 
 const empty = () => Array<string>(SIZE * SIZE).fill("");
 const cellsOf = (card: string) => BOARD.flatMap((c, i) => (c === card ? [i] : []));
@@ -50,6 +50,15 @@ describe("Chain Five moves", () => {
     board[b] = "1";
     assert.equal(isDead("KD", board), true);
     assert.equal(isDead("JD", board), false);
+  });
+  test("stuck: no card in the hand fits anywhere", () => {
+    const board = empty();
+    const [a, b] = cellsOf("KD");
+    board[a] = "1";
+    board[b] = "1";
+    assert.equal(isStuck(["KD", "JS"], board, 0, [a, b]), true, "dead card, and the only chips are in a line");
+    assert.equal(isStuck(["KD", "JS"], board, 0, []), false, "the one-eyed Jack can take a chip");
+    assert.equal(isStuck(["KD", "QS"], board, 0, [a, b]), false);
   });
 });
 
