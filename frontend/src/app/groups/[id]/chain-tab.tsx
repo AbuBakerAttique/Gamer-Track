@@ -49,6 +49,7 @@ import { useGroupContext } from "./context";
 export function ChainTab() {
   const { data } = useGroupContext();
   const chain = data.chain;
+  const showFinished = useShowFinished(chain?.game ?? null);
 
   if (chain === undefined) {
     return (
@@ -61,9 +62,10 @@ export function ChainTab() {
       </div>
     );
   }
-  if (!chain || chain.game.status === "done")
-    return <NoGame last={chain?.game ?? null} />;
+  if (!chain) return <NoGame last={null} />;
+  if (chain.game.status === "done" && !showFinished) return <NoGame last={chain.game} />;
   if (chain.game.status === "lobby") return <Lobby game={chain.game} />;
+  // Playing, or a game just won: the same component, so the last move's sounds still play.
   return <Playing game={chain.game} hand={chain.hand} />;
 }
 
@@ -249,6 +251,37 @@ function NoGame({ last }: { last: ChainGame | null }) {
       <Rules />
     </div>
   );
+}
+
+// A won game stays on screen, its board and winning lines showing, until it is closed (kept on the
+// device) or a new game starts. Games won more than a day ago go straight to the summary.
+const CLOSED_KEY = "gamenight-chain-closed";
+const closedListeners = new Set<() => void>();
+const closedGame = () => {
+  try {
+    return localStorage.getItem(CLOSED_KEY) ?? "";
+  } catch {
+    return "";
+  }
+};
+
+/** Whether a finished game still shows its board: won, in the last day, and not closed here. */
+function useShowFinished(game: ChainGame | null) {
+  const closed = useSyncExternalStore(
+    (on) => (closedListeners.add(on), () => closedListeners.delete(on)),
+    closedGame,
+    () => game?.id ?? "",
+  );
+  const [now] = useState(() => Date.now());
+  if (!game || game.status !== "done" || game.winner === null || !game.finishedAt) return false;
+  return closed !== game.id && now - Date.parse(game.finishedAt) < 24 * 60 * 60 * 1000;
+}
+
+function closeFinished(id: string) {
+  try {
+    localStorage.setItem(CLOSED_KEY, id);
+  } catch {}
+  closedListeners.forEach((on) => on());
 }
 
 function TeamDot({ team, size = 12 }: { team: number; size?: number }) {
@@ -645,7 +678,12 @@ function Playing({ game, hand }: { game: ChainGame; hand: string[] }) {
           </ol>
         </div>
         {done ? (
-          <NewGameButton />
+          <>
+            <NewGameButton />
+            <button type="button" className="btn" onClick={() => closeFinished(game.id)}>
+              Close
+            </button>
+          </>
         ) : (
           host && (
             <button

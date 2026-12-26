@@ -126,6 +126,8 @@ export type ChainGame = {
   lastMove: ChainMove | null;
   deadUsed: boolean;
   createdAt: string;
+  /** When the game was won or ended; null while it is on. */
+  finishedAt: string | null;
 };
 
 export type ChainState = { game: ChainGame; hand: string[] } | null;

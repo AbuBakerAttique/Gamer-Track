@@ -167,6 +167,7 @@ const chainGameFrom = (r: Row): ChainGame => ({
   lastMove: (r.last_move as ChainGame["lastMove"]) ?? null,
   deadUsed: !!r.dead_used,
   createdAt: iso(r.created_at),
+  finishedAt: r.finished_at ? iso(r.finished_at) : null,
 });
 
 const GROUP_COLUMNS = "id, name, created_by, default_half_length, win_limit, join_approval, banter_badges, public_requested, chain_five, created_at";
