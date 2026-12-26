@@ -17,15 +17,38 @@ function audio(): AudioContext | null {
     if (!C) return null;
     ctx = new C();
   }
-  if (ctx.state === "suspended") ctx.resume().catch(() => {});
+  // "interrupted" is iOS after a call or the screen locking: it needs waking up like "suspended".
+  if (ctx.state !== "running" && ctx.state !== "closed") ctx.resume().catch(() => {});
   return ctx;
 }
 
-export const soundOn = () =>
-  typeof localStorage === "undefined" || localStorage.getItem(KEY) !== "off";
+/** Runs a sound now, or as soon as the audio wakes. Waking right after a tap takes a moment, so
+ *  the first sound would be lost; one that waits longer is dropped, so a pile of sounds made
+ *  before any tap does not all play at once on the first one. */
+function ready(run: (a: AudioContext) => void) {
+  const a = soundOn() ? audio() : null;
+  if (!a || a.state === "closed") return;
+  if (a.state === "running") return run(a);
+  const asked = Date.now();
+  a.resume()
+    .then(() => {
+      if (a.state === "running" && Date.now() - asked < 500) run(a);
+    })
+    .catch(() => {});
+}
+
+export function soundOn() {
+  try {
+    return localStorage.getItem(KEY) !== "off";
+  } catch {
+    return true; // No storage (the server, or a browser that blocks it): sound stays on.
+  }
+}
 
 export function setSoundOn(on: boolean) {
-  localStorage.setItem(KEY, on ? "on" : "off");
+  try {
+    localStorage.setItem(KEY, on ? "on" : "off");
+  } catch {}
   if (on) audio();
   listeners.forEach((l) => l());
 }
@@ -70,21 +93,21 @@ function tone(
     slideTo?: number;
   } = {},
 ) {
-  const a = soundOn() ? audio() : null;
-  if (!a || a.state !== "running") return;
-  const start = a.currentTime + at;
-  const osc = a.createOscillator();
-  const gain = a.createGain();
-  osc.type = type;
-  osc.frequency.setValueAtTime(freq, start);
-  if (slideTo)
-    osc.frequency.exponentialRampToValueAtTime(slideTo, start + length);
-  gain.gain.setValueAtTime(0.0001, start);
-  gain.gain.exponentialRampToValueAtTime(volume, start + 0.005);
-  gain.gain.exponentialRampToValueAtTime(0.0001, start + length);
-  osc.connect(gain).connect(a.destination);
-  osc.start(start);
-  osc.stop(start + length + 0.02);
+  ready((a) => {
+    const start = a.currentTime + at;
+    const osc = a.createOscillator();
+    const gain = a.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, start);
+    if (slideTo)
+      osc.frequency.exponentialRampToValueAtTime(slideTo, start + length);
+    gain.gain.setValueAtTime(0.0001, start);
+    gain.gain.exponentialRampToValueAtTime(volume, start + 0.005);
+    gain.gain.exponentialRampToValueAtTime(0.0001, start + length);
+    osc.connect(gain).connect(a.destination);
+    osc.start(start);
+    osc.stop(start + length + 0.02);
+  });
 }
 
 /** A reel clicking past one name. */
@@ -123,25 +146,25 @@ function noise({
   q?: number;
   volume?: number;
 } = {}) {
-  const a = soundOn() ? audio() : null;
-  if (!a || a.state !== "running") return;
-  const start = a.currentTime + at;
-  const frames = Math.ceil(a.sampleRate * length);
-  const buffer = a.createBuffer(1, frames, a.sampleRate);
-  const data = buffer.getChannelData(0);
-  // Noise that dies away fast, so it clicks rather than hisses.
-  for (let i = 0; i < frames; i++)
-    data[i] = (Math.random() * 2 - 1) * (1 - i / frames) ** 3;
-  const src = a.createBufferSource();
-  src.buffer = buffer;
-  const filter = a.createBiquadFilter();
-  filter.type = "bandpass";
-  filter.frequency.value = freq;
-  filter.Q.value = q;
-  const gain = a.createGain();
-  gain.gain.value = volume;
-  src.connect(filter).connect(gain).connect(a.destination);
-  src.start(start);
+  ready((a) => {
+    const start = a.currentTime + at;
+    const frames = Math.ceil(a.sampleRate * length);
+    const buffer = a.createBuffer(1, frames, a.sampleRate);
+    const data = buffer.getChannelData(0);
+    // Noise that dies away fast, so it clicks rather than hisses.
+    for (let i = 0; i < frames; i++)
+      data[i] = (Math.random() * 2 - 1) * (1 - i / frames) ** 3;
+    const src = a.createBufferSource();
+    src.buffer = buffer;
+    const filter = a.createBiquadFilter();
+    filter.type = "bandpass";
+    filter.frequency.value = freq;
+    filter.Q.value = q;
+    const gain = a.createGain();
+    gain.gain.value = volume;
+    src.connect(filter).connect(gain).connect(a.destination);
+    src.start(start);
+  });
 }
 
 /** Chain Five: a chip put down on the board. A sharp click, a little bounce, a soft thud. */
