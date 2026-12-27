@@ -1,4 +1,4 @@
-# GameNight
+# GameNight 🎯
 
 Game night tracker for groups of friends. One phone runs the night: it says whose turn it is, records the scores and keeps a live table. Nobody else has to sign up.
 
