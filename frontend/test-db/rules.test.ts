@@ -1322,13 +1322,39 @@ describe("Chain Five", () => {
 
     // Hamza's turn, and he is still here: nobody can skip him.
     await arrange(game, { turn: 0 });
-    await refused(ali.data.chainSkip(game), 400, /still in the group/);
+    await refused(ali.data.chainSkip(game), 400, /still have time/);
     // He leaves the group: Ali skips his turn and plays on.
     await hamza.data.leaveGroup(id);
     await ali.data.chainSkip(game);
     g = await state(ali);
     assert.equal(g.turn, 1);
     assert.equal(g.lastMove?.kind, "skip");
+  });
+
+  test("turn timer: the host sets it; once a turn's time is up, the others can skip it", async () => {
+    const { ali, id, v, pid } = await hostel();
+    const hamza = await hamzaJoins(v.inviteCode!, pid("Hamza"));
+    const game = await ali.data.chainCreate(id);
+    await hamza.data.chainJoin(game);
+    const state = async (u: User) => (await u.data.group(id, u.id))!.chain!.game;
+    assert.equal((await state(ali)).turnLimit, 720, "12 hours unless changed");
+    await refused(hamza.data.chainSetTurnLimit(game, 10), 403);
+    await refused(ali.data.chainSetTurnLimit(game, 7), 400);
+    await ali.data.chainSetTurnLimit(game, 10);
+    await ali.data.chainStart(game, 2);
+    await refused(ali.data.chainSetTurnLimit(game, null), 400, /before the game starts/);
+
+    // Ali's turn (seat 0). Hamza can't skip him while he has time, and Ali can't skip himself.
+    await refused(hamza.data.chainSkip(game), 400, /still have time/);
+    await refused(ali.data.chainSkip(game), 400, /your turn/);
+    // Eleven minutes later: Hamza skips him, and Hamza's own clock starts.
+    const past = new Date(Date.now() - 11 * 60_000).toISOString();
+    assert.ifError((await admin.from("chain_games").update({ turn_started_at: past }).eq("id", game)).error);
+    await hamza.data.chainSkip(game);
+    const g = await state(hamza);
+    assert.equal(g.turn, 1);
+    assert.deepEqual(g.lastMove, { seat: 0, card: null, cell: null, kind: "skip", reason: "time" });
+    assert.ok(Date.now() - Date.parse(g.turnStartedAt) < 60_000, "a new turn, a new clock");
   });
 
   test("a won game stays when whoever made it deletes their account; an admin can end an open one", async () => {

@@ -112,7 +112,7 @@ export type ChainStatus = "lobby" | "playing" | "done";
 export type ChainMove =
   | { seat: number; card: string; cell: number | null; kind: "chip" | "remove" | "dead" }
   /** The turn of a player who left the group, skipped by someone else. */
-  | { seat: number; card: null; cell: null; kind: "skip" };
+  | { seat: number; card: null; cell: null; kind: "skip"; reason?: "left" | "time" };
 
 /** A game as everyone in the group sees it. Hands are not here: each player reads only their own. */
 export type ChainGame = {
@@ -137,11 +137,38 @@ export type ChainGame = {
   lastMove: ChainMove | null;
   deadUsed: boolean;
   createdAt: string;
+  /** Minutes each turn may take before others can skip it; null for no limit. */
+  turnLimit: number | null;
+  /** When the current turn began. */
+  turnStartedAt: string;
   /** When the game was won or ended; null while it is on. */
   finishedAt: string | null;
 };
 
 export type ChainState = { game: ChainGame; hand: string[] } | null;
+
+/** The time per turn the host can pick, in minutes (null: no limit). 12 hours unless changed. */
+export const TURN_LIMITS: { minutes: number | null; label: string; short: string }[] = [
+  { minutes: 10, label: "10 minutes", short: "10m" },
+  { minutes: 60, label: "1 hour", short: "1h" },
+  { minutes: 720, label: "12 hours", short: "12h" },
+  { minutes: 1440, label: "1 day", short: "24h" },
+  { minutes: null, label: "No limit", short: "Off" },
+];
+export const turnLimitLabel = (minutes: number | null) => TURN_LIMITS.find((t) => t.minutes === minutes)?.label ?? "No limit";
+
+/** When the current turn's time runs out (ms since 1970), or null with no limit. */
+export const turnDeadline = (game: Pick<ChainGame, "turnLimit" | "turnStartedAt">) =>
+  game.turnLimit === null ? null : Date.parse(game.turnStartedAt) + game.turnLimit * 60_000;
+
+/** Time left, short: "11h 20m", "9m", "under a minute". */
+export function timeLeftLabel(ms: number) {
+  const minutes = Math.floor(ms / 60_000);
+  if (minutes < 1) return "under a minute";
+  const h = Math.floor(minutes / 60);
+  const m = minutes % 60;
+  return h ? `${h}h${m ? ` ${m}m` : ""}` : `${m}m`;
+}
 
 /** Lines each team has finished. */
 export const linesOf = (game: ChainGame, team: number) => game.lines.filter((l) => l.team === team).length;

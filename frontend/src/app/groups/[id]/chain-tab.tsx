@@ -40,6 +40,10 @@ import {
   playableCells,
   teamOfSeat,
   teamOptions,
+  timeLeftLabel,
+  TURN_LIMITS,
+  turnDeadline,
+  turnLimitLabel,
   type ChainGame,
 } from "@/lib/game/chain";
 import { enablePush, pushConfigured, pushSupported } from "@/lib/push";
@@ -69,6 +73,16 @@ export function ChainTab() {
   if (chain.game.status === "lobby") return <Lobby game={chain.game} />;
   // Playing, or a game just won: the same component, so the last move's sounds still play.
   return <Playing game={chain.game} hand={chain.hand} />;
+}
+
+/** The time now, updated every 15 seconds: enough for a countdown in minutes. */
+function useNow(every = 15_000) {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), every);
+    return () => clearInterval(timer);
+  }, [every]);
+  return now;
 }
 
 /** Runs a move, then reloads the group so the board shows it at once. True when it worked. */
@@ -129,6 +143,10 @@ function Rules() {
         <li>
           A dead card (both its spaces taken) can be swapped for a new one, once
           a turn, before you play.
+        </li>
+        <li>
+          Each turn has a time limit, set by the host (12 hours unless
+          changed). Once it&apos;s up, the others can skip that turn.
         </li>
         <li>
           2, 3, 4, 6, 8, 9, 10 or 12 players. Up to 3 play on their own; more
@@ -356,6 +374,24 @@ function Lobby({ game }: { game: ChainGame }) {
             {linesToWin(teams) === 1 ? "line" : "lines"} to win.
           </p>
         )}
+        <div className="flex flex-col gap-2">
+          <p className="text-sm">
+            <span className="font-semibold">Time per turn: {turnLimitLabel(game.turnLimit)}.</span>{" "}
+            <span className="text-muted">
+              {game.turnLimit === null
+                ? "Nobody can be skipped for taking too long."
+                : "After that, the others can skip a player's turn, so nobody holds the game up."}
+            </span>
+          </p>
+          {host && (
+            <Segmented<string>
+              label="Time per turn"
+              value={String(game.turnLimit)}
+              onChange={(v) => go(() => db().chainSetTurnLimit(game.id, v === "null" ? null : Number(v)))}
+              options={TURN_LIMITS.map((t) => ({ value: String(t.minutes), label: t.short, disabled: busy }))}
+            />
+          )}
+        </div>
         <div className="flex flex-wrap gap-2">
           {!joined && (
             <button
@@ -488,7 +524,13 @@ function Playing({ game, hand }: { game: ChainGame; hand: string[] }) {
   const inGroup = useInGroup();
   // Whose turn it is left the group: anyone in the game can skip them, or the game would wait forever.
   const gone = !done && !inGroup(game.seats[game.turn]);
-  const canSkip = gone && (playing || admin);
+  // The turn timer: time left on this turn; once it's up, the others can skip it.
+  const now = useNow();
+  const deadline = done ? null : turnDeadline(game);
+  const left = deadline === null ? null : deadline - now;
+  const timeUp = left !== null && left <= 0;
+  const clock = left === null ? "" : timeUp ? "time's up" : `${timeLeftLabel(left)} left`;
+  const canSkip = (gone || (timeUp && !myTurn)) && (playing || admin);
 
   function pick(cell: number) {
     const c = cardFor.get(cell);
@@ -561,7 +603,9 @@ function Playing({ game, hand }: { game: ChainGame; hand: string[] }) {
     ? ""
     : `${names(game.seats[last.seat])} ${
         last.kind === "skip"
-          ? "left the group: their turn was skipped"
+          ? last.reason === "time"
+            ? "ran out of time: their turn was skipped"
+            : "left the group: their turn was skipped"
           : last.kind === "dead"
             ? `swapped the ${cardName(last.card)} for a new card`
             : last.kind === "remove"
@@ -574,6 +618,8 @@ function Playing({ game, hand }: { game: ChainGame; hand: string[] }) {
     ? null
     : gone
       ? `${names(game.seats[game.turn])} has left the group.${canSkip ? " Skip their turn to keep playing." : ""}`
+      : timeUp && !myTurn
+        ? `${names(game.seats[game.turn])} ran out of time.${canSkip ? " Skip their turn to keep playing." : ""}`
       : !playing
       ? "You're watching this game."
       : !myTurn
@@ -598,9 +644,9 @@ function Playing({ game, hand }: { game: ChainGame; hand: string[] }) {
                     ? "None of your cards fit an open space. Pick a Jack below."
                     : "None of your cards fit. Swap a dead card below.";
 
-  const score = (
-    <ul className="flex items-center gap-3 text-sm" aria-label="Lines">
-      <li className="text-muted">First to {need}</li>
+  const score = (compact = false) => (
+    <ul className="flex shrink-0 items-center gap-3 text-sm" aria-label="Lines">
+      <li className={`text-muted ${compact ? "sr-only" : ""}`}>First to {need}</li>
       {Array.from({ length: game.teams }, (_, t) => (
         <li key={t} className="flex items-center gap-1.5">
           <TeamDot team={t} size={10} />
@@ -666,10 +712,11 @@ function Playing({ game, hand }: { game: ChainGame; hand: string[] }) {
               <p className="text-lg font-semibold">
                 <TeamDot team={turnTeam} />{" "}
                 {myTurn ? "Your turn" : `${names(game.seats[game.turn])}'s turn`}
+                {clock && <span className={`text-sm font-normal ${timeUp ? "text-danger" : "text-muted"}`}> · {clock}</span>}
               </p>
             )}
             <div className="flex items-center gap-2">
-              {score}
+              {score()}
               {soundButton}
             </div>
             {playing && !done && (
@@ -799,9 +846,15 @@ function Playing({ game, hand }: { game: ChainGame; hand: string[] }) {
               <p className="flex items-center gap-1.5 truncate font-semibold">
                 <TeamDot team={turnTeam} /> {myTurn ? "Your turn" : `${names(game.seats[game.turn])}'s turn`}
               </p>
-              {lastText && <p className="truncate text-xs text-muted">Last: {lastText}</p>}
+              {(clock || lastText) && (
+                <p className="truncate text-xs text-muted">
+                  {clock && <span className={timeUp ? "font-semibold text-danger" : "font-semibold text-foreground"}>{clock}</span>}
+                  {clock && lastText && " · "}
+                  {lastText && `Last: ${lastText}`}
+                </p>
+              )}
             </div>
-            {score}
+            {score(true)}
             {soundButton}
           </div>
           <HowToPlay />

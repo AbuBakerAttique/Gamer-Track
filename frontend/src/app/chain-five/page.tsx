@@ -100,6 +100,10 @@ export default function ChainFiveRules() {
               <b className="text-foreground">Draw.</b> The app gives you a new card at once and passes the turn. You never have to remember to draw.
             </li>
           </ol>
+          <P>
+            <b className="text-foreground">Time per turn.</b> The host picks it before the game starts: 10 minutes, 1 hour, 12 hours (unless changed), 1 day, or
+            no limit. Once a player&apos;s time is up, anyone else in the game can skip their turn, so nobody holds the game up.
+          </P>
         </Card>
         <Card>
           <h2 className="text-xl font-bold">Jacks</h2>

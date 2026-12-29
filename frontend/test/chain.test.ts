@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
-import { BOARD, CORNERS, HAND_SIZE, PLAYER_COUNTS, RANKS, SIZE, SUITS, chainTable, gamePoints, isDead, isStuck, linesToWin, playableCells, teamOfSeat, teamOptions } from "../src/lib/game/chain";
+import { BOARD, CORNERS, HAND_SIZE, PLAYER_COUNTS, RANKS, SIZE, SUITS, chainTable, gamePoints, isDead, isStuck, linesToWin, timeLeftLabel, turnDeadline, playableCells, teamOfSeat, teamOptions } from "../src/lib/game/chain";
 
 const empty = () => Array<string>(SIZE * SIZE).fill("");
 const cellsOf = (card: string) => BOARD.flatMap((c, i) => (c === card ? [i] : []));
@@ -50,6 +50,14 @@ describe("Chain Five moves", () => {
     board[b] = "1";
     assert.equal(isDead("KD", board), true);
     assert.equal(isDead("JD", board), false);
+  });
+  test("turn timer: the deadline, and the time left in words", () => {
+    assert.equal(turnDeadline({ turnLimit: null, turnStartedAt: "2026-12-29T10:00:00Z" }), null);
+    assert.equal(turnDeadline({ turnLimit: 60, turnStartedAt: "2026-12-29T10:00:00Z" }), Date.parse("2026-12-29T11:00:00Z"));
+    assert.equal(timeLeftLabel(30_000), "under a minute");
+    assert.equal(timeLeftLabel(9 * 60_000 + 59_000), "9m");
+    assert.equal(timeLeftLabel(2 * 3_600_000), "2h");
+    assert.equal(timeLeftLabel(11 * 3_600_000 + 20 * 60_000), "11h 20m");
   });
   test("stuck: no card in the hand fits anywhere", () => {
     const board = empty();

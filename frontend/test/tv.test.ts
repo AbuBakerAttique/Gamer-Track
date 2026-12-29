@@ -140,6 +140,8 @@ describe("TV mode: Chain Five", () => {
     deadUsed: false,
     createdAt: "2026-12-25T20:00:00Z",
     finishedAt: null,
+    turnLimit: null,
+    turnStartedAt: "2026-12-25T20:00:00Z",
     ...over,
   });
   const line = (team: number) => ({ team, cells: [1, 2, 3, 4, 5] });

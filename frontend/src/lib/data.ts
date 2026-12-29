@@ -168,6 +168,9 @@ const chainGameFrom = (r: Row): ChainGame => ({
   deadUsed: !!r.dead_used,
   createdAt: iso(r.created_at),
   finishedAt: r.finished_at ? iso(r.finished_at) : null,
+  // No limit until the database has the turn timer (20261229120000_chain_turn_timer.sql).
+  turnLimit: (r.turn_limit as number | null | undefined) ?? null,
+  turnStartedAt: iso(r.turn_started_at ?? r.updated_at ?? r.created_at),
 });
 
 const GROUP_COLUMNS = "id, name, created_by, default_half_length, win_limit, join_approval, banter_badges, public_requested, chain_five, created_at";
@@ -302,6 +305,7 @@ export function gameData(db: SupabaseClient, options: { afterNotify?: () => void
     chainPlay: (game: string, card: string, cell: number) => rpc("chain_play", { game, card, cell }),
     chainDeadCard: (game: string, card: string) => rpc("chain_dead_card", { game, card }),
     chainSkip: (game: string) => rpc("chain_skip", { game }),
+    chainSetTurnLimit: (game: string, minutes: number | null) => rpc("chain_set_turn_limit", { game, minutes }),
 
     createGroup: (name: string, guests: string[]) => rpc<string>("create_group", { name, guests }),
     updateGroup: (g: GroupRow) =>
