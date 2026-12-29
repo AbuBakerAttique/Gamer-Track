@@ -720,7 +720,14 @@ body {
     opacity: 0;
     transform: translate3d(80vw, 20vh, 0) rotate(13deg);
   }
-} /* Chain Five board: dark felt, card-faced spaces, poker chips. Fixed colours: the same in every theme. */
+}
+
+/* Chain Five's full-screen game view on phones: no browser pull-to-refresh or bounce behind it. */
+html:has([data-game-view]) {
+  overscroll-behavior: none;
+}
+
+/* Chain Five board: dark felt, card-faced spaces, poker chips. Fixed colours: the same in every theme. */
 .chain-felt {
   background:
     radial-gradient(120% 90% at 50% 0%, rgb(255 255 255 / 0.08), transparent 60%),

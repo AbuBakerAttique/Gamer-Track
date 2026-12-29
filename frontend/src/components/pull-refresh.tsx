@@ -5,11 +5,11 @@ import { isInstalled } from "@/lib/push";
 
 const TRIGGER = 70;
 
-/** True when the touch started inside something scrolled down, or in an open sheet. */
+/** True when the touch started inside something scrolled down, in an open sheet, or in a full-screen game. */
 function insideScrolled(target: EventTarget | null): boolean {
   if (document.querySelector("dialog[open]")) return true;
   for (let el = target as HTMLElement | null; el && el !== document.body; el = el.parentElement) {
-    if (el.scrollTop > 0) return true;
+    if (el.scrollTop > 0 || el.hasAttribute("data-no-pull")) return true;
   }
   return false;
 }

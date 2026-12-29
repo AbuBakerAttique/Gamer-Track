@@ -42,6 +42,7 @@ import {
   teamOptions,
   type ChainGame,
 } from "@/lib/game/chain";
+import { enablePush, pushConfigured, pushSupported } from "@/lib/push";
 import { chipDown, chipUp, lineMade, setSoundOn, useSoundOn, useSoundUnlock } from "@/lib/sound";
 import { db } from "@/lib/supabase";
 import { useGroupContext } from "./context";
@@ -409,6 +410,7 @@ function Lobby({ game }: { game: ChainGame }) {
         )}
         {error && <ErrorNote message={error} />}
       </div>
+      {joined && <TurnPing />}
       <PointsTable />
       <Rules />
       <Confirm
@@ -434,6 +436,9 @@ function Playing({ game, hand }: { game: ChainGame; hand: string[] }) {
   // A space tapped but not played yet: the move waits for "Place chip", so a slip costs nothing.
   const [pending, setPending] = useState<{ card: string; cell: number } | null>(null);
   const [ending, setEnding] = useState(false);
+  // Phones: the game fills the screen while it is on (board, cards, nothing else). "Back" shows the
+  // whole page (players, End game) until "Game view" is tapped again.
+  const [gameView, setGameView] = useState(true);
   const sound = useSoundOn();
   useSoundUnlock();
   // A chip sound for every move, yours or a friend's (theirs arrive by realtime). Yours plays the
@@ -505,17 +510,18 @@ function Playing({ game, hand }: { game: ChainGame; hand: string[] }) {
   }
 
   // The move waiting for "Place chip": under the board on computers, in the dock on phones.
-  const moveBar = (m: { card: string; cell: number }) => (
-    <div className="flex flex-wrap items-center gap-3" role="group" aria-label="Your move">
-      <span className="w-10 shrink-0">
+  // Compact (the phone game view): two short rows, no taller than the cards it stands in for.
+  const moveBar = (m: { card: string; cell: number }, compact = false) => (
+    <div className={`flex flex-wrap items-center ${compact ? "gap-2" : "gap-3"}`} role="group" aria-label="Your move">
+      <span className={`${compact ? "w-7" : "w-10"} shrink-0`}>
         <HandCard card={m.card} selected={false} dead={false} disabled onClick={() => {}} />
       </span>
-      <p className="min-w-0 flex-1 font-semibold">
+      <p className={`min-w-0 flex-1 font-semibold ${compact ? "text-sm" : ""}`}>
         {isOneEyed(m.card)
           ? `Take this ${TEAM_COLOURS[Number(game.board[m.cell])].name.toLowerCase()} chip off with the ${cardLabel(m.card)}?`
           : `Put your chip on the ${cardLabel(BOARD[m.cell])}${isTwoEyed(m.card) ? ` with the wild ${cardLabel(m.card)}` : ""}?`}
       </p>
-      <div className="flex gap-2 max-sm:w-full max-sm:[&>*]:flex-1">
+      <div className={`flex gap-2 max-sm:w-full max-sm:[&>*]:flex-1 ${compact ? "w-full [&>*]:min-h-10 [&>*]:flex-1" : ""}`}>
         <button type="button" className="btn" onClick={() => setPending(null)} disabled={busy}>
           Cancel
         </button>
@@ -550,6 +556,19 @@ function Playing({ game, hand }: { game: ChainGame; hand: string[] }) {
   const canSwap = !!card && myTurn && !done && (stuck || isDead(card, game.board));
   const swapUsed = game.deadUsed && !stuck;
 
+  const focus = playing && !done && gameView;
+  const lastText = !last
+    ? ""
+    : `${names(game.seats[last.seat])} ${
+        last.kind === "skip"
+          ? "left the group: their turn was skipped"
+          : last.kind === "dead"
+            ? `swapped the ${cardName(last.card)} for a new card`
+            : last.kind === "remove"
+              ? `took a chip off with the ${cardName(last.card)}`
+              : `played the ${cardName(last.card)}`
+      }`;
+
   // What to do right now, in one line above the board.
   const guide = done
     ? null
@@ -579,186 +598,234 @@ function Playing({ game, hand }: { game: ChainGame; hand: string[] }) {
                     ? "None of your cards fit an open space. Pick a Jack below."
                     : "None of your cards fit. Swap a dead card below.";
 
-  return (
-    <div className="flex flex-col gap-4 lg:flex-row lg:items-start">
-      <div className="flex min-w-0 flex-1 flex-col gap-3">
-        <div
-          className="card flex flex-wrap items-center justify-between gap-3 p-4"
-          aria-live="polite"
-        >
-          {done && game.winner !== null ? (
-            <p className="display text-2xl">
-              <TeamDot team={game.winner} size={16} />{" "}
-              {game.winner === team
-                ? "You won!"
-                : `${TEAM_COLOURS[game.winner].name} won`}
-            </p>
-          ) : (
-            <p className="text-lg font-semibold">
-              <TeamDot team={turnTeam} />{" "}
-              {myTurn ? "Your turn" : `${names(game.seats[game.turn])}'s turn`}
-            </p>
-          )}
-          <div className="flex items-center gap-2">
-            <ul className="flex items-center gap-3 text-sm" aria-label="Lines">
-              <li className="text-muted">First to {need}</li>
-              {Array.from({ length: game.teams }, (_, t) => (
-                <li key={t} className="flex items-center gap-1.5">
-                  <TeamDot team={t} size={10} />
-                  <span className="tabular-nums">
-                    {linesOf(game, t)}/{need}
-                  </span>
-                </li>
-              ))}
-            </ul>
-            <button
-              type="button"
-              className="btn-quiet"
-              onClick={() => setSoundOn(!sound)}
-              aria-label={sound ? "Turn sound off" : "Turn sound on"}
-              title={sound ? "Sound on" : "Sound off"}
-            >
-              <Icon name={sound ? "volume" : "mute"} />
-            </button>
-          </div>
-        </div>
-        <HowToPlay />
-        {guide && (
-          <p className={`rounded-2xl px-4 py-3 text-base font-semibold ${myTurn ? "bg-accent text-on-accent" : "bg-white/6"}`} aria-live="polite">
-            {guide}
-            {canSkip && (
-              <button
-                type="button"
-                className="btn-primary mt-2 flex"
-                disabled={busy}
-                onClick={() => go(() => db().chainSkip(game.id))}
-              >
-                Skip their turn
-              </button>
-            )}
-          </p>
-        )}
-        {/* Players see errors with their cards; an admin watching sees them here. */}
-        {canSkip && !playing && error && <ErrorNote message={error} />}
-        <BoardGrid game={game} targets={targets} onPick={pick} busy={busy} pending={move} team={team} />
-        {move && <div className="card p-3 max-lg:hidden">{moveBar(move)}</div>}
-        {last && (
-          <p className="text-sm text-muted">
-            Last: {names(game.seats[last.seat])}{" "}
-            {last.kind === "skip"
-              ? "left the group: their turn was skipped"
-              : last.kind === "dead"
-                ? `swapped the ${cardName(last.card)} for a new card`
-                : last.kind === "remove"
-                  ? `took a chip off with the ${cardName(last.card)}`
-                  : `played the ${cardName(last.card)}`}
-            {game.deckLeft >= 0 && ` · ${game.deckLeft} cards left in the deck`}
-          </p>
+  const score = (
+    <ul className="flex items-center gap-3 text-sm" aria-label="Lines">
+      <li className="text-muted">First to {need}</li>
+      {Array.from({ length: game.teams }, (_, t) => (
+        <li key={t} className="flex items-center gap-1.5">
+          <TeamDot team={t} size={10} />
+          <span className="tabular-nums">
+            {linesOf(game, t)}/{need}
+          </span>
+        </li>
+      ))}
+    </ul>
+  );
+  const soundButton = (
+    <button
+      type="button"
+      className="btn-quiet"
+      onClick={() => setSoundOn(!sound)}
+      aria-label={sound ? "Turn sound off" : "Turn sound on"}
+      title={sound ? "Sound on" : "Sound off"}
+    >
+      <Icon name={sound ? "volume" : "mute"} />
+    </button>
+  );
+  const skipButton = canSkip && (
+    <button type="button" className="btn-primary mt-2 flex" disabled={busy} onClick={() => go(() => db().chainSkip(game.id))}>
+      Skip their turn
+    </button>
+  );
+  // Your cards on a phone, or the Place chip question once a space is tapped.
+  const phoneCards = (
+    <div className="flex flex-col gap-2">
+      <div className="flex items-center justify-between gap-2 text-sm">
+        <span className="flex min-w-0 items-center gap-1.5 font-semibold">
+          <TeamDot team={team} size={10} /> Your cards
+          <span className="truncate font-normal text-muted">{myTurn ? "· your turn" : `· ${names(game.seats[game.turn])} is playing`}</span>
+        </span>
+        {canSwap && (
+          <button type="button" className="btn min-h-8 px-3 text-sm" disabled={busy || swapUsed} onClick={swapDead}>
+            <Icon name="swap" size={14} /> {swapUsed ? "Swapped" : stuck ? "Swap" : "Swap dead"}
+          </button>
         )}
       </div>
+      {handCards("grid grid-cols-7 gap-1.5", "Your cards (bottom)")}
+      {error && <ErrorNote message={error} />}
+    </div>
+  );
+  const phoneHand = move ? moveBar(move) : phoneCards;
 
-      <aside className="flex flex-col gap-3 lg:w-80 lg:shrink-0">
-        {playing ? (
-          // Phones show the hand in the dock at the bottom instead.
-          <div className="card flex flex-col gap-3 p-4 max-lg:hidden">
-            <div className="flex items-center justify-between">
-              <h2 className="font-semibold">
-                Your hand{" "}
-                <span className="text-sm font-normal text-muted">
-                  · {TEAM_COLOURS[team].name}
-                </span>
-              </h2>
-              <TeamDot team={team} size={14} />
-            </div>
-            {handCards("grid grid-cols-4 gap-2 pt-2 max-lg:hidden", "Your cards")}
-            {canSwap && (
-              <button type="button" className="btn" disabled={busy || swapUsed} onClick={swapDead}>
-                <Icon name="swap" size={18} /> {swapUsed ? "Already swapped this turn" : stuck ? "Swap for a new card" : "Swap dead card"}
-              </button>
-            )}
-            {myTurn && !done && (
-              <p className="text-sm text-muted">
-                {hasJack ? "Jacks: tap the Jack first, then the board. " : ""}
-                {deadCards.length > 0 ? "A dead card (both spaces taken) can be swapped: tap it." : "Or tap a card to see only its spaces."}
+  return (
+    <>
+      <div className={`flex flex-col gap-4 lg:flex-row lg:items-start ${focus ? "max-lg:hidden" : ""}`}>
+        <div className="flex min-w-0 flex-1 flex-col gap-3">
+          <div
+            className="card flex flex-wrap items-center justify-between gap-3 p-4"
+            aria-live="polite"
+          >
+            {done && game.winner !== null ? (
+              <p className="display text-2xl">
+                <TeamDot team={game.winner} size={16} />{" "}
+                {game.winner === team
+                  ? "You won!"
+                  : `${TEAM_COLOURS[game.winner].name} won`}
+              </p>
+            ) : (
+              <p className="text-lg font-semibold">
+                <TeamDot team={turnTeam} />{" "}
+                {myTurn ? "Your turn" : `${names(game.seats[game.turn])}'s turn`}
               </p>
             )}
-            {error && !move && <ErrorNote message={error} />}
-          </div>
-        ) : (
-          <div className="card p-4 text-sm text-muted">
-            You&apos;re watching. Join the next game to play.
-          </div>
-        )}
-        <div className="card flex flex-col gap-2 p-4 text-sm">
-          <h2 className="font-semibold">Players</h2>
-          <ol className="flex flex-col gap-1.5">
-            {game.seats.map((uid, i) => (
-              <li
-                key={uid}
-                className={`flex items-center gap-2 ${i === game.turn && !done ? "font-semibold" : "text-muted"}`}
-              >
-                <TeamDot team={teamOfSeat(i, game.teams)} size={10} />
-                {names(uid)}
-                {!inGroup(uid) && <span className="text-xs">(left)</span>}
-                {i === game.turn && !done && (
-                  <span className="tag tag-live tag-plain ml-auto">Turn</span>
-                )}
-                {game.discards[String(i)] && (
-                  <span className="ml-auto text-xs">
-                    {cardLabel(game.discards[String(i)])}
-                  </span>
-                )}
-              </li>
-            ))}
-          </ol>
-        </div>
-        {done ? (
-          <>
-            <NewGameButton />
-            <button type="button" className="btn" onClick={() => closeFinished(game.id)}>
-              Close
-            </button>
-          </>
-        ) : (
-          host && (
-            <button
-              type="button"
-              className="btn"
-              onClick={() => setEnding(true)}
-            >
-              End game
-            </button>
-          )
-        )}
-      </aside>
-      {playing && !done && (
-        <>
-          {/* Phones: the hand stays at the bottom, above the tab bar; it turns into the Place chip question. */}
-          <div aria-hidden className="h-44 lg:hidden" />
-          <div
-            className={`fixed inset-x-3 bottom-[5.5rem] z-40 [@media(display-mode:standalone)]:bottom-[calc(max(0.5rem,calc(env(safe-area-inset-bottom)-0.5rem))+4.75rem)] rounded-[22px] border-2 bg-background p-3 shadow-2xl lg:hidden ${move ? "border-accent" : "border-white/12"}`}
-          >
-            {move ? (
-              moveBar(move)
-            ) : (
-              <div className="flex flex-col gap-2">
-                <div className="flex items-center justify-between gap-2 text-sm">
-                  <span className="flex items-center gap-1.5 font-semibold">
-                    <TeamDot team={team} size={10} /> Your cards
-                    <span className="font-normal text-muted">{myTurn ? "· your turn" : `· ${names(game.seats[game.turn])} is playing`}</span>
-                  </span>
-                  {canSwap && (
-                    <button type="button" className="btn min-h-8 px-3 text-sm" disabled={busy || swapUsed} onClick={swapDead}>
-                      <Icon name="swap" size={14} /> {swapUsed ? "Swapped" : stuck ? "Swap" : "Swap dead"}
-                    </button>
-                  )}
-                </div>
-                {handCards("grid grid-cols-7 gap-1.5", "Your cards (bottom)")}
-                {error && <ErrorNote message={error} />}
-              </div>
+            <div className="flex items-center gap-2">
+              {score}
+              {soundButton}
+            </div>
+            {playing && !done && (
+              <button type="button" className="btn-primary w-full lg:hidden" onClick={() => setGameView(true)}>
+                <Icon name="expand" size={18} /> Game view
+              </button>
             )}
           </div>
-        </>
+          {playing && !done && <TurnPing />}
+          <HowToPlay />
+          {guide && (
+            <p className={`rounded-2xl px-4 py-3 text-base font-semibold ${myTurn ? "bg-accent text-on-accent" : "bg-white/6"}`} aria-live="polite">
+              {guide}
+              {skipButton}
+            </p>
+          )}
+          {/* Players see errors with their cards; an admin watching sees them here. */}
+          {canSkip && !playing && error && <ErrorNote message={error} />}
+          <BoardGrid game={game} targets={targets} onPick={pick} busy={busy} pending={move} team={team} />
+          {move && <div className="card p-3 max-lg:hidden">{moveBar(move)}</div>}
+          {last && (
+            <p className="text-sm text-muted">
+              Last: {lastText}
+              {game.deckLeft >= 0 && ` · ${game.deckLeft} cards left in the deck`}
+            </p>
+          )}
+        </div>
+
+        <aside className="flex flex-col gap-3 lg:w-80 lg:shrink-0">
+          {playing ? (
+            // Phones show the hand in the dock at the bottom instead.
+            <div className="card flex flex-col gap-3 p-4 max-lg:hidden">
+              <div className="flex items-center justify-between">
+                <h2 className="font-semibold">
+                  Your hand{" "}
+                  <span className="text-sm font-normal text-muted">
+                    · {TEAM_COLOURS[team].name}
+                  </span>
+                </h2>
+                <TeamDot team={team} size={14} />
+              </div>
+              {handCards("grid grid-cols-4 gap-2 pt-2 max-lg:hidden", "Your cards")}
+              {canSwap && (
+                <button type="button" className="btn" disabled={busy || swapUsed} onClick={swapDead}>
+                  <Icon name="swap" size={18} /> {swapUsed ? "Already swapped this turn" : stuck ? "Swap for a new card" : "Swap dead card"}
+                </button>
+              )}
+              {myTurn && !done && (
+                <p className="text-sm text-muted">
+                  {hasJack ? "Jacks: tap the Jack first, then the board. " : ""}
+                  {deadCards.length > 0 ? "A dead card (both spaces taken) can be swapped: tap it." : "Or tap a card to see only its spaces."}
+                </p>
+              )}
+              {error && !move && <ErrorNote message={error} />}
+            </div>
+          ) : (
+            <div className="card p-4 text-sm text-muted">
+              You&apos;re watching. Join the next game to play.
+            </div>
+          )}
+          <div className="card flex flex-col gap-2 p-4 text-sm">
+            <h2 className="font-semibold">Players</h2>
+            <ol className="flex flex-col gap-1.5">
+              {game.seats.map((uid, i) => (
+                <li
+                  key={uid}
+                  className={`flex items-center gap-2 ${i === game.turn && !done ? "font-semibold" : "text-muted"}`}
+                >
+                  <TeamDot team={teamOfSeat(i, game.teams)} size={10} />
+                  {names(uid)}
+                  {!inGroup(uid) && <span className="text-xs">(left)</span>}
+                  {i === game.turn && !done && (
+                    <span className="tag tag-live tag-plain ml-auto">Turn</span>
+                  )}
+                  {game.discards[String(i)] && (
+                    <span className="ml-auto text-xs">
+                      {cardLabel(game.discards[String(i)])}
+                    </span>
+                  )}
+                </li>
+              ))}
+            </ol>
+          </div>
+          {done ? (
+            <>
+              <NewGameButton />
+              <button type="button" className="btn" onClick={() => closeFinished(game.id)}>
+                Close
+              </button>
+            </>
+          ) : (
+            host && (
+              <button
+                type="button"
+                className="btn"
+                onClick={() => setEnding(true)}
+              >
+                End game
+              </button>
+            )
+          )}
+        </aside>
+        {playing && !done && !focus && (
+          <>
+            {/* Phones, out of the game view: the hand stays at the bottom, above the tab bar. */}
+            <div aria-hidden className="h-44 lg:hidden" />
+            <div
+              className={`fixed inset-x-3 bottom-[5.5rem] z-40 [@media(display-mode:standalone)]:bottom-[calc(max(0.5rem,calc(env(safe-area-inset-bottom)-0.5rem))+4.75rem)] rounded-[22px] border-2 bg-background p-3 shadow-2xl lg:hidden ${move ? "border-accent" : "border-white/12"}`}
+            >
+              {phoneHand}
+            </div>
+          </>
+        )}
+      </div>
+      {focus && (
+        // Phones: the whole screen is the game. The board takes whatever height is left, never more.
+        <div
+          data-game-view
+          data-no-pull
+          className="fixed inset-0 z-50 flex flex-col gap-2 bg-background px-2 pt-[max(0.5rem,env(safe-area-inset-top))] pb-[max(0.5rem,env(safe-area-inset-bottom))] lg:hidden"
+        >
+          <div className="flex items-center gap-1">
+            <button type="button" className="btn-quiet shrink-0 px-2" onClick={() => setGameView(false)} aria-label="Back to the page">
+              <Icon name="back" />
+            </button>
+            <div className="min-w-0 flex-1" aria-live="polite">
+              <p className="flex items-center gap-1.5 truncate font-semibold">
+                <TeamDot team={turnTeam} /> {myTurn ? "Your turn" : `${names(game.seats[game.turn])}'s turn`}
+              </p>
+              {lastText && <p className="truncate text-xs text-muted">Last: {lastText}</p>}
+            </div>
+            {score}
+            {soundButton}
+          </div>
+          <HowToPlay />
+          {guide && (
+            <p className={`rounded-xl px-3 py-2 text-sm font-semibold ${myTurn ? "bg-accent text-on-accent" : "bg-white/6"}`}>
+              {guide}
+              {skipButton}
+            </p>
+          )}
+          <div className="grid min-h-0 flex-1 place-items-center" style={{ containerType: "size" }}>
+            {/* A board is about 1.4 times as tall as it is wide: as wide as fits both ways. */}
+            <div style={{ width: "min(100cqw, calc(100cqh * 0.71))" }}>
+              <BoardGrid game={game} targets={targets} onPick={pick} busy={busy} pending={move} team={team} />
+            </div>
+          </div>
+          {/* The question sits on top of the cards (kept, invisible, for their height), so the board
+            never jumps when a space is tapped. */}
+        <div className={`grid rounded-[22px] border-2 bg-background p-2.5 ${move ? "border-accent" : "border-white/12"}`}>
+          <div className={`col-start-1 row-start-1 ${move ? "invisible" : ""}`} aria-hidden={move ? true : undefined}>
+            {phoneCards}
+          </div>
+          {move && <div className="col-start-1 row-start-1 self-center">{moveBar(move, true)}</div>}
+        </div>
+        </div>
       )}
       <Confirm
         open={ending}
@@ -771,6 +838,61 @@ function Playing({ game, hand }: { game: ChainGame; hand: string[] }) {
         }}
         onClose={() => setEnding(false)}
       />
+    </>
+  );
+}
+
+// Asks once to turn on notifications, so a turn never waits on someone who isn't looking. Only where
+// the phone can show them and nobody has said yes or no yet; "Not now" is remembered on the device.
+const PING_KEY = "gamenight-chain-ping";
+const pingListeners = new Set<() => void>();
+const pingAsk = () => {
+  try {
+    return pushConfigured && pushSupported() && Notification.permission === "default" && !localStorage.getItem(PING_KEY);
+  } catch {
+    return false;
+  }
+};
+
+function TurnPing() {
+  const ask = useSyncExternalStore(
+    (on) => (pingListeners.add(on), () => pingListeners.delete(on)),
+    pingAsk,
+    () => false,
+  );
+  const [busy, setBusy] = useState(false);
+  if (!ask) return null;
+  const close = () => {
+    try {
+      localStorage.setItem(PING_KEY, "1");
+    } catch {}
+    pingListeners.forEach((on) => on());
+  };
+  return (
+    <div className="card flex flex-wrap items-center gap-3 p-4">
+      <Icon name="bell" className="text-accent" />
+      <p className="min-w-0 flex-1 text-sm">
+        <span className="font-semibold">Get a notification when it&apos;s your turn</span>
+        <span className="text-muted">, so nobody waits on you.</span>
+      </p>
+      <div className="flex gap-2">
+        <button type="button" className="btn-quiet" onClick={close}>
+          Not now
+        </button>
+        <button
+          type="button"
+          className="btn-primary"
+          disabled={busy}
+          onClick={async () => {
+            setBusy(true);
+            await enablePush().catch(() => {});
+            setBusy(false);
+            close();
+          }}
+        >
+          Turn on
+        </button>
+      </div>
     </div>
   );
 }
