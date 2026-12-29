@@ -1,8 +1,8 @@
-# GameNight 🎯
+# GameNight 
 
-Game night 🎯 tracker for groups of friends. One phone runs the night: it says whose turn it is, records the scores and keeps a live table. Nobody else has to sign up.
+Game night  tracker for groups of friends. One phone runs the night: it says whose turn it is, records the scores and keeps a live table. Nobody else has to sign up.
 
-Built for friends playing EA FC (FIFA) on one console in one room, 1v1 and 2v2. It also keeps tables for board and card games (Ludo, UNO, Rung...) and has a global table for 1v1 games online.
+Built for friends playing EA FC (FIFA 26/27) on one console in one room, 1v1 and 2v2. It also keeps tables for board and card games (Ludo, UNO, Rung...) and has a global table for 1v1 games online.
 
 <p>
   <img src="docs/screenshots/desktop-tonight.jpg" alt="A live game night on a computer: who is playing now, why, who waits next, and tonight's results" width="100%">
