@@ -97,7 +97,10 @@ function Loaded({ userId }: { userId: string }) {
 function Tabs() {
   const params = useSearchParams();
   const { id } = useParams<{ id: string }>();
-  const { view, admin } = useGroupContext();
+  const { view, admin, data, userId } = useGroupContext();
+  // Your turn in Chain Five: a dot on its tab, so it's seen from any other tab.
+  const chainGame = data.chain?.game;
+  const chainTurn = chainGame?.status === "playing" && chainGame.seats[chainGame.turn] === userId;
   // Chain Five only where the group turned it on in Settings.
   const tabs = TABS.filter((t) => (!("admin" in t) || admin) && (t.id !== "chain" || view.chainFive));
   const wanted = params.get("tab") as Tab | null;
@@ -131,6 +134,11 @@ function Tabs() {
               >
                 <Icon name={t.icon} size={20} />
                 <span className="flex-1">{t.label}</span>
+                {t.id === "chain" && chainTurn && (
+                  <span className={`rounded-full px-2 text-xs font-bold ${t.id === tab ? "bg-on-accent text-accent" : "bg-accent text-on-accent"}`}>
+                    Your turn
+                  </span>
+                )}
                 {t.id === "matches" && waiting > 0 && (
                   <span className={`grid min-w-5 place-items-center rounded-full px-1.5 text-xs font-bold ${t.id === tab ? "bg-on-accent text-accent" : "bg-accent text-on-accent"}`} aria-label="waiting for you">
                     {waiting}
@@ -180,6 +188,9 @@ function Tabs() {
               >
                 <Icon name={t.icon} size={20} />
                 <span className="max-w-full truncate">{"short" in t ? t.short : t.label}</span>
+                {t.id === "chain" && chainTurn && (
+                  <span className="absolute top-1.5 right-1.5 size-2.5 rounded-full bg-danger ring-2 ring-background" aria-label="your turn" />
+                )}
                 {t.id === "matches" && waiting > 0 && (
                   <span
                     className="absolute top-1 right-1 grid min-w-4.5 place-items-center rounded-full bg-danger px-1 text-[10px] leading-4.5 font-bold text-on-accent"

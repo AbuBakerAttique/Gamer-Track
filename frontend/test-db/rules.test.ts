@@ -1056,7 +1056,7 @@ describe("push notifications", () => {
   }
   /** Sends the queue through the server code, recording what would reach each phone. */
   async function flush(by: User, gone: string[] = []) {
-    const got: { endpoint: string; title: string; body: string; url: string }[] = [];
+    const got: { endpoint: string; title: string; body: string; url: string; tag: string }[] = [];
     await flushPush(pushConfig, await token(by), async (sub, payload) => {
       if (gone.includes(sub.endpoint)) throw Object.assign(new Error("gone"), { statusCode: 410 });
       got.push({ endpoint: sub.endpoint, ...JSON.parse(payload) });
@@ -1116,6 +1116,35 @@ describe("push notifications", () => {
     assert.equal(got.length, 0);
     const { data: left } = await admin.from("push_subscriptions").select("endpoint").eq("user_id", ali.id);
     assert.deepEqual(left, [], "the gone phone was removed");
+  });
+
+  test("Chain Five: your turn reaches your phone, and everyone hears who won", async () => {
+    const { ali, v, id, pid } = await hostel();
+    const aliPhone = await phone(ali);
+    const hamza = await hamzaJoins(v.inviteCode!, pid("Hamza"));
+    const hamzaPhone = await phone(hamza);
+    const game = await ali.data.chainCreate(id);
+    await hamza.data.chainJoin(game);
+    await ali.data.chainStart(game, 2);
+    // Ali goes first, and started it himself: nothing yet.
+    assert.deepEqual(await flush(ali), []);
+    await admin.from("chain_hands").update({ cards: ["4S", "AD", "8H", "KD", "2D", "3D", "5D"] }).eq("game_id", game).eq("user_id", ali.id);
+    await ali.data.chainPlay(game, "4S", 4);
+    let got = await flush(ali);
+    assert.deepEqual(got.map((g) => [g.endpoint, g.title, g.url]), [[hamzaPhone, "Your turn in Chain Five", `/groups/${id}?tab=chain`]]);
+    assert.match(got[0].body, /played the 4♠ in Hostel 4B\. Your move\./);
+    assert.equal(got[0].tag, `chain-${game}`);
+
+    // Blue's winning move: Hamza hears it; Ali made it, so he doesn't.
+    const board = Array(100).fill("");
+    for (const c of [1, 2, 3, 4, 10, 20, 30]) board[c] = "0";
+    await admin.from("chain_games").update({ board, lines: [{ team: 0, cells: [0, 1, 2, 3, 4] }], locked: [0, 1, 2, 3, 4], turn: 0 }).eq("id", game);
+    await admin.from("chain_hands").update({ cards: ["8H", "AD", "2D", "3D", "5D", "6D", "7D"] }).eq("game_id", game).eq("user_id", ali.id);
+    await flush(ali); // Setting the turn back to Ali here counts as his turn coming round.
+    await ali.data.chainPlay(game, "8H", 40);
+    got = await flush(ali);
+    assert.deepEqual(got.map((g) => [g.endpoint, g.title, g.body]), [[hamzaPhone, "Chain Five: game over", "Blue won the game in Hostel 4B."]]);
+    void aliPhone;
   });
 
   test("subscriptions and the queue are private; only the server sends", async () => {

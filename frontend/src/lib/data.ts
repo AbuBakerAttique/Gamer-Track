@@ -181,6 +181,9 @@ const NOTIFIES = new Set([
   "enter_challenge_result",
   "dispute_match",
   "join_group",
+  "chain_start",
+  "chain_play",
+  "chain_skip",
 ]);
 
 export function gameData(db: SupabaseClient, options: { afterNotify?: () => void } = {}) {
