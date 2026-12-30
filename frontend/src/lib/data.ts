@@ -133,10 +133,28 @@ export class DataError extends Error {
   constructor(
     message: string,
     readonly status: 400 | 401 | 403 | 404 | 409 | 500,
+    /** The database's or the API's error code; none when the request never got an answer. */
+    readonly code = "",
   ) {
     super(message);
   }
 }
+
+/** What a match form sends. */
+export type MatchFields = Pick<Match, "sideA" | "sideB" | "goalsA" | "goalsB" | "halfLength" | "clubA" | "clubB" | "penaltyWinner" | "penaltiesA" | "penaltiesB">;
+
+const matchArgs = (m: MatchFields) => ({
+  side_a: m.sideA,
+  side_b: m.sideB,
+  goals_a: m.goalsA,
+  goals_b: m.goalsB,
+  half_length: m.halfLength,
+  club_a: m.clubA,
+  club_b: m.clubB,
+  penalty_winner: m.penaltyWinner,
+  // Sent only with a shootout score, so a database without the columns still takes the rest.
+  ...(m.penaltiesA != null && m.penaltiesB != null ? { penalties_a: m.penaltiesA, penalties_b: m.penaltiesB } : {}),
+});
 
 const STATUS: Record<string, DataError["status"]> = { P0002: 404, "42501": 403, "23505": 409, "22023": 400, PGRST301: 401 };
 
@@ -144,8 +162,8 @@ function check<T>(result: { data: T; error: { code?: string; message: string } |
   if (result.error) {
     const status = STATUS[result.error.code ?? ""] ?? 500;
     const message = status === 500 ? "Something went wrong. Check your connection and try again." : result.error.message;
-    if (message === "Sign in to continue") throw new DataError(message, 401);
-    throw new DataError(message, status);
+    if (message === "Sign in to continue") throw new DataError(message, 401, result.error.code ?? "");
+    throw new DataError(message, status, result.error.code ?? "");
   }
   return result.data;
 }
@@ -328,25 +346,20 @@ export function gameData(db: SupabaseClient, options: { afterNotify?: () => void
     restorePlayer: (id: string) => rpc("restore_player", { player_id: id }),
     unlinkPlayer: (id: string) => rpc("unlink_player", { player_id: id }),
 
-    saveMatch: (
-      g: string,
-      matchId: string | null,
-      m: Pick<Match, "sideA" | "sideB" | "goalsA" | "goalsB" | "halfLength" | "clubA" | "clubB" | "penaltyWinner" | "penaltiesA" | "penaltiesB">,
-    ) =>
-      rpc<string>("save_match", {
-        g,
-        match_id: matchId,
-        side_a: m.sideA,
-        side_b: m.sideB,
-        goals_a: m.goalsA,
-        goals_b: m.goalsB,
-        half_length: m.halfLength,
-        club_a: m.clubA,
-        club_b: m.clubB,
-        penalty_winner: m.penaltyWinner,
-        // Sent only with a shootout score, so a database without the columns still takes the rest.
-        ...(m.penaltiesA != null && m.penaltiesB != null ? { penalties_a: m.penaltiesA, penalties_b: m.penaltiesB } : {}),
-      }),
+    saveMatch: (g: string, matchId: string | null, m: MatchFields) => rpc<string>("save_match", { g, match_id: matchId, ...matchArgs(m) }),
+    /**
+     * A new match with the id the phone chose and when it was played: sending it again (a retry
+     * after a dropped connection, or from the outbox) saves it once. A database without
+     * save_match_once yet (PGRST202) gets a plain save.
+     */
+    saveMatchOnce: async (g: string, m: MatchFields, clientId: string, played: string) => {
+      try {
+        return await rpc<string>("save_match_once", { g, client_id: clientId, played, ...matchArgs(m) });
+      } catch (e) {
+        if (!(e instanceof DataError && e.code === "PGRST202")) throw e;
+        return rpc<string>("save_match", { g, match_id: null, ...matchArgs(m) });
+      }
+    },
     deleteMatch: (id: string) => rpc("delete_match", { match_id: id }),
 
     setSession: (g: string, mode: Mode, size: 1 | 2, present: string[]) => groupsChanged(rpc("set_session", { g, mode, size, present })),
@@ -380,6 +393,15 @@ export function gameData(db: SupabaseClient, options: { afterNotify?: () => void
     restoreGame: (id: string) => rpc("restore_game", { game_id: id }),
     saveCardResult: (g: string, resultId: string | null, gameId: string, placings: string[]) =>
       rpc<string>("save_card_result", { g, result_id: resultId, game_id: gameId, placings }),
+    /** A new card game result, saved once however often it is sent (see saveMatchOnce). */
+    saveCardResultOnce: async (g: string, gameId: string, placings: string[], clientId: string, played: string) => {
+      try {
+        return await rpc<string>("save_card_result_once", { g, client_id: clientId, played, game_id: gameId, placings });
+      } catch (e) {
+        if (!(e instanceof DataError && e.code === "PGRST202")) throw e;
+        return rpc<string>("save_card_result", { g, result_id: null, game_id: gameId, placings });
+      }
+    },
     deleteCardResult: (id: string) => rpc("delete_card_result", { result_id: id }),
 
     // Step 11: ready to play.

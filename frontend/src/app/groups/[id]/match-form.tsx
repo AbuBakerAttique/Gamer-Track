@@ -5,6 +5,7 @@ import { ScanResultButton } from "@/components/scan-result";
 import { Confirm, ErrorNote, Icon, Segmented, Sheet, signed, useAction } from "@/components/ui";
 import { LOSS_PENALTY, POINTS_PER_GOAL, WIN_BONUS, goalChange } from "@/lib/game/rankings";
 import type { Match, Side, Size } from "@/lib/game/types";
+import { isConnectionProblem, queueResult } from "@/lib/outbox";
 import { db } from "@/lib/supabase";
 import { useGroupContext } from "./context";
 
@@ -163,7 +164,10 @@ function PickPlayersForm({
 }
 
 function MatchForm({ draft, onDone }: { draft: MatchDraft; onDone: () => void }) {
-  const { view, name, admin, reload } = useGroupContext();
+  const { view, name, admin, reload, userId } = useGroupContext();
+  // The new match's id and when it was entered, fixed when the form opens: sending the same result
+  // again (a retry, or later from the outbox) saves it once.
+  const [newId] = useState(() => crypto.randomUUID());
   const edit = draft.edit;
   // Kept one entry per slot ("" while empty), so picking the second slot first stays in the second slot.
   const slots = (ids: string[]) => Array.from({ length: draft.size }, (_, i) => ids[i] ?? "");
@@ -243,7 +247,7 @@ function MatchForm({ draft, onDone }: { draft: MatchDraft; onDone: () => void })
       onSubmit={(e) => {
         e.preventDefault();
         run(async () => {
-          await db().saveMatch(view.id, edit?.id ?? null, {
+          const match = {
             sideA,
             sideB,
             goalsA,
@@ -254,7 +258,24 @@ function MatchForm({ draft, onDone }: { draft: MatchDraft; onDone: () => void })
             penaltyWinner: penalty,
             penaltiesA: penalty ? pensA : null,
             penaltiesB: penalty ? pensB : null,
-          });
+          };
+          if (edit) {
+            await db().saveMatch(view.id, edit.id, match);
+          } else {
+            // With no connection, a new result waits on this phone and is sent once it's back.
+            const played = new Date().toISOString();
+            const keep = async () => {
+              await queueResult({ kind: "match", id: newId, userId, groupId: view.id, createdAt: played, label: `${sideName(sideA)} ${goalsA}-${goalsB} ${sideName(sideB)}`, match });
+              onDone();
+            };
+            if (navigator.onLine === false) return keep();
+            try {
+              await db().saveMatchOnce(view.id, match, newId, played);
+            } catch (e) {
+              if (!isConnectionProblem(e)) throw e;
+              return keep();
+            }
+          }
           await reload();
           if (edit) onDone();
           else setSaved({ sideA, sideB, goalsA, goalsB });

@@ -6,6 +6,7 @@ import { after, describe, test } from "node:test";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { DataError, gameData, type GameData } from "../src/lib/data";
 import { flushPush } from "../src/lib/server/push";
+import { flushOutbox, memoryOutbox, type Outgoing } from "../src/lib/outbox";
 import { createShare, parseShareRequest, type ShareRequest } from "../src/lib/server/share";
 import type { ResultCard } from "../src/lib/game/cards";
 import { groupView, withFirstNames } from "../src/lib/game/views";
@@ -335,6 +336,86 @@ describe("matches", () => {
     av = await view(ali, id);
     assert.equal(row(av, v.me).played, 0);
     assert.equal(av.matches.length, 0);
+  });
+
+  test("a result sent with the phone's id is saved once, one send after another or at once (#19, #46)", async () => {
+    const { ali, v, id, pid } = await hostel();
+    const hamza = await hamzaJoins(v.inviteCode!, pid("Hamza"));
+    const m = { sideA: [v.me], sideB: [pid("Hamza")], goalsA: 1, goalsB: 1, halfLength: 4, clubA: "", clubB: "", penaltyWinner: "a" as const, penaltiesA: 4, penaltiesB: 3 };
+    const count = async () => (await ali.data.group(id, ali.id))!.matches.length;
+    const now = () => new Date().toISOString();
+
+    const again = crypto.randomUUID();
+    const first = await ali.data.saveMatchOnce(id, m, again, now());
+    assert.equal(await ali.data.saveMatchOnce(id, m, again, now()), first);
+    const atOnce = crypto.randomUUID();
+    const [x, y] = await Promise.all([ali.data.saveMatchOnce(id, m, atOnce, now()), ali.data.saveMatchOnce(id, m, atOnce, now())]);
+    assert.equal(x, y);
+    assert.equal(await count(), 2);
+    // Every rule of save_match still applies, the shootout score included.
+    const saved = (await ali.data.group(id, ali.id))!.matches.find((r) => r.id === first)!;
+    assert.deepEqual([saved.penaltyWinner, saved.penaltiesA, saved.penaltiesB], ["a", 4, 3]);
+    await refused(ali.data.saveMatchOnce(id, { ...m, sideB: [v.me] }, crypto.randomUUID(), now()), 400, /once/);
+
+    // Someone else sending a saved result's id is refused, not handed that match.
+    await refused(hamza.data.saveMatchOnce(id, { ...m, sideA: [pid("Hamza")], sideB: [v.me] }, again, now()), 409, /already saved/);
+    assert.equal(await count(), 2);
+  });
+
+  test("a result sent late is dated when it was played, within 12 hours, and joins that night (#46)", async () => {
+    const { ali, v, id, pid } = await hostel();
+    const m = { sideA: [v.me], sideB: [pid("Hamza")], goalsA: 2, goalsB: 0, halfLength: 4, clubA: "", clubB: "", penaltyWinner: null, penaltiesA: null, penaltiesB: null };
+    const ago = (h: number) => new Date(Date.now() - h * 3600_000).toISOString();
+    // A night that started 3 hours ago and has just ended.
+    await ali.data.setSession(id, "winner", 1, [v.me, pid("Hamza"), pid("Bilal")]);
+    const night = (await ali.data.group(id, ali.id))!.sessions.at(-1)!;
+    assert.ifError((await admin.from("sessions").update({ started_at: ago(3) }).eq("id", night.id)).error);
+    await ali.data.endSession(id);
+
+    const played = ago(1);
+    const late = await ali.data.saveMatchOnce(id, m, crypto.randomUUID(), played);
+    const tooOld = await ali.data.saveMatchOnce(id, m, crypto.randomUUID(), ago(20));
+    const future = await ali.data.saveMatchOnce(id, m, crypto.randomUUID(), new Date(Date.now() + 3600_000).toISOString());
+    const rows = (await ali.data.group(id, ali.id))!.matches;
+    const of = (matchId: string) => rows.find((r) => r.id === matchId)!;
+    assert.equal(Date.parse(of(late).playedAt), Date.parse(played));
+    assert.equal(of(late).sessionId, night.id);
+    // Older than 12 hours, or in the future: dated now, and no night was on.
+    for (const r of [of(tooOld), of(future)]) {
+      assert.ok(Math.abs(Date.parse(r.playedAt) - Date.now()) < 60_000, r.playedAt);
+      assert.equal(r.sessionId, null);
+    }
+  });
+
+  test("the outbox: a result sent twice (the first answer was lost) is saved once; a refused one is kept with its reason (#46)", async () => {
+    const { ali, v, id, pid } = await hostel();
+    const m = { sideA: [v.me], sideB: [pid("Hamza")], goalsA: 3, goalsB: 0, halfLength: 4, clubA: "", clubB: "", penaltyWinner: null, penaltiesA: null, penaltiesB: null };
+    const count = async () => (await ali.data.group(id, ali.id))!.matches.length;
+    const at = (min: number) => new Date(Date.now() - min * 60_000).toISOString();
+    const store = memoryOutbox();
+    const item: Outgoing = { kind: "match", id: crypto.randomUUID(), userId: ali.id, groupId: id, createdAt: at(30), label: "3-0", match: m };
+
+    await store.put(item);
+    assert.deepEqual(await flushOutbox(store, ali.data, ali.id, id), { sent: 1, refused: 0 });
+    // The phone never heard back, so the same result is in the outbox and sent again.
+    await store.put(item);
+    assert.deepEqual(await flushOutbox(store, ali.data, ali.id, id), { sent: 1, refused: 0 });
+    assert.equal(await count(), 1);
+    assert.deepEqual(await store.all(), []);
+
+    // A result the rules refuse is kept, marked with the reason, and the next one still goes.
+    const bad: Outgoing = { ...item, id: crypto.randomUUID(), createdAt: at(20), match: { ...m, sideB: [v.me] } };
+    const good: Outgoing = { ...item, id: crypto.randomUUID(), createdAt: at(10) };
+    await store.put(good);
+    await store.put(bad);
+    assert.deepEqual(await flushOutbox(store, ali.data, ali.id, id), { sent: 1, refused: 1 });
+    const left = await store.all();
+    assert.equal(left.length, 1);
+    assert.equal(left[0].id, bad.id);
+    assert.match(left[0].refused!, /once/);
+    assert.equal(await count(), 2);
+    // Already refused: not sent again.
+    assert.deepEqual(await flushOutbox(store, ali.data, ali.id, id), { sent: 0, refused: 0 });
   });
 });
 
@@ -1042,6 +1123,20 @@ describe("card games", () => {
     const data = (await ali.data.group(id, ali.id))!;
     assert.deepEqual(data.cardResults.find((r) => r.id === bilals)!.placings, [z, me]);
     assert.ok(!data.players.some((p) => p.id === b), "merged guest still in the group");
+  });
+
+  test("a game result sent with the phone's id is saved once (#46)", async () => {
+    const { ali, id, v, pid } = await hostel();
+    const uno = await ali.data.addGame(id, "UNO", "ffa");
+    const placings = [v.me, pid("Hamza"), pid("Bilal")];
+    const count = async () => (await ali.data.group(id, ali.id))!.cardResults.length;
+    const now = () => new Date().toISOString();
+    const again = crypto.randomUUID();
+    const first = await ali.data.saveCardResultOnce(id, uno, placings, again, now());
+    assert.equal(await ali.data.saveCardResultOnce(id, uno, placings, again, now()), first);
+    const atOnce = crypto.randomUUID();
+    await Promise.all([ali.data.saveCardResultOnce(id, uno, placings, atOnce, now()), ali.data.saveCardResultOnce(id, uno, placings, atOnce, now())]);
+    assert.equal(await count(), 2);
   });
 });
 

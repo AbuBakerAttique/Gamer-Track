@@ -4,9 +4,11 @@ import Link from "next/link";
 import { useParams, useSearchParams } from "next/navigation";
 import { useMemo } from "react";
 import { OfflineBar } from "@/components/offline-bar";
+import { OutboxCard } from "@/components/outbox-card";
 import { SignedIn } from "@/components/signed-in";
 import { ErrorNote, Icon, Screen, Spinner, TopBar, enter, useIntro, type IconName } from "@/components/ui";
 import { useGroup } from "@/lib/use-group";
+import { useOutbox } from "@/lib/use-outbox";
 import { BadgesTab } from "./badges-tab";
 import { ChainTab } from "./chain-tab";
 import { GroupContext, useGroupContext, type Group } from "./context";
@@ -81,8 +83,21 @@ export function GroupLoader({ userId, children }: { userId: string; children: Re
           {error ? <ErrorNote message={error.message} onRetry={reload} /> : <OfflineBar savedAt={savedAt} />}
         </div>
       )}
+      <GroupOutbox />
       {children}
     </GroupContext.Provider>
+  );
+}
+
+/** Results entered offline on this phone: what is waiting to send, or was refused (Safwan's #64). */
+function GroupOutbox() {
+  const { view, userId, reload } = useGroupContext();
+  const { items, dismiss } = useOutbox(view.id, userId, reload);
+  if (!items.length) return null;
+  return (
+    <div className="mx-auto w-full max-w-md px-4 pt-3 md:max-w-3xl md:px-8 lg:max-w-5xl">
+      <OutboxCard items={items} onDismiss={dismiss} />
+    </div>
   );
 }
 

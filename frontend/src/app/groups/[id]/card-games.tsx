@@ -18,6 +18,7 @@ import {
 } from "@/lib/game/card-games";
 import { oneList } from "@/lib/game/rankings";
 import { GAME_LIST, gameEmoji, gamePreset } from "@/lib/game/game-list";
+import { isConnectionProblem, queueResult } from "@/lib/outbox";
 import { db } from "@/lib/supabase";
 import { useGroupContext } from "./context";
 
@@ -40,8 +41,10 @@ export function CardResultSheet({ draft, onClose }: { draft: CardDraft | null; o
 }
 
 function CardResultForm({ draft, onDone }: { draft: CardDraft; onDone: () => void }) {
-  const { view, data, name, admin, reload } = useGroupContext();
+  const { view, data, name, admin, reload, userId } = useGroupContext();
   const edit = draft.edit;
+  // The new result's id, fixed when the form opens: sending it again saves it once.
+  const [newId] = useState(() => crypto.randomUUID());
   const pickable = edit ? data.games.filter((g) => !g.archivedAt || g.id === edit.gameId) : activeGames(data.games);
   const [gameId, setGameId] = useState(draft.gameId);
   const game = pickable.find((g) => g.id === gameId) ?? pickable[0];
@@ -73,7 +76,23 @@ function CardResultForm({ draft, onDone }: { draft: CardDraft; onDone: () => voi
       onSubmit={(e) => {
         e.preventDefault();
         run(async () => {
-          await db().saveCardResult(view.id, edit?.id ?? null, game.id, placings);
+          if (edit) {
+            await db().saveCardResult(view.id, edit.id, game.id, placings);
+          } else {
+            // With no connection, a new result waits on this phone and is sent once it's back.
+            const played = new Date().toISOString();
+            const keep = async () => {
+              await queueResult({ kind: "card", id: newId, userId, groupId: view.id, createdAt: played, label: `${game.name}: ${placings.map(name).join(", ")}`, gameId: game.id, placings });
+              onDone();
+            };
+            if (navigator.onLine === false) return keep();
+            try {
+              await db().saveCardResultOnce(view.id, game.id, placings, newId, played);
+            } catch (e) {
+              if (!isConnectionProblem(e)) throw e;
+              return keep();
+            }
+          }
           await reload();
           onDone();
         });
