@@ -395,7 +395,12 @@ export function enter(
 export function useAction() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  // A disabled button stops a second click, but not a second submit (Enter, the keyboard's Go):
+  // this stops anything run while the first is still going (Safwan's #53).
+  const running = useRef(false);
   async function run<T>(fn: () => Promise<T>): Promise<T | undefined> {
+    if (running.current) return undefined;
+    running.current = true;
     setBusy(true);
     setError("");
     try {
@@ -404,6 +409,7 @@ export function useAction() {
       setError((e as Error).message);
       return undefined;
     } finally {
+      running.current = false;
       setBusy(false);
     }
   }
