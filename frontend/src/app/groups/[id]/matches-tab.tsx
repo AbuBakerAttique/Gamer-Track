@@ -87,11 +87,12 @@ function MatchRow({ match: m, onEdit }: { match: MatchView; onEdit?: () => void 
   const global = globalHint(m, data, profiles, userId, new Date().toISOString());
   const side = (ids: string[]) => ids.map(name).join(" & ");
   const change = Math.round(m.change);
+  const changeB = Math.round(m.changeB);
   const body = (
     <>
       <div className="flex items-center gap-2">
         <span className={`flex-1 truncate font-semibold ${m.goalsA > m.goalsB ? "" : "text-muted"}`}>{side(m.sideA)}</span>
-        <span className="text-xl font-black tabular-nums">
+        <span className="text-xl num">
           {m.goalsA}-{m.goalsB}
         </span>
         <span className={`flex-1 truncate text-right font-semibold ${m.goalsB > m.goalsA ? "" : "text-muted"}`}>{side(m.sideB)}</span>
@@ -100,7 +101,8 @@ function MatchRow({ match: m, onEdit }: { match: MatchView; onEdit?: () => void 
         <span className="flex-1 truncate">{m.clubA}</span>
         <span>
           {m.sideA.length === 2 ? "2v2" : "1v1"} · {m.halfLength} min
-          {m.penaltyWinner && ` · ${side(m.penaltyWinner === "a" ? m.sideA : m.sideB)} won on penalties`}
+          {m.penaltyWinner &&
+            ` · ${side(m.penaltyWinner === "a" ? m.sideA : m.sideB)} won on penalties${m.penaltiesA != null && m.penaltiesB != null ? ` ${m.penaltiesA}-${m.penaltiesB}` : ""}`}
         </span>
         <span className="flex-1 truncate text-right">{m.clubB}</span>
       </div>
@@ -118,7 +120,12 @@ function MatchRow({ match: m, onEdit }: { match: MatchView; onEdit?: () => void 
       <div className="flex items-center justify-between text-xs tabular-nums">
         <span className={change >= 0 ? "text-gain" : "text-danger"}>{signed(change)}</span>
         <span className="flex items-center gap-1">
-          {onEdit && <Icon name="edit" size={14} className="text-muted" />}
+          {onEdit && (
+            <button type="button" className="btn-quiet min-h-9 gap-1 px-2 text-xs" onClick={onEdit} aria-label={`Edit or delete ${side(m.sideA)} ${m.goalsA}-${m.goalsB} ${side(m.sideB)}`}>
+              <Icon name="edit" size={14} />
+              Edit
+            </button>
+          )}
           <ShareCardButton
             title="Result card"
             label="Share"
@@ -127,7 +134,7 @@ function MatchRow({ match: m, onEdit }: { match: MatchView; onEdit?: () => void 
             request={() => ({ kind: "result", groupId: view.id, ref: m.id })}
           />
         </span>
-        <span className={-change >= 0 ? "text-gain" : "text-danger"}>{signed(-change)}</span>
+        <span className={changeB >= 0 ? "text-gain" : "text-danger"}>{signed(changeB)}</span>
       </div>
       <div className="flex items-center justify-between empty:hidden">
         <StatusTag match={m} />

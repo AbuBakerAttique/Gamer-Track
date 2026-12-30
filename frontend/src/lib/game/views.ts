@@ -1,6 +1,6 @@
 import { earnedBadges, titlesFor, type Champion } from "./badges";
 import { suggest, DEFAULT_WIN_LIMIT } from "./queue";
-import { replay, seasonOf, sizeOf, toTable, type Replay } from "./rankings";
+import { START, replay, seasonOf, sizeOf, toTable, type Replay } from "./rankings";
 import { canConfirm, countable } from "./confirm";
 import { levelOf, playerOf } from "./permissions";
 import { readyOpponent, readyPlayers } from "./ready";
@@ -73,8 +73,13 @@ export class Stats {
     return this.replay(seasonOf(m.playedAt), sizeOf(m)).changes.get(m.id) ?? 0;
   }
 
+  /** Side B's rating change of a match in its own season's table. */
+  changeB(m: Match) {
+    return this.replay(seasonOf(m.playedAt), sizeOf(m)).changesB.get(m.id) ?? 0;
+  }
+
   matchView(m: Match): MatchView {
-    return { ...m, change: Math.round(this.change(m)) };
+    return { ...m, change: Math.round(this.change(m)), changeB: Math.round(this.changeB(m)) };
   }
 
   /** Past seasons, newest first, with the champion of each table. */
@@ -120,6 +125,21 @@ export class Stats {
   }
 }
 
+/**
+ * Members are shown by first name. A member's name in a group starts as their username; while it
+ * still is, their first name (when they have set one) takes its place. A name an admin chose, or a
+ * guest's name they claimed, stays as it is.
+ */
+export function withFirstNames(data: GroupData, profiles: Map<string, Profile>): GroupData {
+  return {
+    ...data,
+    players: data.players.map((p) => {
+      const profile = p.userId ? profiles.get(p.userId) : undefined;
+      return profile?.displayName && p.name === profile.username ? { ...p, name: profile.displayName } : p;
+    }),
+  };
+}
+
 export function playerView(p: Player, stats: Stats, profiles: Map<string, Profile>): PlayerView {
   return {
     id: p.id,
@@ -147,7 +167,7 @@ export function groupView(data: GroupData, userId: string, profiles: Map<string,
       session: { ...session, present: session.present.filter((id) => stats.listed.has(id)) },
       matches: data.matches,
       name,
-      rating: (id) => ratings.get(id)?.rating ?? 1000,
+      rating: (id) => ratings.get(id)?.rating ?? START,
       winLimit: group.winLimit ?? DEFAULT_WIN_LIMIT,
     });
   }
@@ -159,7 +179,7 @@ export function groupView(data: GroupData, userId: string, profiles: Map<string,
   const toConfirm = [...data.matches].reverse().filter((m) => canConfirm(data, m, userId, now)).map((m) => m.id);
   const disputed = [...data.matches].reverse().filter((m) => m.disputedAt).map((m) => m.id);
   const ratings1v1 = stats.replay(stats.season, 1).rows;
-  const readySuggestion = readyOpponent(data, me.id, now, (id) => ratings1v1.get(id)?.rating ?? 1000, name);
+  const readySuggestion = readyOpponent(data, me.id, now, (id) => ratings1v1.get(id)?.rating ?? START, name);
 
   return {
     id: group.id,
@@ -170,6 +190,7 @@ export function groupView(data: GroupData, userId: string, profiles: Map<string,
     winLimit: group.winLimit,
     joinApproval: group.joinApproval,
     banterBadges: group.banterBadges,
+    chainFive: group.chainFive,
     inviteCode: admin ? group.inviteCode : null,
     players: stats.active.map((p) => playerView(p, stats, profiles)),
     removedPlayers: admin ? data.players.filter((p) => p.removedAt).map((p) => playerView(p, stats, profiles)) : [],

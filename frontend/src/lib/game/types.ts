@@ -1,7 +1,8 @@
 // Types for GameNight's data (as read from Supabase) and for what the screens show.
 import type { CardResult, Game } from "./card-games";
+import type { ChainResult, ChainState } from "./chain";
 
-export type Mode = "fair" | "winner" | "round_robin";
+export type Mode = "fair" | "winner" | "round_robin" | "random";
 export type Size = 1 | 2;
 export type Role = "admin" | "member";
 export type Side = "a" | "b";
@@ -24,6 +25,8 @@ export type GroupRow = {
   inviteCode: string;
   joinApproval: boolean;
   banterBadges: boolean;
+  /** Chain Five is turned on for the group (Settings). */
+  chainFive: boolean;
   /** An admin asked for the public page. It is live only once every member with an account agrees. */
   publicRequested: boolean;
   createdAt: string;
@@ -72,6 +75,9 @@ export type Match = {
   clubB: string;
   /** Noted when a draw went to penalties. Gives the shootout winner 1 extra Goal Point; ratings treat it as a draw. */
   penaltyWinner: Side | null;
+  /** The shootout score, when one was entered. Never counts as goals. */
+  penaltiesA?: number | null;
+  penaltiesB?: number | null;
   playedAt: string;
   createdBy: string | null;
   updatedAt: string;
@@ -105,9 +111,16 @@ export type GroupData = {
   /** The group's card games (football is built in and not listed), including removed ones. */
   games: Game[];
   cardResults: CardResult[];
+  /**
+   * The group's Chain Five game (the open one, else the last) and the user's hand; null with no game,
+   * undefined when the database has no Chain Five yet (its migration is not pushed).
+   */
+  chain?: ChainState;
+  /** Chain Five games that were won, for the points table. Empty when the database has no Chain Five yet. */
+  chainResults?: ChainResult[];
 };
 
-/** A table row. Ratings start at 1000 each season. */
+/** A table row. Ratings start at 0 each season. */
 export type Row = {
   playerId: string;
   rating: number;
@@ -164,8 +177,10 @@ export type Suggestion = {
 export type QueueEntry = { playerId: string; played: number };
 
 export type MatchView = Match & {
-  /** Rating change for side A in the match's season table. Side B changed by the opposite. */
+  /** Rating change for each player on side A in the match's season table. */
   change: number;
+  /** Rating change for each player on side B (both sides can gain: points come from goals scored). */
+  changeB: number;
 };
 
 export type PlayerView = {
@@ -202,6 +217,7 @@ export type GroupView = {
   winLimit: number;
   joinApproval: boolean;
   banterBadges: boolean;
+  chainFive: boolean;
   /** Only sent to admins. */
   inviteCode: string | null;
   players: PlayerView[];

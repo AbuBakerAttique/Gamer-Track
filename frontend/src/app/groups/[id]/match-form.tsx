@@ -2,8 +2,10 @@
 
 import { useState } from "react";
 import { ScanResultButton } from "@/components/scan-result";
-import { Confirm, ErrorNote, Icon, Segmented, Sheet, useAction } from "@/components/ui";
+import { Confirm, ErrorNote, Icon, Segmented, Sheet, signed, useAction } from "@/components/ui";
+import { LOSS_PENALTY, POINTS_PER_GOAL, WIN_BONUS, goalChange } from "@/lib/game/rankings";
 import type { Match, Side, Size } from "@/lib/game/types";
+import { isConnectionProblem, queueResult } from "@/lib/outbox";
 import { db } from "@/lib/supabase";
 import { useGroupContext } from "./context";
 
@@ -28,7 +30,7 @@ function Stepper({ value, onChange, label }: { value: number; onChange: (n: numb
         −
       </button>
       <input
-        className="w-14 bg-transparent text-center text-4xl font-black tabular-nums outline-none"
+        className="w-14 bg-transparent text-center text-4xl num outline-none"
         inputMode="numeric"
         value={value}
         onChange={(e) => onChange(Math.min(99, Number(e.target.value.replace(/\D/g, "")) || 0))}
@@ -162,7 +164,10 @@ function PickPlayersForm({
 }
 
 function MatchForm({ draft, onDone }: { draft: MatchDraft; onDone: () => void }) {
-  const { view, name, admin, reload } = useGroupContext();
+  const { view, name, admin, reload, userId } = useGroupContext();
+  // The new match's id and when it was entered, fixed when the form opens: sending the same result
+  // again (a retry, or later from the outbox) saves it once.
+  const [newId] = useState(() => crypto.randomUUID());
   const edit = draft.edit;
   // Kept one entry per slot ("" while empty), so picking the second slot first stays in the second slot.
   const slots = (ids: string[]) => Array.from({ length: draft.size }, (_, i) => ids[i] ?? "");
@@ -176,14 +181,24 @@ function MatchForm({ draft, onDone }: { draft: MatchDraft; onDone: () => void })
   const [clubA, setClubA] = useState(edit?.clubA ?? "");
   const [clubB, setClubB] = useState(edit?.clubB ?? "");
   const [half, setHalf] = useState(edit?.halfLength ?? view.defaultHalfLength);
-  const [penalty, setPenalty] = useState<Side | null>(edit?.penaltyWinner ?? null);
+  // A level match: was there a shootout, and its score. The winner comes from the score.
+  const [shootout, setShootout] = useState(!!edit?.penaltyWinner);
+  const [pensA, setPensA] = useState(edit?.penaltiesA ?? 0);
+  const [pensB, setPensB] = useState(edit?.penaltiesB ?? 0);
   const [scanned, setScanned] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const { busy, error, run } = useAction();
   const size = draft.size;
   const level = goalsA === goalsB;
+  const penalty: Side | null = level && shootout && pensA !== pensB ? (pensA > pensB ? "a" : "b") : null;
+  const pensMissing = level && shootout && pensA === pensB;
 
   const sideName = (ids: string[]) => ids.map(name).join(" & ") || "Pick players";
+  // Rating points this score gives each side: +5 a goal, +10 for a win, -10 for a loss.
+  const pointsA = goalChange(goalsA, goalsB);
+  const pointsB = goalChange(goalsB, goalsA);
+  // After saving a new result: the score and the points, then Done.
+  const [saved, setSaved] = useState<{ sideA: string[]; sideB: string[]; goalsA: number; goalsB: number } | null>(null);
 
   const pickFor = (side: "a" | "b", slot: number, id: string) => {
     const set = side === "a" ? setSideA : setSideB;
@@ -194,13 +209,45 @@ function MatchForm({ draft, onDone }: { draft: MatchDraft; onDone: () => void })
 
   const ready = sideA.length === size && sideB.length === size && new Set([...sideA, ...sideB]).size === size * 2;
 
+  if (saved) {
+    const rows: [string[], number, number, number][] = [
+      [saved.sideA, saved.goalsA, saved.goalsB, goalChange(saved.goalsA, saved.goalsB)],
+      [saved.sideB, saved.goalsB, saved.goalsA, goalChange(saved.goalsB, saved.goalsA)],
+    ];
+    return (
+      <div className="flex flex-col gap-4" role="status">
+        <p className="display text-center text-3xl">
+          {sideName(saved.sideA)} <span className="glow tabular-nums">{saved.goalsA}-{saved.goalsB}</span> {sideName(saved.sideB)}
+        </p>
+        <div className="flex flex-col gap-2">
+          {rows.map(([ids, gf, ga, pts]) => (
+            <div key={ids.join()} className="flex items-center gap-3 rounded-[20px] bg-raised p-4">
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-lg font-bold">{sideName(ids)}</span>
+                <span className="text-xs text-muted">
+                  {gf} {gf === 1 ? "goal" : "goals"} × {POINTS_PER_GOAL} = {gf * POINTS_PER_GOAL}
+                  {gf > ga ? ` · win +${WIN_BONUS}` : gf < ga ? ` · loss −${LOSS_PENALTY}` : " · draw"}
+                </span>
+              </span>
+              <span className={`display text-3xl tabular-nums ${pts >= 0 ? "text-gain" : "text-danger"}`}>{signed(pts)}</span>
+            </div>
+          ))}
+        </div>
+        {size === 2 && <p className="text-center text-xs text-muted">Each teammate gets their side&apos;s points.</p>}
+        <button type="button" className="btn-primary" onClick={onDone}>
+          Done
+        </button>
+      </div>
+    );
+  }
+
   return (
     <form
       className="flex flex-col gap-4"
       onSubmit={(e) => {
         e.preventDefault();
         run(async () => {
-          await db().saveMatch(view.id, edit?.id ?? null, {
+          const match = {
             sideA,
             sideB,
             goalsA,
@@ -208,10 +255,30 @@ function MatchForm({ draft, onDone }: { draft: MatchDraft; onDone: () => void })
             halfLength: half,
             clubA,
             clubB,
-            penaltyWinner: level ? penalty : null,
-          });
+            penaltyWinner: penalty,
+            penaltiesA: penalty ? pensA : null,
+            penaltiesB: penalty ? pensB : null,
+          };
+          if (edit) {
+            await db().saveMatch(view.id, edit.id, match);
+          } else {
+            // With no connection, a new result waits on this phone and is sent once it's back.
+            const played = new Date().toISOString();
+            const keep = async () => {
+              await queueResult({ kind: "match", id: newId, userId, groupId: view.id, createdAt: played, label: `${sideName(sideA)} ${goalsA}-${goalsB} ${sideName(sideB)}`, match });
+              onDone();
+            };
+            if (navigator.onLine === false) return keep();
+            try {
+              await db().saveMatchOnce(view.id, match, newId, played);
+            } catch (e) {
+              if (!isConnectionProblem(e)) throw e;
+              return keep();
+            }
+          }
           await reload();
-          onDone();
+          if (edit) onDone();
+          else setSaved({ sideA, sideB, goalsA, goalsB });
         });
       }}
     >
@@ -266,21 +333,48 @@ function MatchForm({ draft, onDone }: { draft: MatchDraft; onDone: () => void })
       {level && (
         <div className="flex flex-col gap-2">
           <span className="label">Level at full time. Penalties? (winner gets 1 extra point)</span>
-          <Segmented<Side | "none">
-            label="Penalty winner"
-            value={penalty ?? "none"}
-            onChange={(v) => setPenalty(v === "none" ? null : v)}
+          <Segmented<"no" | "yes">
+            label="Penalties"
+            value={shootout ? "yes" : "no"}
+            onChange={(v) => setShootout(v === "yes")}
             options={[
-              { value: "none", label: "No" },
-              { value: "a", label: sideName(sideA) },
-              { value: "b", label: sideName(sideB) },
+              { value: "no", label: "No, a draw" },
+              { value: "yes", label: "Yes, penalties" },
             ]}
           />
+          {shootout && (
+            <div className="flex flex-col gap-2 rounded-[20px] bg-raised p-3">
+              <span className="label">Penalty score</span>
+              {(["a", "b"] as const).map((side) => (
+                <div key={side} className="flex items-center justify-between gap-2">
+                  <span className="min-w-0 truncate font-semibold">{sideName(side === "a" ? sideA : sideB)}</span>
+                  <Stepper value={side === "a" ? pensA : pensB} onChange={side === "a" ? setPensA : setPensB} label={`Penalties scored by ${sideName(side === "a" ? sideA : sideB)}`} />
+                </div>
+              ))}
+              <p className="text-xs text-muted" role="status">
+                {penalty
+                  ? `${sideName(penalty === "a" ? sideA : sideB)} win the shootout. Shootout goals do not count as goals; the match stays a draw for ratings.`
+                  : "A shootout needs a winner: enter the score."}
+              </p>
+            </div>
+          )}
         </div>
       )}
 
+      {ready && (
+        <p className="rounded-2xl bg-raised p-3 text-center text-sm" role="status">
+          <span className="text-muted">Rating points: </span>
+          <b>
+            {sideName(sideA)} <span className={pointsA >= 0 ? "text-gain" : "text-danger"}>{signed(pointsA)}</span>
+          </b>
+          <span className="text-muted"> · </span>
+          <b>
+            {sideName(sideB)} <span className={pointsB >= 0 ? "text-gain" : "text-danger"}>{signed(pointsB)}</span>
+          </b>
+        </p>
+      )}
       {error && <ErrorNote message={error} />}
-      <button className="btn-primary" disabled={busy || !ready}>
+      <button className="btn-primary" disabled={busy || !ready || pensMissing}>
         <Icon name="check" />
         {edit ? "Save changes" : "Save"}
       </button>

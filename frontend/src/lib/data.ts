@@ -19,6 +19,7 @@ import type {
 import type { PublicGroupData, PublicGroupSummary, SharedCard } from "./game/cards";
 import type { Challenge, GlobalData, MyGlobal } from "./game/global";
 import type { CardResult, Game, GameFormat } from "./game/card-games";
+import type { ChainGame, ChainLine, ChainResult, ChainState } from "./game/chain";
 
 /** A friend, a request sent to you, or one you sent. */
 export type Friend = { id: string; username: string; status: "friend" | "received" | "sent"; since: string };
@@ -44,6 +45,7 @@ const groupFrom = (r: Row, inviteCode: string | null): GroupRow => ({
   inviteCode: inviteCode ?? "",
   joinApproval: r.join_approval as boolean,
   banterBadges: r.banter_badges as boolean,
+  chainFive: (r.chain_five as boolean) ?? false,
   publicRequested: (r.public_requested as boolean) ?? false,
   createdAt: iso(r.created_at),
 });
@@ -81,6 +83,8 @@ const matchFrom = (r: Row): Match => ({
   clubA: r.club_a as string,
   clubB: r.club_b as string,
   penaltyWinner: r.penalty_winner as Side | null,
+  penaltiesA: (r.penalties_a as number | null) ?? null,
+  penaltiesB: (r.penalties_b as number | null) ?? null,
   playedAt: iso(r.played_at),
   createdBy: r.created_by as string | null,
   updatedAt: iso(r.updated_at),
@@ -129,10 +133,28 @@ export class DataError extends Error {
   constructor(
     message: string,
     readonly status: 400 | 401 | 403 | 404 | 409 | 500,
+    /** The database's or the API's error code; none when the request never got an answer. */
+    readonly code = "",
   ) {
     super(message);
   }
 }
+
+/** What a match form sends. */
+export type MatchFields = Pick<Match, "sideA" | "sideB" | "goalsA" | "goalsB" | "halfLength" | "clubA" | "clubB" | "penaltyWinner" | "penaltiesA" | "penaltiesB">;
+
+const matchArgs = (m: MatchFields) => ({
+  side_a: m.sideA,
+  side_b: m.sideB,
+  goals_a: m.goalsA,
+  goals_b: m.goalsB,
+  half_length: m.halfLength,
+  club_a: m.clubA,
+  club_b: m.clubB,
+  penalty_winner: m.penaltyWinner,
+  // Sent only with a shootout score, so a database without the columns still takes the rest.
+  ...(m.penaltiesA != null && m.penaltiesB != null ? { penalties_a: m.penaltiesA, penalties_b: m.penaltiesB } : {}),
+});
 
 const STATUS: Record<string, DataError["status"]> = { P0002: 404, "42501": 403, "23505": 409, "22023": 400, PGRST301: 401 };
 
@@ -140,13 +162,36 @@ function check<T>(result: { data: T; error: { code?: string; message: string } |
   if (result.error) {
     const status = STATUS[result.error.code ?? ""] ?? 500;
     const message = status === 500 ? "Something went wrong. Check your connection and try again." : result.error.message;
-    if (message === "Sign in to continue") throw new DataError(message, 401);
-    throw new DataError(message, status);
+    if (message === "Sign in to continue") throw new DataError(message, 401, result.error.code ?? "");
+    throw new DataError(message, status, result.error.code ?? "");
   }
   return result.data;
 }
 
-const GROUP_COLUMNS = "id, name, created_by, default_half_length, win_limit, join_approval, banter_badges, public_requested, created_at";
+const chainGameFrom = (r: Row): ChainGame => ({
+  id: r.id as string,
+  groupId: r.group_id as string,
+  createdBy: (r.created_by as string | null) ?? null,
+  status: r.status as ChainGame["status"],
+  teams: r.teams as number,
+  seats: r.seats as string[],
+  turn: r.turn as number,
+  board: r.board as string[],
+  locked: r.locked as number[],
+  lines: r.lines as ChainGame["lines"],
+  discards: (r.discards as Record<string, string>) ?? {},
+  deckLeft: r.deck_left as number,
+  winner: (r.winner as number | null) ?? null,
+  lastMove: (r.last_move as ChainGame["lastMove"]) ?? null,
+  deadUsed: !!r.dead_used,
+  createdAt: iso(r.created_at),
+  finishedAt: r.finished_at ? iso(r.finished_at) : null,
+  // No limit until the database has the turn timer (20261229120000_chain_turn_timer.sql).
+  turnLimit: (r.turn_limit as number | null | undefined) ?? null,
+  turnStartedAt: iso(r.turn_started_at ?? r.updated_at ?? r.created_at),
+});
+
+const GROUP_COLUMNS = "id, name, created_by, default_half_length, win_limit, join_approval, banter_badges, public_requested, chain_five, created_at";
 
 /** Calls that may queue a push notification for someone (see 20261223220000_push_notifications.sql). */
 const NOTIFIES = new Set([
@@ -157,6 +202,9 @@ const NOTIFIES = new Set([
   "enter_challenge_result",
   "dispute_match",
   "join_group",
+  "chain_start",
+  "chain_play",
+  "chain_skip",
 ]);
 
 export function gameData(db: SupabaseClient, options: { afterNotify?: () => void } = {}) {
@@ -185,7 +233,7 @@ export function gameData(db: SupabaseClient, options: { afterNotify?: () => void
 
   /** Everything about one group, or null when it does not exist or is not the user's. */
   async function group(id: string, userId: string): Promise<GroupData | null> {
-    const [g, players, sessions, matches, requests, games, cardResults] = await Promise.all([
+    const [g, players, sessions, matches, requests, games, cardResults, chain, chainResults] = await Promise.all([
       db.from("groups").select(GROUP_COLUMNS).eq("id", id).maybeSingle(),
       db.from("players").select("*").eq("group_id", id).order("created_at"),
       db.from("sessions").select("*").eq("group_id", id).order("started_at"),
@@ -193,6 +241,8 @@ export function gameData(db: SupabaseClient, options: { afterNotify?: () => void
       db.from("join_requests").select("*").eq("group_id", id).order("created_at"),
       db.from("games").select("*").eq("group_id", id).order("created_at"),
       db.from("card_results").select("*").eq("group_id", id).order("played_at"),
+      chainState(id, userId),
+      chainResultsOf(id),
     ]);
     const row = check(g) as Row | null;
     if (!row) return null;
@@ -208,7 +258,42 @@ export function gameData(db: SupabaseClient, options: { afterNotify?: () => void
       joinRequests: (check(requests) as Row[]).map(requestFrom),
       games: (check(games) as Row[]).map(gameFrom),
       cardResults: (check(cardResults) as Row[]).map(cardResultFrom),
+      chain,
+      chainResults,
     };
+  }
+
+  /** The group's won Chain Five games, for the points table. Empty, never an error, without Chain Five. */
+  async function chainResultsOf(groupId: string): Promise<ChainResult[]> {
+    const games = await db
+      .from("chain_games")
+      .select("id, seats, teams, lines, winner, finished_at")
+      .eq("group_id", groupId)
+      .eq("status", "done")
+      .not("winner", "is", null)
+      .order("finished_at");
+    if (games.error) return [];
+    return (games.data as Row[]).map((r) => ({
+      id: r.id as string,
+      seats: r.seats as string[],
+      teams: r.teams as number,
+      lines: (r.lines as ChainLine[]) ?? [],
+      winner: r.winner as number,
+      finishedAt: iso(r.finished_at),
+    }));
+  }
+
+  /**
+   * The group's Chain Five game: the open one, else the last finished one, with the user's hand.
+   * Undefined, never an error, when the database has no Chain Five yet, so the group still loads.
+   */
+  async function chainState(groupId: string, userId: string): Promise<ChainState | undefined> {
+    const games = await db.from("chain_games").select("*").eq("group_id", groupId).order("created_at", { ascending: false }).limit(1);
+    if (games.error) return undefined;
+    const row = (games.data as Row[])[0];
+    if (!row) return null;
+    const hand = await db.from("chain_hands").select("cards").eq("game_id", row.id).eq("user_id", userId).maybeSingle();
+    return { game: chainGameFrom(row), hand: ((hand.data as Row | null)?.cards as string[]) ?? [] };
   }
 
   /** The user's groups for the desktop sidebar: names and whether a night is live. Light: no matches. */
@@ -227,7 +312,18 @@ export function gameData(db: SupabaseClient, options: { afterNotify?: () => void
     myGroupIds,
     group,
     setUsername: (username: string) => rpc("set_username", { username }),
+    setFirstName: (firstName: string) => rpc("set_first_name", { first_name: firstName }),
     deleteAccount: () => rpc("delete_account"),
+
+    chainCreate: (g: string) => rpc<string>("chain_create", { g }),
+    chainJoin: (game: string) => rpc("chain_join", { game }),
+    chainLeave: (game: string) => rpc("chain_leave", { game }),
+    chainStart: (game: string, teams: number) => rpc("chain_start", { game, teams }),
+    chainEnd: (game: string) => rpc("chain_end", { game }),
+    chainPlay: (game: string, card: string, cell: number) => rpc("chain_play", { game, card, cell }),
+    chainDeadCard: (game: string, card: string) => rpc("chain_dead_card", { game, card }),
+    chainSkip: (game: string) => rpc("chain_skip", { game }),
+    chainSetTurnLimit: (game: string, minutes: number | null) => rpc("chain_set_turn_limit", { game, minutes }),
 
     createGroup: (name: string, guests: string[]) => rpc<string>("create_group", { name, guests }),
     updateGroup: (g: GroupRow) =>
@@ -250,23 +346,20 @@ export function gameData(db: SupabaseClient, options: { afterNotify?: () => void
     restorePlayer: (id: string) => rpc("restore_player", { player_id: id }),
     unlinkPlayer: (id: string) => rpc("unlink_player", { player_id: id }),
 
-    saveMatch: (
-      g: string,
-      matchId: string | null,
-      m: Pick<Match, "sideA" | "sideB" | "goalsA" | "goalsB" | "halfLength" | "clubA" | "clubB" | "penaltyWinner">,
-    ) =>
-      rpc<string>("save_match", {
-        g,
-        match_id: matchId,
-        side_a: m.sideA,
-        side_b: m.sideB,
-        goals_a: m.goalsA,
-        goals_b: m.goalsB,
-        half_length: m.halfLength,
-        club_a: m.clubA,
-        club_b: m.clubB,
-        penalty_winner: m.penaltyWinner,
-      }),
+    saveMatch: (g: string, matchId: string | null, m: MatchFields) => rpc<string>("save_match", { g, match_id: matchId, ...matchArgs(m) }),
+    /**
+     * A new match with the id the phone chose and when it was played: sending it again (a retry
+     * after a dropped connection, or from the outbox) saves it once. A database without
+     * save_match_once yet (PGRST202) gets a plain save.
+     */
+    saveMatchOnce: async (g: string, m: MatchFields, clientId: string, played: string) => {
+      try {
+        return await rpc<string>("save_match_once", { g, client_id: clientId, played, ...matchArgs(m) });
+      } catch (e) {
+        if (!(e instanceof DataError && e.code === "PGRST202")) throw e;
+        return rpc<string>("save_match", { g, match_id: null, ...matchArgs(m) });
+      }
+    },
     deleteMatch: (id: string) => rpc("delete_match", { match_id: id }),
 
     setSession: (g: string, mode: Mode, size: 1 | 2, present: string[]) => groupsChanged(rpc("set_session", { g, mode, size, present })),
@@ -281,6 +374,7 @@ export function gameData(db: SupabaseClient, options: { afterNotify?: () => void
     approve: (id: string) => rpc("approve_request", { request_id: id }),
     reject: (id: string) => rpc("reject_request", { request_id: id }),
 
+    setChainFive: (g: string, on: boolean) => rpc("set_chain_five", { g, turn_on: on }),
     setPublicPage: (g: string, on: boolean) => rpc("set_public_page", { g, turn_on: on }),
     agreePublicPage: (g: string, agree: boolean) => rpc("agree_public_page", { g, agree }),
 
@@ -299,6 +393,15 @@ export function gameData(db: SupabaseClient, options: { afterNotify?: () => void
     restoreGame: (id: string) => rpc("restore_game", { game_id: id }),
     saveCardResult: (g: string, resultId: string | null, gameId: string, placings: string[]) =>
       rpc<string>("save_card_result", { g, result_id: resultId, game_id: gameId, placings }),
+    /** A new card game result, saved once however often it is sent (see saveMatchOnce). */
+    saveCardResultOnce: async (g: string, gameId: string, placings: string[], clientId: string, played: string) => {
+      try {
+        return await rpc<string>("save_card_result_once", { g, client_id: clientId, played, game_id: gameId, placings });
+      } catch (e) {
+        if (!(e instanceof DataError && e.code === "PGRST202")) throw e;
+        return rpc<string>("save_card_result", { g, result_id: null, game_id: gameId, placings });
+      }
+    },
     deleteCardResult: (id: string) => rpc("delete_card_result", { result_id: id }),
 
     // Step 11: ready to play.

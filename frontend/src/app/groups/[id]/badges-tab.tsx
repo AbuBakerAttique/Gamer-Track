@@ -150,15 +150,15 @@ function StreaksList() {
               <span className="flex items-center gap-2 font-bold">
                 {name(id)}
                 {id === view.me && <span className="text-sm font-normal text-muted">(you)</span>}
-                {s.win >= 3 && <span className="tag tag-live">On a roll</span>}
+                {s.win >= 3 && <span className="tag tag-live tag-plain">On a roll</span>}
               </span>
               <span className="grid grid-cols-3 gap-2">
                 {STREAKS.map((k) => (
-                  <span key={k.key} className={`flex flex-col items-center rounded-2xl px-1 py-2 text-center ${s[k.key] > 0 ? "bg-accent/10" : "bg-raised"}`}>
+                  <span key={k.key} className="flex flex-col items-center rounded-2xl bg-raised px-1 py-2 text-center">
                     <span className="text-lg leading-none" aria-hidden>
                       {k.icon}
                     </span>
-                    <span className={`text-xl font-black tabular-nums ${s[k.key] > 0 ? "" : "text-muted"}`}>{s[k.key]}</span>
+                    <span className={`text-xl num ${s[k.key] > 0 ? "text-accent" : "text-muted"}`}>{s[k.key]}</span>
                     <span className="text-[11px] leading-tight text-muted">{k.label}</span>
                     <span className="text-[11px] text-muted">best {s[k.best]}</span>
                   </span>

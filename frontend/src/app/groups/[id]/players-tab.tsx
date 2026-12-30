@@ -6,9 +6,10 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Confirm, ErrorNote, Icon, useAction } from "@/components/ui";
 import type { Friend } from "@/lib/data";
 import { earnedBadges } from "@/lib/game/badges";
+import { START } from "@/lib/game/rankings";
 import { Stats } from "@/lib/game/views";
 import { db } from "@/lib/supabase";
-import { StreakChip, TitleChips, useGroupContext } from "./context";
+import { useGroupContext } from "./context";
 
 /** Everyone in the group. Tap a player for their stats and your head-to-head. */
 export function PlayersTab() {
@@ -23,7 +24,9 @@ export function PlayersTab() {
   const router = useRouter();
   const [leaving, setLeaving] = useState(false);
   const ratings = new Map([...view.tables.season["1v1"].ranked, ...view.tables.season["1v1"].unranked].map((r) => [r.playerId, r]));
-  const players = [...view.players].sort((a, b) => (ratings.get(b.id)?.rating ?? 0) - (ratings.get(a.id)?.rating ?? 0));
+  // Best first, by rating: a player with no matches yet sits on the starting 0, so above anyone below 0.
+  const score = (id: string) => ratings.get(id)?.rating ?? START;
+  const players = [...view.players].sort((a, b) => score(b.id) - score(a.id) || a.name.localeCompare(b.name));
 
   return (
     <>
@@ -33,20 +36,18 @@ export function PlayersTab() {
           return (
             <li key={p.id}>
               <Link href={`/groups/${view.id}/players/${p.id}`} className="card flex min-h-14 items-center gap-3 p-3 transition active:scale-[0.99]">
-                <span className="grid size-10 shrink-0 place-items-center rounded-full bg-raised font-black uppercase">{p.name[0]}</span>
+                <span className="grid size-10 shrink-0 place-items-center rounded-full bg-raised font-bold uppercase">{p.name[0]}</span>
                 <span className="flex min-w-0 flex-1 flex-col">
                   <span className="flex flex-wrap items-center gap-1">
                     <span className="font-semibold">{p.name}</span>
                     {p.id === view.me && <span className="text-muted">(you)</span>}
                     {p.role === "admin" && <span className="tag">Admin</span>}
-                    <TitleChips playerId={p.id} />
-                    <StreakChip playerId={p.id} size={1} />
                   </span>
                   <span className="text-xs text-muted">
                     {p.guest ? "guest" : `@${p.username}`}
                     {p.matches === 0 && " · no matches yet"}
                   </span>
-                  <PlayerBadges list={badges.get(p.id) ?? []} />
+                  <BadgeCount list={badges.get(p.id) ?? []} />
                 </span>
                 <span className="font-bold tabular-nums">{r && r.played > 0 ? Math.round(r.rating) : "–"}</span>
               </Link>
@@ -73,19 +74,13 @@ export function PlayersTab() {
   );
 }
 
-/** Up to three earned badges on a player's card; the rest are on their page. */
-function PlayerBadges({ list }: { list: { name: string }[] }) {
-  if (!list.length) return <span className="text-xs text-muted">No badges yet</span>;
-  const names = [...new Set(list.map((b) => b.name))];
+/** How many badges a player has won; which ones is on their page and the Badges tab. */
+function BadgeCount({ list }: { list: { name: string }[] }) {
+  const count = new Set(list.map((b) => b.name)).size;
+  if (!count) return <span className="mt-0.5 text-xs text-muted">No badges won yet</span>;
   return (
-    <span className="mt-1 flex flex-wrap items-center gap-1">
-      <span aria-hidden>🏅</span>
-      {names.slice(0, 3).map((n) => (
-        <span key={n} className="tag tag-live">
-          {n}
-        </span>
-      ))}
-      {names.length > 3 && <span className="text-xs text-muted">+{names.length - 3} more</span>}
+    <span className="mt-0.5 text-xs font-semibold text-accent">
+      🏅 {count} {count === 1 ? "badge" : "badges"} won
     </span>
   );
 }

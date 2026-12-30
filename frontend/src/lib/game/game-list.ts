@@ -14,6 +14,7 @@ export const GAME_LIST: { group: string; games: GamePreset[] }[] = [
       { name: "Snakes and Ladders", emoji: "🐍", format: "ffa" },
       { name: "Monopoly", emoji: "🏠", format: "ffa" },
       { name: "Scrabble", emoji: "🔤", format: "ffa" },
+      { name: "Sequence", emoji: "🟦", format: "teams" },
     ],
   },
   {

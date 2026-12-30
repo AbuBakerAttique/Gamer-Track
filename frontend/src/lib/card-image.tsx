@@ -13,14 +13,15 @@ export const CARD_SIZE = { width: 1200, height: 630 };
 export const STORY_SIZE = { width: 1080, height: 1920 };
 export const isStory = (card: Card) => card.kind === "player" || card.kind === "rank";
 
-const INK = "#fbf6ee";
-const SURFACE = "#f3ebdd";
-const TEXT = "#1c1612";
-const MUTED = "#5f544a";
-const ACCENT = "#c2410c";
-const GOLD = "#a16207";
-const CORAL = "#c0262d";
-const GAIN = "#15803d";
+// Game night, like the app: flat black and white, with yellow for first place and gains.
+const INK = "#000000";
+const SURFACE = "#1c1c1c";
+const TEXT = "#ffffff";
+const MUTED = "#d6d6d6";
+const ACCENT = "#ffffff";
+const GOLD = "#ffd60a";
+const CORAL = "#ffa199";
+const GAIN = "#ffd60a";
 
 const font = (file: string) => readFile(join(process.cwd(), "assets/fonts", file));
 const fonts = Promise.all([font("Geist-Regular.ttf"), font("Geist-Bold.ttf"), font("Geist-Black.ttf"), font("Geist-BlackItalic.ttf")]).then(
@@ -51,8 +52,10 @@ function Frame({ groupName, link, card }: { groupName: string; link: string; car
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", fontSize: 26 }}>
         <div style={{ display: "flex", alignItems: "center", gap: 14, fontWeight: 700 }}>
           <svg width="34" height="34" viewBox="0 0 40 40">
-            <circle cx="20" cy="20" r="20" fill={ACCENT} />
-            <path d="M20 11l9 6.5-3.5 10.5h-11L11 17.5z" fill={INK} />
+            <rect x="2" y="2" width="36" height="36" rx="9" fill={GOLD} />
+            <circle cx="12" cy="12" r="3.6" fill={INK} />
+            <circle cx="20" cy="20" r="3.6" fill={INK} />
+            <circle cx="28" cy="28" r="3.6" fill={INK} />
           </svg>
           <span style={{ maxWidth: 640, overflow: "hidden", whiteSpace: "nowrap", textOverflow: "ellipsis" }}>{groupName}</span>
         </div>
@@ -86,8 +89,10 @@ function Story({ link, card }: { link: string; card: PlayerCard | RankCard }) {
     <div style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column", background: INK, color: TEXT, fontFamily: "Geist", padding: "120px 90px" }}>
       <div style={{ display: "flex", alignItems: "center", gap: 20, fontSize: 40, fontWeight: 700 }}>
         <svg width="56" height="56" viewBox="0 0 40 40">
-          <circle cx="20" cy="20" r="20" fill={ACCENT} />
-          <path d="M20 11l9 6.5-3.5 10.5h-11L11 17.5z" fill={INK} />
+          <rect x="2" y="2" width="36" height="36" rx="9" fill={GOLD} />
+          <circle cx="12" cy="12" r="3.6" fill={INK} />
+          <circle cx="20" cy="20" r="3.6" fill={INK} />
+          <circle cx="28" cy="28" r="3.6" fill={INK} />
         </svg>
         {APP_NAME} global
       </div>
@@ -157,7 +162,7 @@ function Result({ card }: { card: ResultCard }) {
           <span style={{ fontSize: 150, fontWeight: 900, letterSpacing: "-0.04em", color: ACCENT }}>{`${card.goalsA}-${card.goalsB}`}</span>
           {penalty && <span style={{ fontSize: 22, color: MUTED }}>{`${penalty} won on penalties`}</span>}
         </div>
-        {side(card.sideB, -card.change, card.clubB, card.goalsB >= card.goalsA, "flex-end")}
+        {side(card.sideB, card.changeB, card.clubB, card.goalsB >= card.goalsA, "flex-end")}
       </div>
       <Callouts lines={card.callouts} max={3} />
     </div>

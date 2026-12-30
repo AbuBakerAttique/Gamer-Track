@@ -46,9 +46,10 @@ jobs:
           node-version: 22
           cache: npm
           cache-dependency-path: frontend/package-lock.json
+      # A fixed version: "latest" asks GitHub's API on every run and fails when rate limited.
       - uses: supabase/setup-cli@v1
         with:
-          version: latest
+          version: 3.8.0
       - name: Start Supabase and apply the migrations
         run: supabase start -x studio,imgproxy,vector,logflare,supavisor,edge-runtime
       - name: Point the tests at the local Supabase
@@ -75,9 +76,10 @@ jobs:
           node-version: 22
           cache: npm
           cache-dependency-path: frontend/package-lock.json
+      # A fixed version: "latest" asks GitHub's API on every run and fails when rate limited.
       - uses: supabase/setup-cli@v1
         with:
-          version: latest
+          version: 3.8.0
       - name: Start Supabase and apply the migrations
         run: supabase start -x studio,imgproxy,vector,logflare,supavisor,edge-runtime,inbucket
       - name: Point the app at the local Supabase

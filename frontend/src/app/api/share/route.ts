@@ -1,5 +1,16 @@
+import { connection } from "next/server";
 import { DataError } from "@/lib/data";
 import { createShare, parseShareRequest, shareConfig } from "@/lib/server/share";
+
+/**
+ * GET /api/share returns {"configured": true} when this server can make cards, so pages can
+ * leave the Share buttons out on a server without SUPABASE_SECRET_KEY.
+ */
+export async function GET() {
+  // Read the environment when asked, not once at build time (a build may not have the key).
+  await connection();
+  return Response.json({ configured: !!shareConfig() }, { headers: { "Cache-Control": "no-store" } });
+}
 
 /**
  * POST /api/share with the user's access token (Authorization: Bearer <token>) and what to

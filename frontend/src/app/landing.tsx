@@ -7,10 +7,6 @@ import { APP_NAME } from "@/lib/brand";
 export function Landing() {
   return (
     <main className="relative flex min-h-svh flex-1 flex-col overflow-hidden">
-      <div className="pointer-events-none absolute inset-0 overflow-hidden opacity-50" aria-hidden>
-        <div className="hero-bg" />
-      </div>
-
       <header className="relative mx-auto flex w-full max-w-md items-center justify-between px-5 pt-6 lg:max-w-6xl">
         <span className="flex items-center gap-2 text-sm font-bold tracking-tight">
           <Image src="/icon.svg" alt="" width={26} height={26} />
@@ -19,6 +15,9 @@ export function Landing() {
         <nav className="flex items-center gap-5 text-sm font-semibold text-muted">
           <Link href="/rules" className="transition hover:text-foreground">
             How points work
+          </Link>
+          <Link href="/badges" className="hidden transition hover:text-foreground sm:inline">
+            Badges
           </Link>
           <Link href="/global" className="hidden transition hover:text-foreground sm:inline">
             Global table
@@ -29,17 +28,17 @@ export function Landing() {
         </nav>
       </header>
 
-      {/* Phones: one column. Wide screens: the pitch on the left, the sign-in card on the right. */}
+      {/* Phones: one column. Wide screens: the pitch for GameNight on the left, the sign-in card on the right. */}
       <section className="relative mx-auto grid w-full max-w-md flex-1 content-center gap-7 px-5 py-6 sm:gap-10 sm:py-10 lg:max-w-6xl lg:grid-cols-[1.1fr_0.9fr] lg:items-center lg:gap-20">
         <div className="flex flex-col gap-4 sm:gap-7">
           <span className="flex items-center gap-2 text-sm font-semibold text-muted">
             <span className="size-2 rounded-full bg-accent" aria-hidden />
-            For FIFA and EA FC nights with friends
+            For FIFA, Ludo, UNO and more
           </span>
-          <h1 className="text-[clamp(3rem,11vw,5.25rem)] leading-[0.92] font-black tracking-[-0.045em]">
-            Settle it
+          <h1 className="text-[clamp(3rem,11vw,5.25rem)] leading-[0.95] font-semibold tracking-[-0.03em]">
+            Bragging rights,
             <br />
-            on the <span className="glow">pitch.</span>
+            <span className="glow">settled.</span>
           </h1>
           <p className="max-w-[38ch] leading-relaxed text-muted sm:text-lg lg:text-xl">
             GameNight keeps the turns, the scores and a live table for your group. Everyone follows on their own phone, and the numbers decide who&apos;s best.
@@ -51,16 +50,16 @@ export function Landing() {
               ["Any phone", "no app store"],
             ].map(([big, small]) => (
               <div key={big} className="flex flex-col gap-0.5">
-                <dt className="font-black tracking-tight">{big}</dt>
+                <dt className="font-bold tracking-tight">{big}</dt>
                 <dd className="text-sm text-muted">{small}</dd>
               </div>
             ))}
           </dl>
         </div>
 
-        <div id="start" className="card flex w-full flex-col gap-4 !p-5 shadow-xl shadow-[#7c4a1e]/10 sm:!p-8 lg:justify-self-end lg:max-w-md">
+        <div id="start" className="card on-white flex w-full flex-col gap-4 !p-5 sm:!p-8 lg:justify-self-end lg:max-w-md">
           <div className="flex flex-col gap-1">
-            <h2 className="text-2xl font-black tracking-tight">Start your group</h2>
+            <h2 className="text-2xl font-bold tracking-tight">Start your group</h2>
             <p className="text-sm text-muted">Make an account with your email. Friends join later with your invite link.</p>
           </div>
           <SignInButtons />

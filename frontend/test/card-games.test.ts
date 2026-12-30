@@ -23,9 +23,9 @@ describe("everyone for themselves", () => {
   test("3 equal players: the winner gains 16, the middle stays, the last loses 16", () => {
     const r = result(uno, ["ali", "bilal", "hamza"]);
     const { rows, changes } = cardReplay(uno, [r]);
-    near(rows.get("ali")!.rating, 1016);
-    near(rows.get("bilal")!.rating, 1000);
-    near(rows.get("hamza")!.rating, 984);
+    near(rows.get("ali")!.rating, 16);
+    near(rows.get("bilal")!.rating, 0);
+    near(rows.get("hamza")!.rating, -16);
     near([...changes.get(r.id)!.values()].reduce((a, b) => a + b, 0), 0);
     assert.deepEqual(
       ["ali", "bilal", "hamza"].map((id) => [rows.get(id)!.wins, rows.get(id)!.placeTotal]),
@@ -36,8 +36,8 @@ describe("everyone for themselves", () => {
   test("a big game moves a rating about as much as a 1v1: the winner of 8 equal players gains 16", () => {
     const players = ["a", "b", "c", "d", "e", "f", "g", "h"];
     const { rows } = cardReplay(uno, [result(uno, players)]);
-    near(rows.get("a")!.rating, 1016);
-    near(rows.get("h")!.rating, 984);
+    near(rows.get("a")!.rating, 16);
+    near(rows.get("h")!.rating, -16);
   });
 
   test("beating a higher-rated player earns more than beating an equal one", () => {
@@ -63,7 +63,7 @@ describe("2 vs 2", () => {
     const { rows } = cardReplay(rung, [result(rung, ["ali", "bilal", "hamza", "saad"])]);
     assert.deepEqual(
       ["ali", "bilal", "hamza", "saad"].map((id) => Math.round(rows.get(id)!.rating)),
-      [1016, 1016, 984, 984],
+      [16, 16, -16, -16],
     );
     assert.deepEqual([rows.get("ali")!.wins, rows.get("hamza")!.wins], [1, 0]);
   });

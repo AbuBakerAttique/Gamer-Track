@@ -10,6 +10,8 @@ const admin = createClient(url, process.env.SUPABASE_SECRET_KEY!, { auth: { pers
 
 let userId = "";
 let group = "";
+let group2v2 = "";
+let groupRoundRobin = "";
 let page: Page;
 
 test.beforeAll(async ({ browser }, info) => {
@@ -28,9 +30,18 @@ test.beforeAll(async ({ browser }, info) => {
     return r.data as T;
   };
   await rpc("set_username", { username });
+  await rpc("set_first_name", { first_name: "Session" });
   group = await rpc<string>("create_group", { name: "Session FC", guests: ["Hamza", "Bilal", "Usman"] });
   const { data: players } = await db.from("players").select("id").eq("group_id", group);
   await rpc("set_session", { g: group, mode: "fair", size: 1, present: players!.map((p) => p.id) });
+  group2v2 = await rpc<string>("create_group", { name: "Doubles FC", guests: ["Hamza", "Bilal", "Usman", "Ali", "Omar"] });
+  const { data: doubles } = await db.from("players").select("id").eq("group_id", group2v2).order("created_at");
+  await rpc("set_session", { g: group2v2, mode: "fair", size: 2, present: doubles!.map((p) => p.id) });
+  groupRoundRobin = await rpc<string>("create_group", { name: "League FC", guests: ["Hamza", "Bilal"] });
+  const { data: league } = await db.from("players").select("id, name").eq("group_id", groupRoundRobin);
+  const leagueId = (n: string) => league!.find((p) => p.name === n)!.id;
+  await rpc("set_session", { g: groupRoundRobin, mode: "round_robin", size: 1, present: league!.map((p) => p.id) });
+  await rpc("save_match", { g: groupRoundRobin, match_id: null, side_a: [leagueId("Hamza")], side_b: [leagueId("Bilal")], goals_a: 1, goals_b: 0 });
 
   const context = await browser.newContext(info.project.use);
   const key = `sb-${new URL(url).hostname.split(".")[0]}-auth-token`;
@@ -83,6 +94,8 @@ test("unticking a player in who is here shows straight away", async () => {
 test("a saved match can have its players changed from tonight so far", async () => {
   await page.getByRole("button", { name: "Enter result" }).filter({ visible: true }).click();
   await page.getByRole("button", { name: "Save", exact: true }).click();
+  // The full-time summary (points for each side) opens over the page after a save.
+  await page.getByRole("dialog", { name: "Full time" }).getByRole("button", { name: "Done" }).click();
   const edit = page.getByRole("button", { name: /^Edit / }).filter({ visible: true }).first();
   await expect(edit).toBeVisible({ timeout: 10_000 });
   await edit.click();
@@ -96,4 +109,35 @@ test("a saved match can have its players changed from tonight so far", async () 
   const { data: named } = await admin.from("players").select("id, name").eq("group_id", group);
   const nameOf = (id: string) => named!.find((p) => p.id === id)!.name;
   expect([nameOf(data![0].side_a[0]), nameOf(data![0].side_b[0])]).toEqual(["Usman", "Hamza"]);
+});
+
+test("2v2 teams chosen with change players are the same on another screen", async () => {
+  await page.goto(`/groups/${group2v2}?tab=tonight`);
+  await page.getByRole("button", { name: "Change players" }).filter({ visible: true }).click();
+  // Not the split the app would make on its own (ratings are equal, so it pairs by queue order).
+  await page.getByLabel("Home player 1").selectOption({ label: "Hamza" });
+  await page.getByLabel("Home player 2").selectOption({ label: "Usman" });
+  await page.getByLabel("Away player 1").selectOption({ label: "Bilal" });
+  await page.getByLabel("Away player 2").selectOption({ label: "Ali" });
+  await page.getByRole("button", { name: "Play this match" }).click();
+  await expect(upNext()).toHaveText(/Hamza \+ Usman\s+v\s+Bilal \+ Ali/, { timeout: 10_000 });
+  const tv = await page.context().newPage();
+  await tv.goto(`/groups/${group2v2}/tv`);
+  const now = tv.locator("section", { hasText: "Now playing" }).locator("p.display").first();
+  await expect(now).toHaveText(/Hamza \+ Usman\s+v\s+Bilal \+ Ali/, { timeout: 20_000 });
+  await tv.close();
+});
+
+test("round robin: a rematch chosen with change players shows on another screen", async () => {
+  await page.goto(`/groups/${groupRoundRobin}?tab=tonight`);
+  await page.getByRole("button", { name: "Change players" }).filter({ visible: true }).click();
+  await page.getByLabel("Home player 1").selectOption({ label: "Bilal" });
+  await page.getByLabel("Away player 1").selectOption({ label: "Hamza" });
+  await page.getByRole("button", { name: "Play this match" }).click();
+  await expect(upNext()).toHaveText(/Bilal\s+v\s+Hamza/, { timeout: 10_000 });
+  const tv = await page.context().newPage();
+  await tv.goto(`/groups/${groupRoundRobin}/tv`);
+  const now = tv.locator("section", { hasText: "Now playing" }).locator("p.display").first();
+  await expect(now).toHaveText(/Bilal\s+v\s+Hamza/, { timeout: 20_000 });
+  await tv.close();
 });

@@ -8,6 +8,7 @@ import { Empty, Screen, TopBar, signed } from "@/components/ui";
 import { monthName, shortDate } from "@/lib/format";
 import { seasonsPlayed } from "@/lib/game/cards";
 import { playerPage } from "@/lib/game/views";
+import { useSharingConfigured } from "@/lib/share";
 import { GroupLoader } from "../../group-screen";
 import { BadgeCard } from "@/components/badge-card";
 import { BADGES } from "@/lib/game/badge-info";
@@ -48,7 +49,7 @@ function Profile() {
     <Screen wide>
       <TopBar back={back} title={view.name} />
       <header className="flex items-center gap-4">
-        <span className="grid size-16 shrink-0 place-items-center rounded-full bg-raised text-2xl font-black uppercase">{player.name[0]}</span>
+        <span className="grid size-16 shrink-0 place-items-center rounded-full bg-raised text-2xl font-bold uppercase">{player.name[0]}</span>
         <div className="min-w-0">
           <h1 className="display truncate text-4xl">{player.name}</h1>
           <p className="text-sm text-muted">
@@ -134,7 +135,7 @@ function Profile() {
         <ul className="flex flex-col gap-1">
           {page.recent.map((m) => {
             const onA = m.sideA.includes(player.id);
-            const change = Math.round(onA ? m.change : -m.change);
+            const change = Math.round(onA ? m.change : m.changeB);
             return (
               <li key={m.id} className="flex min-h-11 items-center gap-2 rounded-2xl bg-surface px-4 text-sm">
                 <span className="w-14 text-muted">{shortDate(m.playedAt)}</span>
@@ -155,7 +156,8 @@ function Profile() {
 function SeasonCards({ playerId }: { playerId: string }) {
   const { view, data } = useGroupContext();
   const seasons = useMemo(() => seasonsPlayed(data, playerId, new Date().toISOString()), [data, playerId]);
-  if (!seasons.length) return null;
+  const sharing = useSharingConfigured();
+  if (!seasons.length || !sharing) return null;
   return (
     <section className="flex flex-col gap-2">
       <h2 className="label">Season cards</h2>
@@ -180,7 +182,7 @@ function SeasonCards({ playerId }: { playerId: string }) {
 function Stat({ value, label }: { value: React.ReactNode; label: string }) {
   return (
     <div className="flex flex-col">
-      <span className="text-2xl font-black tabular-nums">{value}</span>
+      <span className="text-2xl num">{value}</span>
       <span className="text-[11px] text-muted">{label}</span>
     </div>
   );

@@ -82,7 +82,7 @@ async function PublicGroup({ params }: { params: PageProps<"/p/[id]">["params"] 
             <li key={m.id} className="flex min-h-11 items-center gap-2 rounded-2xl bg-surface px-4 text-sm">
               <span className="w-12 shrink-0 text-xs text-muted">{shortDate(m.playedAt)}</span>
               <span className={`flex-1 truncate ${m.goalsA > m.goalsB ? "font-semibold" : "text-muted"}`}>{side(m.sideA)}</span>
-              <span className="font-black tabular-nums">
+              <span className="num font-semibold">
                 {m.goalsA}-{m.goalsB}
               </span>
               <span className={`flex-1 truncate text-right ${m.goalsB > m.goalsA ? "font-semibold" : "text-muted"}`}>{side(m.sideB)}</span>

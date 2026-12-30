@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import type { Match } from "../src/lib/game/types";
+import { withTeamsInOrder } from "../src/lib/game/queue";
 import { ids, match, next, one, session } from "./helpers";
 
 describe("fair rotation", () => {
@@ -75,6 +76,29 @@ describe("winner stays on", () => {
     assert.deepEqual(r.sideB.sort(), ["e", "f"]);
     const three = [...first, match(["a", "b"], ["e", "f"], 1, 0), match(["a", "b"], ["c", "d"], 3, 1)];
     assert.ok(!ids(next(s, three).suggestion).some((id) => id === "a" || id === "b"), "pair sits out after 3 wins");
+  });
+});
+
+describe("2v2 with only four players", () => {
+  // The Sequence group: four players in 2v2 played the same two teams all night (owner, 25 December 2026).
+  const teams = (r: { sideA: string[]; sideB: string[] }) =>
+    [[...r.sideA].sort().join(""), [...r.sideB].sort().join("")].sort().join(" v ");
+  for (const mode of ["winner", "fair"] as const) {
+    test(`${mode}: partners change each match, through all three pairings`, () => {
+      const s = session(mode, ["a", "b", "c", "d"], 2);
+      const played: Match[] = [];
+      const seen: string[] = [];
+      for (let i = 0; i < 3; i++) {
+        const r = next(s, played).suggestion!;
+        seen.push(teams(r));
+        played.push(match(r.sideA, r.sideB, 1, 0));
+      }
+      assert.equal(new Set(seen).size, 3, `teams repeated: ${seen.join(", ")}`);
+    });
+  }
+  test("winner: the reason says why the winners do not stay together", () => {
+    const s = session("winner", ["a", "b", "c", "d"], 2);
+    assert.match(next(s, [match(["a", "b"], ["c", "d"], 2, 0)]).suggestion!.reason, /Only four are here, so partners change/);
   });
 });
 
@@ -156,5 +180,89 @@ describe("skip, arrive and leave", () => {
   test("no suggestion with too few players present", () => {
     assert.equal(next(session("fair", ["a"]), []).suggestion, null);
     assert.equal(next(session("fair", ["a", "b", "c"], 2), []).suggestion, null);
+  });
+});
+
+describe("2v2 teams chosen by an admin", () => {
+  test("with four not sitting out, the teams follow the order of who is here", () => {
+    // Uneven on purpose: the even split would be a+d v b+c.
+    const present = withTeamsInOrder(["a", "b", "c", "d", "e", "f"], ["a", "b"], ["c", "d"]);
+    const r = next(session("fair", present, 2, { skipped: ["e", "f"] }), [], { a: 1100, b: 1000, c: 1000, d: 900 }).suggestion!;
+    assert.deepEqual([r.sideA, r.sideB], [["a", "b"], ["c", "d"]]);
+  });
+
+  test("the same in winner stays on, whoever won last", () => {
+    const present = withTeamsInOrder(["a", "b", "c", "d", "e", "f"], ["a", "e"], ["c", "f"]);
+    const played = [match(["a", "b"], ["c", "d"], 2, 0)];
+    const r = next(session("winner", present, 2, { skipped: ["b", "d"] }), played).suggestion!;
+    assert.deepEqual([r.sideA, r.sideB], [["a", "e"], ["c", "f"]]);
+  });
+
+  test("reordering keeps everyone else in place", () => {
+    assert.deepEqual(withTeamsInOrder(["a", "b", "c", "d", "e", "f"], ["f", "b"], ["a", "d"]), ["f", "b", "c", "a", "e", "d"]);
+  });
+});
+
+describe("round robin pair chosen by an admin", () => {
+  test("a pair that has played already is kept, in the order of who is here", () => {
+    const present = withTeamsInOrder(["a", "b", "c", "d"], ["b"], ["a"]);
+    const r = next(session("round_robin", present, 1, { skipped: ["c", "d"] }), [one("a", "b", 1, 0)]).suggestion!;
+    assert.deepEqual([r.sideA, r.sideB], [["b"], ["a"]]);
+    assert.match(r.reason, /rematch/);
+  });
+
+  test("an ordinary skip still moves on to a pair that has not played", () => {
+    const r = next(session("round_robin", ["a", "b", "c", "d"], 1, { skipped: ["a", "b"] }), [one("a", "b", 1, 0)]).suggestion!;
+    assert.deepEqual(ids(r).sort(), ["c", "d"]);
+  });
+});
+
+describe("random", () => {
+  test("draws distinct players who are here, and every phone gets the same draw", () => {
+    const s = session("random", ["a", "b", "c", "d", "e"]);
+    const first = next(s, []).suggestion!;
+    assert.equal(new Set(ids(first)).size, 2);
+    assert.ok(ids(first).every((id) => s.present.includes(id)));
+    assert.deepEqual(next(s, []).suggestion, first);
+    assert.match(first.reason, /drawn at random from the 5 who are here/);
+  });
+
+  test("2v2: four different players in two teams", () => {
+    const s = session("random", ["a", "b", "c", "d", "e", "f"], 2);
+    const r = next(s, []).suggestion!;
+    assert.equal(r.sideA.length, 2);
+    assert.equal(r.sideB.length, 2);
+    assert.equal(new Set(ids(r)).size, 4);
+    assert.ok(r.teamRatings);
+  });
+
+  test("a skipped player sits out", () => {
+    const s = session("random", ["a", "b", "c", "d"], 1, { skipped: ["a"] });
+    for (let n = 0; n < 6; n++) {
+      const played = Array.from({ length: n }, (_, i) => one("b", "c", i, 0, { sessionId: "s" }));
+      assert.ok(!ids(next(s, played).suggestion).includes("a"));
+    }
+  });
+
+  test("the same match is not drawn twice in a row while others could play", () => {
+    const s = session("random", ["a", "b", "c"]);
+    let played: Match[] = [];
+    for (let n = 0; n < 12; n++) {
+      const r = next(s, played).suggestion!;
+      const last = played.at(-1);
+      if (last) assert.notDeepEqual([...ids(r)].sort(), [...last.sideA, ...last.sideB].sort());
+      played = [...played, one(r.sideA[0], r.sideB[0], 1, 0, { sessionId: "s", playedAt: new Date(Date.UTC(2026, 11, 24, 20, n)).toISOString(), id: `m${n}` })];
+    }
+  });
+
+  test("over many matches, everyone gets drawn", () => {
+    const s = session("random", ["a", "b", "c", "d", "e", "f"]);
+    let played: Match[] = [];
+    for (let n = 0; n < 30; n++) {
+      const r = next(s, played).suggestion!;
+      played = [...played, one(r.sideA[0], r.sideB[0], 1, 0, { sessionId: "s", playedAt: new Date(Date.UTC(2026, 11, 24, 20, n)).toISOString(), id: `m${n}` })];
+    }
+    const seen = new Set(played.flatMap((m) => [...m.sideA, ...m.sideB]));
+    assert.equal(seen.size, 6);
   });
 });

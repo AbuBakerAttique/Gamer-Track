@@ -3,7 +3,7 @@
 // member shares it, so the link and its image show exactly what the member saw.
 import { earnedBadges } from "./badges";
 import { countable } from "./confirm";
-import { adjusted, byTime, replay, seasonOf, sizeOf, toTable } from "./rankings";
+import { START, adjusted, byTime, replay, seasonOf, sizeOf, toTable } from "./rankings";
 import { resultFor, streakSet } from "./streaks";
 import type { EarnedBadge, GroupData, Match, Player, Side, Size, Title } from "./types";
 import { Stats } from "./views";
@@ -36,8 +36,10 @@ export type ResultCard = {
   penaltyWinner: Side | null;
   sideA: CardPlayer[];
   sideB: CardPlayer[];
-  /** Rating change of each player on side A; side B changed by the opposite. */
+  /** Rating change of each player on side A. */
   change: number;
+  /** Rating change of each player on side B. */
+  changeB: number;
   /** Streak enders, new badges and titles changing hands. */
   callouts: string[];
 };
@@ -181,7 +183,7 @@ export function resultCard(all: GroupData, matchId: string): ResultCard | null {
   );
   const player = (id: string): CardPlayer => {
     const streak = streakText(after, id, size, m.playedAt);
-    return { name: name(id), rating: Math.round(r.rows.get(id)?.rating ?? 1000), ...(streak ? { streak } : {}) };
+    return { name: name(id), rating: Math.round(r.rows.get(id)?.rating ?? START), ...(streak ? { streak } : {}) };
   };
   const everyone = [...m.sideA, ...m.sideB];
   return {
@@ -197,6 +199,7 @@ export function resultCard(all: GroupData, matchId: string): ResultCard | null {
     sideA: m.sideA.map(player),
     sideB: m.sideB.map(player),
     change: Math.round(r.changes.get(m.id) ?? 0),
+    changeB: Math.round(r.changesB.get(m.id) ?? 0),
     callouts: [
       ...streakEnders(prior, m, name),
       ...newBadges(data, everyone, prior, after, m.playedAt, name),
@@ -239,8 +242,8 @@ export function recapCard(all: GroupData, sessionId: string): RecapCard | null {
     const rows = playedTonight(size)
       .filter((id) => statsAfter.listed.has(id))
       .map((id): RecapMove => {
-        const ratingAfter = statsAfter.replay(season, size).rows.get(id)?.rating ?? 1000;
-        const ratingBefore = statsBefore.replay(season, size).rows.get(id)?.rating ?? 1000;
+        const ratingAfter = statsAfter.replay(season, size).rows.get(id)?.rating ?? START;
+        const ratingBefore = statsBefore.replay(season, size).rows.get(id)?.rating ?? START;
         const rank = rankedAfter.indexOf(id);
         const was = rankedBefore.indexOf(id);
         return { name: name(id), rank: rank >= 0 ? rank + 1 : null, was: was >= 0 ? was + 1 : null, rating: Math.round(ratingAfter), change: Math.round(ratingAfter - ratingBefore) };
@@ -291,7 +294,7 @@ export function seasonCard(all: GroupData, season: string, playerId: string): Se
     for (const m of mine) {
       if (resultFor(m, playerId) !== 1) continue;
       const onA = m.sideA.includes(playerId);
-      const [ratingA, ratingB] = r.before.get(m.id) ?? [1000, 1000];
+      const [ratingA, ratingB] = r.before.get(m.id) ?? [START, START];
       const opponentRating = onA ? ratingB : ratingA;
       const margin = Math.abs(adjusted(m.goalsA, m.halfLength) - adjusted(m.goalsB, m.halfLength));
       if (!bestKey || opponentRating > bestKey[0] || (opponentRating === bestKey[0] && margin > bestKey[1])) {
@@ -397,6 +400,7 @@ export function publicGroupData(pub: PublicGroupData): GroupData {
       inviteCode: "",
       joinApproval: false,
       banterBadges: false,
+    chainFive: false,
       publicRequested: true,
       createdAt: "1970-01-01T00:00:00.000Z",
     },

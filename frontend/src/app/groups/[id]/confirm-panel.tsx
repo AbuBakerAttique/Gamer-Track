@@ -176,7 +176,7 @@ function ScoreForm({
       <button type="button" className="btn size-11 p-0 text-xl" onClick={() => set(Math.max(0, value - 1))} aria-label={`${label}: one less`}>
         −
       </button>
-      <span className="w-12 text-center text-3xl font-black tabular-nums">{value}</span>
+      <span className="w-12 text-center text-3xl num">{value}</span>
       <button type="button" className="btn size-11 p-0 text-xl" onClick={() => set(Math.min(99, value + 1))} aria-label={`${label}: one more`}>
         +
       </button>

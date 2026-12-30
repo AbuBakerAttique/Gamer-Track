@@ -5,11 +5,11 @@ import { isInstalled } from "@/lib/push";
 
 const TRIGGER = 70;
 
-/** True when the touch started inside something scrolled down, or in an open sheet. */
+/** True when the touch started inside something scrolled down, in an open sheet, or in a full-screen game. */
 function insideScrolled(target: EventTarget | null): boolean {
   if (document.querySelector("dialog[open]")) return true;
   for (let el = target as HTMLElement | null; el && el !== document.body; el = el.parentElement) {
-    if (el.scrollTop > 0) return true;
+    if (el.scrollTop > 0 || el.hasAttribute("data-no-pull")) return true;
   }
   return false;
 }
@@ -60,7 +60,7 @@ export function PullToRefresh() {
   const ready = pull >= TRIGGER;
   return (
     <div className="pointer-events-none fixed inset-x-0 top-0 z-50 flex justify-center" style={{ transform: `translateY(${pull - 44}px)` }} aria-hidden>
-      <span className={`grid size-10 place-items-center rounded-full bg-surface shadow-lg ${ready ? "text-accent" : "text-muted"}`}>
+      <span className={`grid size-10 place-items-center glass-chip rounded-full ${ready ? "text-accent" : "text-muted"}`}>
         <svg
           width="20"
           height="20"

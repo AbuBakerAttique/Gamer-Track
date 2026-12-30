@@ -91,9 +91,7 @@ export function AppSetup() {
   return (
     <section className="card flex flex-col gap-4" aria-label="Get the app">
       <div className="flex items-start gap-3">
-        <span className="grid size-10 shrink-0 place-items-center rounded-full bg-accent/10 text-accent">
-          <Icon name="bell" />
-        </span>
+        <Icon name="bell" size={24} className="shrink-0" />
         <div className="flex min-w-0 flex-1 flex-col gap-1">
           <h2 className="font-bold">Get GameNight on your phone</h2>
           <p className="text-sm text-muted">Open it like an app, and get told about friend requests, challenges and scores to confirm, even when it is closed.</p>

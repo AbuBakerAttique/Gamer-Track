@@ -31,6 +31,7 @@ const group = (matches: Match[], players = ["a", "b", "c", "d"].map((id) => play
     inviteCode: "",
     joinApproval: false,
     banterBadges: false,
+  chainFive: false,
     publicRequested: false,
     createdAt: "2026-01-01T00:00:00Z",
   },
@@ -74,7 +75,7 @@ describe("confirmation and disputes", () => {
     const stats = new Stats(group([won, disputed]), "2026-12-20T00:00:00.000Z");
     const a = stats.tables(stats.season)["1v1"].unranked.find((r) => r.playerId === "a")!;
     assert.equal(a.played, 1);
-    assert.equal(a.rating, 1024);
+    assert.equal(a.rating, 35);
   });
 });
 
@@ -118,15 +119,15 @@ describe("global rating", () => {
     assert.deepEqual(countedMatches(ms).map((m) => m.id), ["m1", "m2", "m3", "m5"]);
   });
 
-  test("same Elo as groups; provisional under 10 counted matches; only public players listed", () => {
+  test("same goal-based points as groups; provisional under 10 counted matches; only public players listed", () => {
     const players = [
       { id: "x", username: "xa", country: "PK" },
       { id: "y", username: "yb", country: "GB" },
     ];
     const rows = globalTable({ players, matches: [gm("m1", "x", "hidden", 5, 2, "2026-12-01T10:00:00.000Z")] });
     assert.deepEqual(rows.map((r) => [r.username, r.rating, r.played, r.provisional]), [
-      ["xa", 1024, 1, true],
-      ["yb", 1000, 0, true],
+      ["xa", 35, 1, true],
+      ["yb", 0, 0, true],
     ]);
   });
   test("points: win 3, draw 1, plus 1 per goal scaled to 4-minute halves", () => {
@@ -175,4 +176,16 @@ describe("challenge deadlines", () => {
     assert.equal(timeLeft("2026-12-20T13:30:00.000Z", now), "1 hour");
     assert.equal(timeLeft("2026-12-20T12:20:00.000Z", now), "less than an hour");
   });
+});
+
+test("global table: in the first 10 games, anyone who has played comes before new players, by points", () => {
+  const gm = (id: string, a: string, b: string, goalsA: number, goalsB: number, confirmedAt: string): GlobalMatch => ({ id, a, b, goalsA, goalsB, halfLength: 4, confirmedAt });
+  const players = ["a", "b", "c", "d"].map((id) => ({ id, username: id, country: "" }));
+  const rows = globalTable({
+    players,
+    matches: [gm("m1", "a", "b", 3, 0, "2026-12-01T10:00:00.000Z"), gm("m2", "a", "b", 2, 1, "2026-12-02T10:00:00.000Z")],
+  });
+  // b lost twice and is rated below the 0 that c and d start on, but has played, so is second.
+  assert.deepEqual(rows.map((r) => r.username), ["a", "b", "c", "d"]);
+  assert.ok(rows[1].rating < rows[2].rating);
 });

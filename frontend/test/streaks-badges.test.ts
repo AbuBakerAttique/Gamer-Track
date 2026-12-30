@@ -104,8 +104,9 @@ describe("earned badges", () => {
     const ms = Array.from({ length: 10 }, () => one("a", "b", 1, 0));
     const badges = names(earnedBadges("a", ms, [], [], NOW));
     assert.deepEqual(badges, [
-      "First Win", "5 matches", "10 matches", "3 wins in a row", "5 wins in a row", "10 wins in a row", "5 unbeaten", "10 unbeaten", "Rivals",
-      "Big Night", "Marathon", "Goal Machine", "Clean Sheet", "10 clean sheets", "Shutout Streak",
+      "First Win", "5 matches", "10 matches", "3 wins in a row", "5 wins in a row", "10 wins in a row", "5 unbeaten", "10 unbeaten", "Always Scores",
+      "Rivals", "Big Night", "Marathon", "Goal Machine", "Clean Sheet", "10 clean sheets", "Shutout Streak", "Fortress", "Nail-biter",
+      "One-Nil Merchant", "Unstoppable Night", "First Goal", "Iron Curtain", "Untouchable", "Nemesis",
     ]);
     assert.deepEqual(names(earnedBadges("b", ms, [], [], NOW)), ["5 matches", "10 matches", "Rivals", "Marathon"]);
   });
@@ -116,6 +117,47 @@ describe("earned badges", () => {
     const close = names(earnedBadges("a", [one("a", "b", 3, 2)], [], [], NOW));
     assert.ok(close.includes("Hat-trick") && !close.includes("Thrashing") && !close.includes("Goal Fest"));
     assert.ok(!names(earnedBadges("b", [one("a", "b", 5, 1)], [], [], NOW)).includes("Thrashing"), "losing side gets no thrashing");
+  });
+
+  test("goals in one match: a badge for each step up to 10, margins, thrillers and bore draws", () => {
+    const got = (id: string, ms: Match[]) => names(earnedBadges(id, ms, [], [], NOW));
+    const ladder = ["Hat-trick", "Poker", "Goal Fest", "Double Hat-trick", "Magnificent 7", "Super 8", "Cloud 9", "Perfect 10"];
+    for (let goals = 3; goals <= 10; goals++) {
+      const badges = got("a", [one("a", "b", goals, 0)]);
+      ladder.forEach((b, i) => assert.equal(badges.includes(b), i + 3 <= goals, `${goals} goals: ${b}`));
+    }
+    const win = (a: number, b: number) => got("a", [one("a", "b", a, b)]);
+    assert.ok(win(6, 0).includes("Demolition") && !win(6, 0).includes("Annihilation"));
+    assert.ok(win(9, 1).includes("Annihilation"));
+    assert.ok(!got("b", [one("a", "b", 9, 1)]).includes("Demolition"), "the losing side gets no margin badge");
+    assert.ok(got("b", [one("a", "b", 5, 3)]).includes("Thriller"), "both sides get a thriller");
+    assert.ok(!win(4, 3).includes("Thriller"));
+    assert.ok(win(0, 0).includes("Bore Draw") && !win(1, 1).includes("Bore Draw"));
+    const scoring = Array.from({ length: 10 }, () => one("a", "b", 1, 1, { sessionId: null }));
+    assert.ok(got("a", scoring).includes("Always Scores") && !got("a", scoring.slice(1)).includes("Always Scores"));
+  });
+
+  test("the 25 added later: wins, runs, rivals, nights and clubs", () => {
+    const got = (id: string, ms: Match[]) => names(earnedBadges(id, ms, [], [], NOW));
+    // Revenge: beat b straight after losing to b.
+    assert.ok(got("a", [one("a", "b", 0, 1), one("a", "b", 2, 0)]).includes("Revenge"));
+    assert.ok(!got("a", [one("a", "b", 2, 0), one("a", "b", 2, 0)]).includes("Revenge"));
+    // Even Steven: 3 draws in a row.
+    const draws = Array.from({ length: 3 }, () => one("a", "b", 1, 1));
+    assert.ok(got("a", draws).includes("Even Steven") && !got("a", draws.slice(1)).includes("Even Steven"));
+    // 25 wins and Lone Wolf (25 in 1v1).
+    const wins25 = Array.from({ length: 25 }, () => one("a", "b", 2, 0, { sessionId: null }));
+    assert.ok(got("a", wins25).includes("25 wins") && got("a", wins25).includes("Lone Wolf"));
+    assert.ok(!got("a", wins25.slice(1)).includes("25 wins"));
+    // Sharpshooter: 3 a match over 10; not over 9.
+    const sharp = Array.from({ length: 10 }, () => one("a", "b", 3, 4, { sessionId: null }));
+    assert.ok(got("a", sharp).includes("Sharpshooter") && !got("a", sharp.slice(1)).includes("Sharpshooter"));
+    // Club Hopper: 10 different clubs. Social Butterfly: 10 different opponents.
+    const clubs = Array.from({ length: 10 }, (_, i) => one("a", `o${i}`, 1, 0, { sessionId: null, clubA: `Club ${i}` }));
+    assert.ok(got("a", clubs).includes("Club Hopper") && got("a", clubs).includes("Social Butterfly"));
+    // Iron Man: 20 matches in one session.
+    const night = Array.from({ length: 20 }, () => one("a", "b", 0, 1));
+    assert.ok(got("a", night).includes("Iron Man") && !got("a", night.slice(1)).includes("Iron Man"));
   });
 
   test("newer badges: bounce back, draws, penalties, opponents, clubs, weeks in a row", () => {
@@ -153,7 +195,60 @@ describe("earned badges", () => {
   });
 });
 
+describe("the road to 100 badges", () => {
+  const got = (id: string, ms: Match[], champions: { season: string; size: Size; playerId: string }[] = []) =>
+    names(earnedBadges(id, ms, [], champions, NOW));
+  const names = (b: { name: string }[]) => b.map((x) => x.name);
+
+  test("first goal and first draw", () => {
+    assert.ok(got("a", [one("a", "b", 1, 2)]).includes("First Goal"));
+    assert.ok(!got("a", [one("a", "b", 0, 2)]).includes("First Goal"));
+    assert.ok(got("a", [one("a", "b", 1, 1)]).includes("First Draw"));
+  });
+
+  test("big draws, avalanches and total domination", () => {
+    assert.ok(got("a", [one("a", "b", 3, 3)]).includes("Shared Spoils"));
+    assert.ok(!got("a", [one("a", "b", 2, 2)]).includes("Shared Spoils"));
+    assert.ok(got("b", [one("a", "b", 7, 5)]).includes("Goal Avalanche"));
+    assert.ok(got("a", [one("a", "b", 10, 0)]).includes("Total Domination"));
+    assert.ok(!got("a", [one("a", "b", 9, 0)]).includes("Total Domination"));
+  });
+
+  test("untouchable needs 5 wins in a row without conceding", () => {
+    const five = Array.from({ length: 5 }, () => one("a", "b", 2, 0));
+    assert.ok(got("a", five).includes("Untouchable"));
+    assert.ok(!got("a", [...five.slice(0, 4), one("a", "b", 2, 1)]).includes("Untouchable"));
+  });
+
+  test("shootouts, hat-trick hero and nemesis", () => {
+    assert.ok(got("a", [one("a", "b", 1, 1, { penaltyWinner: "a" })]).includes("Cool Under Pressure"));
+    assert.ok(got("a", Array.from({ length: 5 }, () => one("a", "b", 3, 4))).includes("Hat-trick Hero"));
+    const ten = Array.from({ length: 10 }, () => one("a", "b", 2, 1));
+    assert.ok(got("a", ten).includes("Nemesis"));
+    assert.ok(!got("b", ten).includes("Nemesis"));
+  });
+
+  test("teammates: team builder and ride or die", () => {
+    const mates = ["c", "d", "e", "f", "g"].map((t) => match(["a", t], ["x", "y"], 1, 0));
+    assert.ok(got("a", mates).includes("Team Builder"));
+    assert.ok(!got("a", mates.slice(0, 4)).includes("Team Builder"));
+    assert.ok(got("a", Array.from({ length: 25 }, () => match(["a", "c"], ["x", "y"], 0, 1))).includes("Ride or Die"));
+  });
+
+  test("dynasty: top of the table in 3 months", () => {
+    const won = (season: string) => ({ season, size: 1 as Size, playerId: "a" });
+    assert.ok(got("a", [], [won("2026-10"), won("2026-11"), won("2026-12")]).includes("Dynasty"));
+    assert.ok(!got("a", [], [won("2026-11"), won("2026-12")]).includes("Dynasty"));
+  });
+});
+
 describe("badge descriptions", () => {
+  test("there are 100 badges, each with its own name", async () => {
+    const { BADGES } = await import("../src/lib/game/badge-info");
+    assert.equal(BADGES.length, 100);
+    assert.equal(new Set(BADGES.map((b) => b.name)).size, 100);
+  });
+
   test("every badge the app can give has an icon and a description", async () => {
     const { BADGES, TITLES } = await import("../src/lib/game/badge-info");
     const known = new Set(BADGES.map((b) => b.name));

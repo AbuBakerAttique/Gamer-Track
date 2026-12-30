@@ -6,11 +6,13 @@ import { after, describe, test } from "node:test";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { DataError, gameData, type GameData } from "../src/lib/data";
 import { flushPush } from "../src/lib/server/push";
+import { flushOutbox, memoryOutbox, type Outgoing } from "../src/lib/outbox";
 import { createShare, parseShareRequest, type ShareRequest } from "../src/lib/server/share";
 import type { ResultCard } from "../src/lib/game/cards";
-import { groupView } from "../src/lib/game/views";
+import { groupView, withFirstNames } from "../src/lib/game/views";
 import type { GroupView } from "../src/lib/game/types";
 import type { GlobalData } from "../src/lib/game/global";
+import { BOARD as CHAIN_BOARD } from "../src/lib/game/chain";
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL!;
 const publishable = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!;
@@ -157,6 +159,7 @@ describe("accounts and groups", () => {
       ["skip", () => h.skip(id, [v.me])],
       ["endSession", () => h.endSession(id)],
       ["resetInvite", () => h.resetInvite(id)],
+      ["setChainFive", () => h.setChainFive(id, true)],
     ];
     for (const [name, call] of calls) {
       await assert.rejects(call(), (e: DataError) => {
@@ -194,6 +197,28 @@ describe("accounts and groups", () => {
     assert.equal(after.name, "Hostel 4C");
     assert.equal(after.winLimit, 2);
     assert.equal(after.matches[0].halfLength, 6, "half length defaults to the group setting");
+  });
+
+  test("Chain Five is off for a new group until an admin turns it on", async () => {
+    const { ali, id } = await hostel();
+    assert.equal((await view(ali, id)).chainFive, false);
+    await ali.data.setChainFive(id, true);
+    assert.equal((await view(ali, id)).chainFive, true);
+    await ali.data.setChainFive(id, false);
+    assert.equal((await view(ali, id)).chainFive, false);
+  });
+
+  test("a level match can record its penalty score; the winner comes from it", async () => {
+    const { ali, v, id, pid } = await hostel();
+    const base = { sideA: [v.me], sideB: [pid("Bilal")], halfLength: 4, clubA: "", clubB: "", penaltyWinner: null };
+    const m = await ali.data.saveMatch(id, null, { ...base, goalsA: 2, goalsB: 2, penaltiesA: 3, penaltiesB: 4 });
+    const saved = () => ali.data.group(id, ali.id).then((d) => d!.matches.find((x) => x.id === m)!);
+    assert.deepEqual([(await saved()).penaltyWinner, (await saved()).penaltiesA, (await saved()).penaltiesB], ["b", 3, 4]);
+    await refused(ali.data.saveMatch(id, null, { ...base, goalsA: 1, goalsB: 1, penaltiesA: 5, penaltiesB: 5 }), 400, /winner/);
+    await refused(ali.data.saveMatch(id, null, { ...base, goalsA: 2, goalsB: 1, penaltiesA: 5, penaltiesB: 4 }), 400, /level/);
+    // Edited to a win: the shootout goes.
+    await ali.data.saveMatch(id, m, { ...base, goalsA: 3, goalsB: 2 });
+    assert.deepEqual([(await saved()).penaltyWinner, (await saved()).penaltiesA], [null, null]);
   });
 
   test("deleting an account keeps the player as a guest", async () => {
@@ -290,27 +315,107 @@ describe("matches", () => {
     for (const [body, message] of bad) await refused(ali.data.saveMatch(id, null, body), 400, message);
   });
 
-  test("5-2 with 4 minute halves gives 1024 and 976, Goal Points 8 and 2; edit and delete recalculate", async () => {
+  test("5-2 with 4 minute halves gives 35 and 0 (5 a goal, 10 for a win, -10 for a loss), Goal Points 8 and 2; edit and delete recalculate", async () => {
     const { ali, v, id, pid } = await hostel();
     const m = { sideA: [v.me], sideB: [pid("Hamza")], halfLength: 4, clubA: "Arsenal", clubB: "", penaltyWinner: null };
     const matchId = await ali.data.saveMatch(id, null, { ...m, goalsA: 5, goalsB: 2 });
     let av = await view(ali, id);
     const row = (x: GroupView, p: string) => x.tables.season["1v1"].unranked.find((r) => r.playerId === p)!;
-    assert.equal(row(av, v.me).rating, 1024);
-    assert.equal(row(av, pid("Hamza")).rating, 976);
+    assert.equal(row(av, v.me).rating, 35);
+    assert.equal(row(av, pid("Hamza")).rating, 0);
     assert.equal(row(av, v.me).goalPoints, 8);
     assert.equal(row(av, pid("Hamza")).goalPoints, 2);
     assert.equal(av.matches[0].clubA, "Arsenal");
 
     await ali.data.saveMatch(id, matchId, { ...m, goalsA: 1, goalsB: 2 });
     av = await view(ali, id);
-    assert.equal(row(av, v.me).rating, 984);
+    assert.equal(row(av, v.me).rating, -5);
     assert.equal(row(av, pid("Hamza")).goalPoints, 5);
 
     await ali.data.deleteMatch(matchId);
     av = await view(ali, id);
     assert.equal(row(av, v.me).played, 0);
     assert.equal(av.matches.length, 0);
+  });
+
+  test("a result sent with the phone's id is saved once, one send after another or at once (#19, #46)", async () => {
+    const { ali, v, id, pid } = await hostel();
+    const hamza = await hamzaJoins(v.inviteCode!, pid("Hamza"));
+    const m = { sideA: [v.me], sideB: [pid("Hamza")], goalsA: 1, goalsB: 1, halfLength: 4, clubA: "", clubB: "", penaltyWinner: "a" as const, penaltiesA: 4, penaltiesB: 3 };
+    const count = async () => (await ali.data.group(id, ali.id))!.matches.length;
+    const now = () => new Date().toISOString();
+
+    const again = crypto.randomUUID();
+    const first = await ali.data.saveMatchOnce(id, m, again, now());
+    assert.equal(await ali.data.saveMatchOnce(id, m, again, now()), first);
+    const atOnce = crypto.randomUUID();
+    const [x, y] = await Promise.all([ali.data.saveMatchOnce(id, m, atOnce, now()), ali.data.saveMatchOnce(id, m, atOnce, now())]);
+    assert.equal(x, y);
+    assert.equal(await count(), 2);
+    // Every rule of save_match still applies, the shootout score included.
+    const saved = (await ali.data.group(id, ali.id))!.matches.find((r) => r.id === first)!;
+    assert.deepEqual([saved.penaltyWinner, saved.penaltiesA, saved.penaltiesB], ["a", 4, 3]);
+    await refused(ali.data.saveMatchOnce(id, { ...m, sideB: [v.me] }, crypto.randomUUID(), now()), 400, /once/);
+
+    // Someone else sending a saved result's id is refused, not handed that match.
+    await refused(hamza.data.saveMatchOnce(id, { ...m, sideA: [pid("Hamza")], sideB: [v.me] }, again, now()), 409, /already saved/);
+    assert.equal(await count(), 2);
+  });
+
+  test("a result sent late is dated when it was played, within 12 hours, and joins that night (#46)", async () => {
+    const { ali, v, id, pid } = await hostel();
+    const m = { sideA: [v.me], sideB: [pid("Hamza")], goalsA: 2, goalsB: 0, halfLength: 4, clubA: "", clubB: "", penaltyWinner: null, penaltiesA: null, penaltiesB: null };
+    const ago = (h: number) => new Date(Date.now() - h * 3600_000).toISOString();
+    // A night that started 3 hours ago and has just ended.
+    await ali.data.setSession(id, "winner", 1, [v.me, pid("Hamza"), pid("Bilal")]);
+    const night = (await ali.data.group(id, ali.id))!.sessions.at(-1)!;
+    assert.ifError((await admin.from("sessions").update({ started_at: ago(3) }).eq("id", night.id)).error);
+    await ali.data.endSession(id);
+
+    const played = ago(1);
+    const late = await ali.data.saveMatchOnce(id, m, crypto.randomUUID(), played);
+    const tooOld = await ali.data.saveMatchOnce(id, m, crypto.randomUUID(), ago(20));
+    const future = await ali.data.saveMatchOnce(id, m, crypto.randomUUID(), new Date(Date.now() + 3600_000).toISOString());
+    const rows = (await ali.data.group(id, ali.id))!.matches;
+    const of = (matchId: string) => rows.find((r) => r.id === matchId)!;
+    assert.equal(Date.parse(of(late).playedAt), Date.parse(played));
+    assert.equal(of(late).sessionId, night.id);
+    // Older than 12 hours, or in the future: dated now, and no night was on.
+    for (const r of [of(tooOld), of(future)]) {
+      assert.ok(Math.abs(Date.parse(r.playedAt) - Date.now()) < 60_000, r.playedAt);
+      assert.equal(r.sessionId, null);
+    }
+  });
+
+  test("the outbox: a result sent twice (the first answer was lost) is saved once; a refused one is kept with its reason (#46)", async () => {
+    const { ali, v, id, pid } = await hostel();
+    const m = { sideA: [v.me], sideB: [pid("Hamza")], goalsA: 3, goalsB: 0, halfLength: 4, clubA: "", clubB: "", penaltyWinner: null, penaltiesA: null, penaltiesB: null };
+    const count = async () => (await ali.data.group(id, ali.id))!.matches.length;
+    const at = (min: number) => new Date(Date.now() - min * 60_000).toISOString();
+    const store = memoryOutbox();
+    const item: Outgoing = { kind: "match", id: crypto.randomUUID(), userId: ali.id, groupId: id, createdAt: at(30), label: "3-0", match: m };
+
+    await store.put(item);
+    assert.deepEqual(await flushOutbox(store, ali.data, ali.id, id), { sent: 1, refused: 0 });
+    // The phone never heard back, so the same result is in the outbox and sent again.
+    await store.put(item);
+    assert.deepEqual(await flushOutbox(store, ali.data, ali.id, id), { sent: 1, refused: 0 });
+    assert.equal(await count(), 1);
+    assert.deepEqual(await store.all(), []);
+
+    // A result the rules refuse is kept, marked with the reason, and the next one still goes.
+    const bad: Outgoing = { ...item, id: crypto.randomUUID(), createdAt: at(20), match: { ...m, sideB: [v.me] } };
+    const good: Outgoing = { ...item, id: crypto.randomUUID(), createdAt: at(10) };
+    await store.put(good);
+    await store.put(bad);
+    assert.deepEqual(await flushOutbox(store, ali.data, ali.id, id), { sent: 1, refused: 1 });
+    const left = await store.all();
+    assert.equal(left.length, 1);
+    assert.equal(left[0].id, bad.id);
+    assert.match(left[0].refused!, /once/);
+    assert.equal(await count(), 2);
+    // Already refused: not sent again.
+    assert.deepEqual(await flushOutbox(store, ali.data, ali.id, id), { sent: 0, refused: 0 });
   });
 });
 
@@ -335,6 +440,13 @@ describe("sessions", () => {
     await ali.data.saveMatch(id, null, { sideA: av.suggestion!.sideA, sideB: av.suggestion!.sideB, goalsA: 0, goalsB: 2, halfLength: 4, clubA: "", clubB: "", penaltyWinner: null });
     av = await view(ali, id);
     assert.deepEqual(av.session!.skipped, [], "saving a match clears the skip");
+
+    await ali.data.setSession(id, "random", 2, present);
+    av = await view(ali, id);
+    assert.equal(av.session!.mode, "random");
+    const drawn = [...av.suggestion!.sideA, ...av.suggestion!.sideB];
+    assert.equal(new Set(drawn).size, 4, "random 2v2: four different players");
+    assert.ok(drawn.every((p) => present.includes(p)), "random draws only players who are here");
 
     await ali.data.setSession(id, "fair", 2, present);
     av = await view(ali, id);
@@ -668,22 +780,22 @@ describe("confirmation and disputes", () => {
   test("a dispute takes the match out of the ratings; an admin settles it three ways", async () => {
     const { ali, v, id, pid } = await hostel();
     const hamza = await hamzaJoins(v.inviteCode!, pid("Hamza"));
-    const rating = async (u: User) => (await view(u, id)).tables.season["1v1"].unranked.find((x) => x.playerId === v.me)?.rating ?? 1000;
+    const rating = async (u: User) => (await view(u, id)).tables.season["1v1"].unranked.find((x) => x.playerId === v.me)?.rating ?? 0;
     const m = await ali.data.saveMatch(id, null, { ...r, sideA: [v.me], sideB: [pid("Hamza")], goalsA: 4, goalsB: 1 });
-    assert.ok((await rating(ali)) > 1000);
+    assert.ok((await rating(ali)) > 0);
 
     await refused(hamza.data.disputeMatch(m, 100, 1, ""), 400);
     await hamza.data.disputeMatch(m, 2, 1, "It was 2-1");
     await refused(hamza.data.disputeMatch(m, 2, 1, ""), 400, /already/);
     await refused(hamza.data.confirmMatch(m), 400, /disputed/);
-    assert.equal(await rating(ali), 1000, "disputed match left out");
+    assert.equal(await rating(ali), 0, "disputed match left out");
     assert.deepEqual((await view(ali, id)).disputed, [m]);
     await refused(hamza.data.settleDispute(m, "disputed"), 403);
 
     await ali.data.settleDispute(m, "disputed");
     let row = (await ali.data.group(id, ali.id))!.matches[0];
     assert.deepEqual([row.goalsA, row.goalsB, !!row.confirmedAt, row.disputedAt], [2, 1, true, null]);
-    assert.ok((await rating(ali)) > 1000);
+    assert.ok((await rating(ali)) > 0);
 
     await hamza.data.disputeMatch(m, 0, 0, "");
     await ali.data.settleDispute(m, "keep");
@@ -764,9 +876,13 @@ describe("global", () => {
     assert.deepEqual(await kid.data.myGlobal(), { publicProfile: false, country: "PK", psnId: "", adult: false });
     await kid.data.confirmAdult();
     await refused(kid.data.setGlobalProfile(true, "PK", "1bad id"), 400, /PSN/);
-    // A public profile without a PSN ID is allowed; challenges still need one.
+    // A public profile without a PSN ID is allowed, and so is a challenge (owner, 24 December 2026).
     await kid.data.setGlobalProfile(true, "PK", "");
-    await refused(kid.data.sendChallenge((await globalUser("kidfoe", "PsnKidFoe")).username, 4), 400, /PSN/);
+    const kidFoe = await globalUser("kidfoe", "");
+    const sent = await kid.data.sendChallenge(kidFoe.username, 4);
+    await kidFoe.data.respondChallenge(sent, true);
+    // Accepted: neither has a PSN ID, so none is shown.
+    assert.ok(!(await kid.data.myChallenges()).find((x) => x.id === sent)!.psnId, "no PSN ID to show");
     await kid.data.setGlobalProfile(true, "PK", "KidGamer");
     for (const table of ["private_profiles", "challenges", "blocks", "reports"]) {
       const { data } = await kid.db.from(table).select("*");
@@ -916,7 +1032,7 @@ describe("global", () => {
     const code = await share(a, { kind: "player" });
     const seen = await visitor.sharedCard(code);
     assert.equal(seen.groupId, null);
-    assert.deepEqual(seen.card, { kind: "player", username: a.username, country: "Pakistan", rating: 1000, provisional: true, played: 0, won: 0, drawn: 0, lost: 0 });
+    assert.deepEqual(seen.card, { kind: "player", username: a.username, country: "Pakistan", rating: 0, provisional: true, played: 0, won: 0, drawn: 0, lost: 0 });
     const rank = await visitor.sharedCard(await share(a, { kind: "rank" }));
     assert.equal((rank.card as { username: string }).username, a.username);
     await a.data.setGlobalProfile(false, "PK", "PsnCardA");
@@ -1008,6 +1124,20 @@ describe("card games", () => {
     assert.deepEqual(data.cardResults.find((r) => r.id === bilals)!.placings, [z, me]);
     assert.ok(!data.players.some((p) => p.id === b), "merged guest still in the group");
   });
+
+  test("a game result sent with the phone's id is saved once (#46)", async () => {
+    const { ali, id, v, pid } = await hostel();
+    const uno = await ali.data.addGame(id, "UNO", "ffa");
+    const placings = [v.me, pid("Hamza"), pid("Bilal")];
+    const count = async () => (await ali.data.group(id, ali.id))!.cardResults.length;
+    const now = () => new Date().toISOString();
+    const again = crypto.randomUUID();
+    const first = await ali.data.saveCardResultOnce(id, uno, placings, again, now());
+    assert.equal(await ali.data.saveCardResultOnce(id, uno, placings, again, now()), first);
+    const atOnce = crypto.randomUUID();
+    await Promise.all([ali.data.saveCardResultOnce(id, uno, placings, atOnce, now()), ali.data.saveCardResultOnce(id, uno, placings, atOnce, now())]);
+    assert.equal(await count(), 2);
+  });
 });
 
 describe("push notifications", () => {
@@ -1021,7 +1151,7 @@ describe("push notifications", () => {
   }
   /** Sends the queue through the server code, recording what would reach each phone. */
   async function flush(by: User, gone: string[] = []) {
-    const got: { endpoint: string; title: string; body: string; url: string }[] = [];
+    const got: { endpoint: string; title: string; body: string; url: string; tag: string }[] = [];
     await flushPush(pushConfig, await token(by), async (sub, payload) => {
       if (gone.includes(sub.endpoint)) throw Object.assign(new Error("gone"), { statusCode: 410 });
       got.push({ endpoint: sub.endpoint, ...JSON.parse(payload) });
@@ -1083,6 +1213,35 @@ describe("push notifications", () => {
     assert.deepEqual(left, [], "the gone phone was removed");
   });
 
+  test("Chain Five: your turn reaches your phone, and everyone hears who won", async () => {
+    const { ali, v, id, pid } = await hostel();
+    const aliPhone = await phone(ali);
+    const hamza = await hamzaJoins(v.inviteCode!, pid("Hamza"));
+    const hamzaPhone = await phone(hamza);
+    const game = await ali.data.chainCreate(id);
+    await hamza.data.chainJoin(game);
+    await ali.data.chainStart(game, 2);
+    // Ali goes first, and started it himself: nothing yet.
+    assert.deepEqual(await flush(ali), []);
+    await admin.from("chain_hands").update({ cards: ["4S", "AD", "8H", "KD", "2D", "3D", "5D"] }).eq("game_id", game).eq("user_id", ali.id);
+    await ali.data.chainPlay(game, "4S", 4);
+    let got = await flush(ali);
+    assert.deepEqual(got.map((g) => [g.endpoint, g.title, g.url]), [[hamzaPhone, "Your turn in Chain Five", `/groups/${id}?tab=chain`]]);
+    assert.match(got[0].body, /played the 4♠ in Hostel 4B\. Your move\./);
+    assert.equal(got[0].tag, `chain-${game}`);
+
+    // Blue's winning move: Hamza hears it; Ali made it, so he doesn't.
+    const board = Array(100).fill("");
+    for (const c of [1, 2, 3, 4, 10, 20, 30]) board[c] = "0";
+    await admin.from("chain_games").update({ board, lines: [{ team: 0, cells: [0, 1, 2, 3, 4] }], locked: [0, 1, 2, 3, 4], turn: 0 }).eq("id", game);
+    await admin.from("chain_hands").update({ cards: ["8H", "AD", "2D", "3D", "5D", "6D", "7D"] }).eq("game_id", game).eq("user_id", ali.id);
+    await flush(ali); // Setting the turn back to Ali here counts as his turn coming round.
+    await ali.data.chainPlay(game, "8H", 40);
+    got = await flush(ali);
+    assert.deepEqual(got.map((g) => [g.endpoint, g.title, g.body]), [[hamzaPhone, "Chain Five: game over", "Blue won the game in Hostel 4B."]]);
+    void aliPhone;
+  });
+
   test("subscriptions and the queue are private; only the server sends", async () => {
     const a = await user("pc");
     const b = await user("pd");
@@ -1105,3 +1264,210 @@ describe("push notifications", () => {
     assert.deepEqual(none, []);
   });
 });
+
+describe("first names", () => {
+  test("only letters, at most 30, saved on your own profile only, and shown in groups in place of the username", async () => {
+    const early = await user("early", false);
+    await refused(early.data.setFirstName("Ali"), 404, /username first/);
+
+    const { ali, id, v, pid } = await hostel();
+    await refused(ali.data.setFirstName("   "), 400, /required/);
+    await refused(ali.data.setFirstName("Ali123"), 400, /letters/);
+    await refused(ali.data.setFirstName("x".repeat(31)), 400, /30/);
+    await ali.data.setFirstName("  Muhammad   Ali ");
+    assert.equal((await ali.data.profiles([ali.id])).get(ali.id)?.displayName, "Muhammad Ali");
+    await ali.data.setFirstName("Ali");
+
+    // The profile cannot be written directly.
+    const { error } = await ali.db.from("profiles").update({ display_name: "Hack" }).eq("id", ali.id);
+    assert.ok(error, "profiles writable");
+
+    // In the group: Ali by first name; Hamza, who claimed the guest "Hamza", keeps that name.
+    const hamza = await hamzaJoins(v.inviteCode!, pid("Hamza"));
+    await hamza.data.setFirstName("Hamid");
+    const data = (await ali.data.group(id, ali.id))!;
+    const named = withFirstNames(data, await ali.data.profiles(data.players.flatMap((p) => (p.userId ? [p.userId] : []))));
+    assert.equal(named.players.find((p) => p.userId === ali.id)?.name, "Ali");
+    assert.equal(named.players.find((p) => p.userId === hamza.id)?.name, "Hamza");
+  });
+});
+
+describe("Chain Five", () => {
+  /** Puts the game in a known state: whose turn, chips on the board, and the cards in a hand. */
+  async function arrange(game: string, set: { turn?: number; chips?: Record<number, string>; hand?: [string, string[]] }) {
+    const row = await admin.from("chain_games").select("board").eq("id", game).single();
+    assert.ifError(row.error);
+    const board = row.data.board as string[];
+    for (const [cell, team] of Object.entries(set.chips ?? {})) board[Number(cell)] = team;
+    assert.ifError((await admin.from("chain_games").update({ board, dead_used: false, ...(set.turn !== undefined ? { turn: set.turn } : {}) }).eq("id", game)).error);
+    if (set.hand) assert.ifError((await admin.from("chain_hands").update({ cards: set.hand[1] }).eq("game_id", game).eq("user_id", set.hand[0])).error);
+  }
+
+  test("lobby: members join, one open game a group, only the host starts, strangers are kept out", async () => {
+    const { ali, id, v, pid } = await hostel();
+    const hamza = await hamzaJoins(v.inviteCode!, pid("Hamza"));
+    const stranger = await user("zed");
+    const game = await ali.data.chainCreate(id);
+    await refused(ali.data.chainCreate(id), 409);
+    await refused(stranger.data.chainJoin(game), 404);
+    await refused(ali.data.chainStart(game, 2), 400);
+    await hamza.data.chainJoin(game);
+    await refused(hamza.data.chainStart(game, 2), 403);
+    await ali.data.chainStart(game, 2);
+    await refused(stranger.data.chainJoin(game), 404);
+
+    const seen = await hamza.data.group(id, hamza.id);
+    assert.equal(seen!.chain!.game.status, "playing");
+    assert.equal(seen!.chain!.hand.length, 7);
+    assert.equal(seen!.chain!.game.deckLeft, 104 - 14);
+    // Hands are secret, the deck too; strangers see no game at all.
+    assert.equal((await hamza.db.from("chain_hands").select("*").eq("user_id", ali.id)).data!.length, 0);
+    assert.equal((await hamza.db.from("chain_private").select("*")).data?.length ?? 0, 0);
+    assert.equal((await stranger.db.from("chain_games").select("*").eq("id", game)).data!.length, 0);
+  });
+
+  test("moves: your turn only, the right card on the right space, lines found, Jacks, dead cards and a win", async () => {
+    const { ali, id, v, pid } = await hostel();
+    const hamza = await hamzaJoins(v.inviteCode!, pid("Hamza"));
+    const game = await ali.data.chainCreate(id);
+    await hamza.data.chainJoin(game);
+    await ali.data.chainStart(game, 2);
+    const state = async (u: User) => (await u.data.group(id, u.id))!.chain!;
+
+    // Ali (seat 0, blue) finishes row 0 with the corner: one line, locked.
+    await arrange(game, { turn: 0, chips: { 1: "0", 2: "0", 3: "0" }, hand: [ali.id, ["4S", "AD", "8H", "KD", "2D", "3D", "5D"]] });
+    await refused(hamza.data.chainPlay(game, "4S", 4), 403, /turn/i);
+    await refused(ali.data.chainPlay(game, "QS", 4), 400, /hand/);
+    await refused(ali.data.chainPlay(game, "AD", 4), 400, /same card/);
+    await refused(ali.data.chainPlay(game, "4S", 0), 400, /corner/);
+    await ali.data.chainPlay(game, "4S", 4);
+    let s = await state(ali);
+    assert.deepEqual(s.game.lines, [{ team: 0, cells: [0, 1, 2, 3, 4] }]);
+    assert.equal(s.game.turn, 1);
+    assert.equal(s.hand.length, 7, "drew a new card");
+    assert.equal(s.game.discards["0"], "4S");
+
+    // Hamza's one-eyed Jack cannot take a chip in a line, but can take another.
+    await arrange(game, { chips: { 55: "0" }, hand: [hamza.id, ["JS", "2C", "3C", "4C", "5C", "6C", "7C"]] });
+    await refused(hamza.data.chainPlay(game, "JS", 2), 400, /line/);
+    await hamza.data.chainPlay(game, "JS", 55);
+    s = await state(hamza);
+    assert.equal(s.game.board[55], "");
+    assert.equal(s.game.lastMove?.kind, "remove");
+
+    // A dead card swaps once a turn.
+    const kd = BOARD_CELLS("KD");
+    await arrange(game, { turn: 0, chips: { [kd[0]]: "1", [kd[1]]: "1" } });
+    await ali.data.chainDeadCard(game, "KD");
+    await refused(ali.data.chainDeadCard(game, (await state(ali)).hand.find((c) => c !== "8H")!), 400);
+
+    // Column 0 shares the corner with row 0: the second line wins it for blue.
+    await arrange(game, { turn: 0, chips: { 10: "0", 20: "0", 30: "0" }, hand: [ali.id, ["8H", "AD", "2D", "3D", "5D", "6D", "7D"]] });
+    await ali.data.chainPlay(game, "8H", 40);
+    s = await state(hamza);
+    assert.equal(s.game.status, "done");
+    assert.equal(s.game.winner, 0);
+    assert.equal(s.game.lines.length, 2);
+    await refused(hamza.data.chainPlay(game, "2C", 55), 400);
+    // A finished game makes room for a new one.
+    await hamza.data.chainCreate(id);
+  });
+
+  test("stuck: with no card that can be played, any card swaps, as often as needed", async () => {
+    const { ali, id, v, pid } = await hostel();
+    const hamza = await hamzaJoins(v.inviteCode!, pid("Hamza"));
+    const game = await ali.data.chainCreate(id);
+    await hamza.data.chainJoin(game);
+    await ali.data.chainStart(game, 2);
+    // Ali holds a dead King and a one-eyed Jack, has already swapped this turn, and the board has
+    // no green chip to take off: stuck. The Jack can still be swapped.
+    const kd = BOARD_CELLS("KD");
+    await arrange(game, { turn: 0, chips: { [kd[0]]: "0", [kd[1]]: "0" }, hand: [ali.id, ["KD", "JS"]] });
+    assert.ifError((await admin.from("chain_games").update({ dead_used: true }).eq("id", game)).error);
+    await ali.data.chainDeadCard(game, "JS");
+    const hand = (await ali.data.group(id, ali.id))!.chain!.hand;
+    assert.equal(hand.length, 2);
+    assert.equal(hand[0], "KD", "the Jack went; a new card came");
+    // With a card that can be played, the normal rules are back: one swap a turn, never a Jack.
+    await arrange(game, { turn: 0, hand: [ali.id, ["8H", "KD", "JS"]] });
+    await refused(ali.data.chainDeadCard(game, "JS"), 400, /Jack/);
+    assert.ifError((await admin.from("chain_games").update({ dead_used: true }).eq("id", game)).error);
+    await refused(ali.data.chainDeadCard(game, "KD"), 400, /one dead card/);
+  });
+
+  test("players who leave: the host passes on, the start drops them, and their turn can be skipped", async () => {
+    const { ali, id, v, pid } = await hostel();
+    const hamza = await hamzaJoins(v.inviteCode!, pid("Hamza"));
+    const bilal = await user("bilal");
+    assert.equal((await bilal.data.join(v.inviteCode!, pid("Bilal"))).status, "joined");
+    const state = async (u: User) => (await u.data.group(id, u.id))!.chain!.game;
+
+    // Ali made the game and leaves its lobby: Hamza is the host now and can start it.
+    const game = await ali.data.chainCreate(id);
+    await hamza.data.chainJoin(game);
+    await bilal.data.chainJoin(game);
+    await ali.data.chainLeave(game);
+    assert.equal((await state(hamza)).createdBy, hamza.id);
+    await ali.data.chainJoin(game);
+    // Bilal leaves the group from the lobby: starting deals only Hamza and Ali.
+    await bilal.data.leaveGroup(id);
+    await hamza.data.chainStart(game, 2);
+    let g = await state(hamza);
+    assert.deepEqual(g.seats, [hamza.id, ali.id]);
+
+    // Hamza's turn, and he is still here: nobody can skip him.
+    await arrange(game, { turn: 0 });
+    await refused(ali.data.chainSkip(game), 400, /still have time/);
+    // He leaves the group: Ali skips his turn and plays on.
+    await hamza.data.leaveGroup(id);
+    await ali.data.chainSkip(game);
+    g = await state(ali);
+    assert.equal(g.turn, 1);
+    assert.equal(g.lastMove?.kind, "skip");
+  });
+
+  test("turn timer: the host sets it; once a turn's time is up, the others can skip it", async () => {
+    const { ali, id, v, pid } = await hostel();
+    const hamza = await hamzaJoins(v.inviteCode!, pid("Hamza"));
+    const game = await ali.data.chainCreate(id);
+    await hamza.data.chainJoin(game);
+    const state = async (u: User) => (await u.data.group(id, u.id))!.chain!.game;
+    assert.equal((await state(ali)).turnLimit, 720, "12 hours unless changed");
+    await refused(hamza.data.chainSetTurnLimit(game, 10), 403);
+    await refused(ali.data.chainSetTurnLimit(game, 7), 400);
+    await ali.data.chainSetTurnLimit(game, 10);
+    await ali.data.chainStart(game, 2);
+    await refused(ali.data.chainSetTurnLimit(game, null), 400, /before the game starts/);
+
+    // Ali's turn (seat 0). Hamza can't skip him while he has time, and Ali can't skip himself.
+    await refused(hamza.data.chainSkip(game), 400, /still have time/);
+    await refused(ali.data.chainSkip(game), 400, /your turn/);
+    // Eleven minutes later: Hamza skips him, and Hamza's own clock starts.
+    const past = new Date(Date.now() - 11 * 60_000).toISOString();
+    assert.ifError((await admin.from("chain_games").update({ turn_started_at: past }).eq("id", game)).error);
+    await hamza.data.chainSkip(game);
+    const g = await state(hamza);
+    assert.equal(g.turn, 1);
+    assert.deepEqual(g.lastMove, { seat: 0, card: null, cell: null, kind: "skip", reason: "time" });
+    assert.ok(Date.now() - Date.parse(g.turnStartedAt) < 60_000, "a new turn, a new clock");
+  });
+
+  test("a won game stays when whoever made it deletes their account; an admin can end an open one", async () => {
+    const { ali, id, v, pid } = await hostel();
+    const hamza = await hamzaJoins(v.inviteCode!, pid("Hamza"));
+    const won = await hamza.data.chainCreate(id);
+    await ali.data.chainJoin(won);
+    await hamza.data.chainStart(won, 2);
+    assert.ifError((await admin.from("chain_games").update({ status: "done", winner: 0, finished_at: new Date().toISOString() }).eq("id", won)).error);
+    const open = await hamza.data.chainCreate(id);
+    await hamza.data.deleteAccount();
+    const left = await admin.from("chain_games").select("id, created_by").in("id", [won, open]).order("created_at");
+    assert.deepEqual(left.data, [{ id: won, created_by: null }, { id: open, created_by: null }]);
+    await ali.data.chainEnd(open);
+  });
+});
+
+/** The two spaces of a card on the Chain Five board. */
+function BOARD_CELLS(card: string) {
+  return CHAIN_BOARD.flatMap((c, i) => (c === card ? [i] : []));
+}

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { Confirm, CountUp, Empty, ErrorNote, Icon, Segmented, Sheet, signed, useAction } from "@/components/ui";
+import { Confirm, CountUp, Crown, Empty, ErrorNote, Icon, Medal, Segmented, Sheet, podiumClass, signed, useAction } from "@/components/ui";
 import { monthName, ordinal } from "@/lib/format";
 import {
   FORMAT_LABEL,
@@ -16,7 +16,9 @@ import {
   type Game,
   type GameFormat,
 } from "@/lib/game/card-games";
+import { oneList } from "@/lib/game/rankings";
 import { GAME_LIST, gameEmoji, gamePreset } from "@/lib/game/game-list";
+import { isConnectionProblem, queueResult } from "@/lib/outbox";
 import { db } from "@/lib/supabase";
 import { useGroupContext } from "./context";
 
@@ -39,20 +41,27 @@ export function CardResultSheet({ draft, onClose }: { draft: CardDraft | null; o
 }
 
 function CardResultForm({ draft, onDone }: { draft: CardDraft; onDone: () => void }) {
-  const { view, data, name, admin, reload } = useGroupContext();
+  const { view, data, name, admin, reload, userId } = useGroupContext();
   const edit = draft.edit;
+  // The new result's id, fixed when the form opens: sending it again saves it once.
+  const [newId] = useState(() => crypto.randomUUID());
   const pickable = edit ? data.games.filter((g) => !g.archivedAt || g.id === edit.gameId) : activeGames(data.games);
   const [gameId, setGameId] = useState(draft.gameId);
   const game = pickable.find((g) => g.id === gameId) ?? pickable[0];
   const [order, setOrder] = useState<string[]>(edit?.placings ?? []);
+  // Team games: who is in which team, and which team won. A saved result lists the winners first.
+  const [teamA, setTeamA] = useState<string[]>(edit ? edit.placings.slice(0, 2) : []);
+  const [teamB, setTeamB] = useState<string[]>(edit ? edit.placings.slice(2, 4) : []);
+  const [winner, setWinner] = useState<"a" | "b" | null>(edit ? "a" : null);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const { busy, error, run } = useAction();
 
   if (!game) return <Empty title="No other games yet">An admin adds them in Settings, like Ludo or UNO.</Empty>;
 
   const teams = game.format === "teams";
-  const max = teams ? 4 : 8;
-  const ready = teams ? order.length === 4 : order.length >= 2;
+  const max = 8;
+  const ready = teams ? teamA.length === 2 && teamB.length === 2 && winner !== null : order.length >= 2;
+  const placings = teams ? (winner === "b" ? [...teamB, ...teamA] : [...teamA, ...teamB]) : order;
   // Players here tonight first, then everyone else.
   const present = new Set(view.session?.present ?? []);
   const choices = view.players
@@ -67,7 +76,23 @@ function CardResultForm({ draft, onDone }: { draft: CardDraft; onDone: () => voi
       onSubmit={(e) => {
         e.preventDefault();
         run(async () => {
-          await db().saveCardResult(view.id, edit?.id ?? null, game.id, order);
+          if (edit) {
+            await db().saveCardResult(view.id, edit.id, game.id, placings);
+          } else {
+            // With no connection, a new result waits on this phone and is sent once it's back.
+            const played = new Date().toISOString();
+            const keep = async () => {
+              await queueResult({ kind: "card", id: newId, userId, groupId: view.id, createdAt: played, label: `${game.name}: ${placings.map(name).join(", ")}`, gameId: game.id, placings });
+              onDone();
+            };
+            if (navigator.onLine === false) return keep();
+            try {
+              await db().saveCardResultOnce(view.id, game.id, placings, newId, played);
+            } catch (e) {
+              if (!isConnectionProblem(e)) throw e;
+              return keep();
+            }
+          }
           await reload();
           onDone();
         });
@@ -81,11 +106,16 @@ function CardResultForm({ draft, onDone }: { draft: CardDraft; onDone: () => voi
               <button
                 key={g.id}
                 type="button"
-                className={`tag min-h-10 px-4 ${g.id === game.id ? "bg-foreground text-background" : ""}`}
+                className={`tag min-h-10 px-4 ${g.id === game.id ? "border-accent bg-accent text-on-accent" : ""}`}
                 aria-pressed={g.id === game.id}
                 onClick={() => {
                   // A different format means a different kind of order.
-                  if (g.format !== game.format) setOrder([]);
+                  if (g.format !== game.format) {
+                    setOrder([]);
+                    setTeamA([]);
+                    setTeamB([]);
+                    setWinner(null);
+                  }
                   setGameId(g.id);
                 }}
               >
@@ -96,17 +126,30 @@ function CardResultForm({ draft, onDone }: { draft: CardDraft; onDone: () => voi
         </div>
       )}
 
+      {teams ? (
+        <TeamsPicker
+          choices={choices.map((p) => ({ id: p.id, name: p.name, here: present.has(p.id) }))}
+          teamA={teamA}
+          teamB={teamB}
+          winner={winner}
+          onChange={(a, b) => {
+            setTeamA(a);
+            setTeamB(b);
+          }}
+          onWinner={setWinner}
+          admin={admin}
+        />
+      ) : (
+        <>
       <p className="text-sm text-muted">
-        {teams
-          ? "Tap the winning pair, then the losing pair."
-          : "Tap the players in the order they finished: the winner first."}
+        Tap the players in the order they finished: the winner first.
         {!admin && " Include yourself: you can enter a game you played in."}
       </p>
 
       <ol className="flex flex-col gap-2" aria-label="Finishing order">
         {order.map((id, i) => (
           <li key={id} className={`flex items-center gap-3 rounded-[16px] bg-raised px-3 py-2 ${teams && i === 2 ? "mt-2" : ""}`}>
-            <span className={`w-16 shrink-0 text-sm font-black ${i === 0 || (teams && i < 2) ? "text-gold" : "text-muted"}`}>{place(i)}</span>
+            <span className={`w-16 shrink-0 text-sm font-bold ${i === 0 || (teams && i < 2) ? "text-gold" : "text-muted"}`}>{place(i)}</span>
             <span className="flex-1 truncate font-semibold">{name(id)}</span>
             <button type="button" className="btn-quiet min-h-9 px-2" onClick={() => toggle(id)} aria-label={`Take ${name(id)} out`}>
               <Icon name="close" size={16} />
@@ -130,6 +173,9 @@ function CardResultForm({ draft, onDone }: { draft: CardDraft; onDone: () => voi
             </button>
           ))}
       </div>
+
+        </>
+      )}
 
       {error && <ErrorNote message={error} />}
       <button className="btn-primary" disabled={busy || !ready}>
@@ -159,6 +205,122 @@ function CardResultForm({ draft, onDone }: { draft: CardDraft; onDone: () => voi
         </>
       )}
     </form>
+  );
+}
+
+/**
+ * A team game's result: put each player in Team 1 or Team 2 (2 each), move them across if needed,
+ * then pick the team that won.
+ */
+function TeamsPicker({
+  choices,
+  teamA,
+  teamB,
+  winner,
+  onChange,
+  onWinner,
+  admin,
+}: {
+  choices: { id: string; name: string; here: boolean }[];
+  teamA: string[];
+  teamB: string[];
+  winner: "a" | "b" | null;
+  onChange: (a: string[], b: string[]) => void;
+  onWinner: (w: "a" | "b") => void;
+  admin: boolean;
+}) {
+  const { name } = useGroupContext();
+  const [adding, setAdding] = useState<"a" | "b">("a");
+  const SIZE = 2;
+  const add = (id: string) => {
+    // Into the team being filled; when that one is full, the other.
+    const into = (adding === "a" ? teamA : teamB).length < SIZE ? adding : adding === "a" ? "b" : "a";
+    if (into === "a" && teamA.length < SIZE) onChange([...teamA, id], teamB);
+    else if (into === "b" && teamB.length < SIZE) onChange(teamA, [...teamB, id]);
+  };
+  const remove = (id: string) => onChange(teamA.filter((x) => x !== id), teamB.filter((x) => x !== id));
+  // To the other team; when it is full, swap with its last player.
+  const move = (id: string) => {
+    const fromA = teamA.includes(id);
+    const [from, to] = fromA ? [teamA, teamB] : [teamB, teamA];
+    let nextFrom = from.filter((x) => x !== id);
+    let nextTo = [...to, id];
+    if (to.length >= SIZE) {
+      const swapped = to[to.length - 1];
+      nextTo = [...to.slice(0, -1), id];
+      nextFrom = [...nextFrom, swapped];
+    }
+    if (fromA) onChange(nextFrom, nextTo);
+    else onChange(nextTo, nextFrom);
+  };
+  const picked = new Set([...teamA, ...teamB]);
+  const full = teamA.length >= SIZE && teamB.length >= SIZE;
+
+  const team = (key: "a" | "b", label: string, ids: string[]) => (
+    <div
+      className={`flex flex-col gap-2 rounded-[18px] border p-3 transition ${
+        winner === key ? "border-gold" : adding === key && !full ? "border-accent/50" : "border-foreground/12"
+      }`}
+    >
+      <button type="button" className="flex items-center justify-between text-left" onClick={() => setAdding(key)} aria-pressed={adding === key}>
+        <span className="label">{label}</span>
+        {winner === key ? <span className="tag tag-gold">Won</span> : <span className="text-xs text-muted">{ids.length}/{SIZE}</span>}
+      </button>
+      <ul className="flex flex-col gap-1.5">
+        {ids.map((id) => (
+          <li key={id} className="flex items-center gap-1 rounded-xl bg-raised py-1 pr-1 pl-3">
+            <span className="flex-1 truncate text-sm font-semibold">{name(id)}</span>
+            <button type="button" className="btn-quiet min-h-9 px-2" onClick={() => move(id)} aria-label={`Move ${name(id)} to the other team`}>
+              <Icon name="swap" size={16} />
+            </button>
+            <button type="button" className="btn-quiet min-h-9 px-2" onClick={() => remove(id)} aria-label={`Take ${name(id)} out`}>
+              <Icon name="close" size={16} />
+            </button>
+          </li>
+        ))}
+        {Array.from({ length: SIZE - ids.length }, (_, i) => (
+          <li key={`empty-${i}`} className="rounded-xl border border-dashed border-foreground/15 px-3 py-2 text-xs text-muted">
+            Tap a player below
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+
+  return (
+    <div className="flex flex-col gap-3">
+      <p className="text-sm text-muted">
+        Put the players in their teams, then pick who won. Tap a team to fill it, and use the arrows to move someone across.
+        {!admin && " Include yourself: you can enter a game you played in."}
+      </p>
+      <div className="grid gap-2 sm:grid-cols-2">
+        {team("a", "Team 1", teamA)}
+        {team("b", "Team 2", teamB)}
+      </div>
+      {!full && (
+        <div className="flex flex-wrap gap-2" role="group" aria-label="Players">
+          {choices
+            .filter((p) => !picked.has(p.id))
+            .map((p) => (
+              <button key={p.id} type="button" className="tag min-h-10 px-4 text-sm normal-case tracking-normal" onClick={() => add(p.id)}>
+                {p.name}
+                {p.here && <span className="sr-only"> (here tonight)</span>}
+              </button>
+            ))}
+        </div>
+      )}
+      <div className="flex flex-col gap-2">
+        <span className="label">Who won?</span>
+        <div className="segmented" role="group" aria-label="Who won">
+          <button type="button" aria-pressed={winner === "a"} onClick={() => onWinner("a")} disabled={teamA.length < SIZE}>
+            Team 1
+          </button>
+          <button type="button" aria-pressed={winner === "b"} onClick={() => onWinner("b")} disabled={teamB.length < SIZE}>
+            Team 2
+          </button>
+        </div>
+      </div>
+    </div>
   );
 }
 
@@ -248,13 +410,13 @@ export function CardTableView({ game }: { game: Game }) {
             { id: "all", label: "All time" },
           ] as const
         ).map((s) => (
-          <button key={s.id} className={`tag min-h-9 shrink-0 px-3 ${season === s.id ? "bg-foreground text-background" : ""}`} aria-pressed={season === s.id} onClick={() => setSeason(s.id)}>
+          <button key={s.id} className={`tag min-h-9 shrink-0 px-3 ${season === s.id ? "border-accent bg-accent text-on-accent" : ""}`} aria-pressed={season === s.id} onClick={() => setSeason(s.id)}>
             {s.label}
           </button>
         ))}
       </div>
       <p className="-mt-2 flex flex-wrap gap-x-3 text-sm text-muted">
-        {season === "current" ? `${monthName(view.season)} · ratings start at 1000` : "All time"} · {FORMAT_LABEL[game.format]}
+        {season === "current" ? `${monthName(view.season)} · ratings start at 0` : "All time"} · {FORMAT_LABEL[game.format]}
         {game.archivedAt && " · removed game"}
         <Link href="/rules#cards" className="font-semibold text-accent underline">
           How it works
@@ -292,11 +454,8 @@ export function CardTableView({ game }: { game: Game }) {
               </tr>
             </thead>
             <tbody>
-              {table.ranked.map((r, i) => (
-                <CardTableRow key={r.playerId} row={r} rank={i + 1} teams={teams} name={name(r.playerId)} me={r.playerId === view.me} groupId={view.id} />
-              ))}
-              {table.unranked.map((r) => (
-                <CardTableRow key={r.playerId} row={r} rank={null} teams={teams} name={name(r.playerId)} me={r.playerId === view.me} groupId={view.id} />
+              {oneList(table).map((r) => (
+                <CardTableRow key={r.playerId} row={r} rank={r.rank} teams={teams} name={name(r.playerId)} me={r.playerId === view.me} groupId={view.id} />
               ))}
             </tbody>
           </table>
@@ -310,10 +469,13 @@ export function CardTableView({ game }: { game: Game }) {
 
 function CardTableRow({ row, rank, teams, name, me, groupId }: { row: CardRow; rank: number | null; teams: boolean; name: string; me: boolean; groupId: string }) {
   return (
-    <tr className={`border-t border-foreground/5 ${me ? "bg-foreground/5" : ""} ${rank === null ? "text-muted" : ""}`}>
-      <td className={`py-3 pl-3 pr-1 font-black sm:pl-4 tabular-nums ${rank === 1 ? "text-gold" : "text-muted"}`}>{rank ?? "–"}</td>
+    <tr className={`border-t border-foreground/5 ${podiumClass(rank)} ${me ? "bg-foreground/5" : ""} ${rank === null ? "text-muted" : ""}`}>
+      <td className="py-3 pl-3 pr-1 num font-semibold sm:pl-4">
+        <Medal rank={rank} />
+      </td>
       <td className="px-1">
-        <Link href={`/groups/${groupId}/players/${row.playerId}`} className="font-semibold">
+        <Link href={`/groups/${groupId}/players/${row.playerId}`} className={`inline-flex items-center gap-1 font-semibold ${rank === 1 ? "text-gold" : ""}`}>
+          {rank === 1 && <Crown />}
           {name}
         </Link>
       </td>
@@ -353,7 +515,7 @@ export function CardRecords({ playerId }: { playerId: string }) {
               </span>
             </span>
             <span className="flex flex-col items-end">
-              <span className="text-xl font-black tabular-nums">{Math.round(row.rating)}</span>
+              <span className="text-xl num">{Math.round(row.rating)}</span>
               <span className="text-xs text-muted">{rank ? `${ordinal(rank)} all time` : "not ranked yet"}</span>
             </span>
           </li>
@@ -384,7 +546,7 @@ export function GamesSettings() {
   return (
     <section className="card flex flex-col gap-3 p-5">
       <h2 className="text-lg font-bold">Games</h2>
-      <p className="-mt-2 text-sm text-muted">⚽ FIFA / EA FC is always here. Add the other games you play, like Ludo or UNO; each gets its own table.</p>
+      <p className="-mt-2 text-sm text-muted">FIFA / EA FC is always here. Add the other games you play, like Ludo or UNO; each gets its own table.</p>
       {active.length > 0 && (
         <ul className="flex flex-col divide-y divide-foreground/5">
           {active.map((g) => (
@@ -447,7 +609,7 @@ export function GamesSettings() {
                 })}
               </optgroup>
             ))}
-            <option value={OTHER}>✏️ Other: type a name</option>
+            <option value={OTHER}>Other: type a name</option>
           </select>
         </label>
         {pick === OTHER && (

@@ -3,7 +3,7 @@
 // account holders (the database supplies both, see gn_global_results). Only the first 3
 // confirmed results between the same two players in a calendar month count (owner's
 // answer, 21 December 2026). A rating is provisional for its first 10 counted matches.
-import { adjusted, goalPointsFor } from "./rankings";
+import { adjusted, goalChange, goalPointsFor } from "./rankings";
 
 export type GlobalPlayer = { id: string; username: string; country: string };
 export type GlobalMatch = {
@@ -53,8 +53,7 @@ export function timeLeft(deadline: string, now: string): string {
 
 export const PAIR_LIMIT = 3;
 export const PROVISIONAL_UNTIL = 10;
-const START = 1000;
-const K = 32;
+const START = 0;
 
 export type GlobalRow = {
   id: string;
@@ -94,12 +93,9 @@ export function globalTable(data: GlobalData): GlobalRow[] {
     const a = row(m.a);
     const b = row(m.b);
     const score = m.goalsA > m.goalsB ? 1 : m.goalsA < m.goalsB ? 0 : 0.5;
-    const margin = Math.abs(adjusted(m.goalsA, m.halfLength) - adjusted(m.goalsB, m.halfLength));
-    const factor = margin >= 3 ? 1.5 : margin >= 2 ? 1.25 : 1;
-    const expected = 1 / (1 + 10 ** ((b.rating - a.rating) / 400));
-    const change = K * factor * (score - expected);
-    a.rating += change;
-    b.rating -= change;
+    // The same as group ratings: +5 a goal scored, +10 for a win, -10 for a loss.
+    a.rating += goalChange(m.goalsA, m.goalsB);
+    b.rating += goalChange(m.goalsB, m.goalsA);
     const pens = score === 0.5 ? (m.penalty ?? null) : null;
     for (const [r, s, goals, side] of [[a, score, m.goalsA, "a"], [b, 1 - score, m.goalsB, "b"]] as const) {
       r.played += 1;
@@ -114,5 +110,14 @@ export function globalTable(data: GlobalData): GlobalRow[] {
       const r = rows.get(p.id) ?? { id: p.id, rating: START, played: 0, won: 0, drawn: 0, lost: 0, points: 0 };
       return { ...r, rating: Math.round(r.rating), points: Math.round(r.points), username: p.username, country: p.country, provisional: r.played < PROVISIONAL_UNTIL };
     })
-    .sort((x, y) => Number(x.provisional) - Number(y.provisional) || y.rating - x.rating || y.played - x.played || x.username.localeCompare(y.username));
+    .sort(
+      (x, y) =>
+        // Ranked players (10 or more games) first, by rating. Then players still in their first 10, by points,
+        // so someone who has played sits above someone who has not; then those with no games yet.
+        Number(x.provisional) - Number(y.provisional) ||
+        (x.provisional ? Number(x.played === 0) - Number(y.played === 0) || y.points - x.points : 0) ||
+        y.rating - x.rating ||
+        y.played - x.played ||
+        x.username.localeCompare(y.username),
+    );
 }
