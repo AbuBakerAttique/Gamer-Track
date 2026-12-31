@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
 import { RandomDraw } from "@/components/random-draw";
 import { drawSides, playSides, type Sides } from "./random-match";
 import { useSoundUnlock } from "@/lib/sound";
@@ -143,6 +144,23 @@ function LiveSession() {
       }
     : suggested;
   const inSuggestion = !!s && [...s.sideA, ...s.sideB].includes(me);
+  const params = useSearchParams();
+  const router = useRouter();
+  const canEnter = !!s && (admin || inSuggestion);
+  // From the app icon's "Enter a result" shortcut: the result sheet for the match up next, once.
+  // The ref keeps it to once: the address still says enter=1 for a moment after it is replaced.
+  const shortcutDone = useRef(false);
+  const shortcutDraft = canEnter ? { sideA: s.sideA, sideB: s.sideB, size: session.size } : null;
+  useEffect(() => {
+    if (shortcutDone.current || params.get("enter") !== "1") return;
+    shortcutDone.current = true;
+    router.replace(`/groups/${view.id}?tab=tonight`, { scroll: false });
+    // Opening the sheet once, in answer to the shortcut's link.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (shortcutDraft) setDraft(shortcutDraft);
+    // Only the address decides when this runs; the draft is read as it is then.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [params, router, view.id]);
   const ratings2v2 = new Map(
     [
       ...view.tables.season["2v2"].ranked,

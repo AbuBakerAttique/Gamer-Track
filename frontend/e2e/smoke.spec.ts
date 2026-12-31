@@ -194,6 +194,26 @@ test.describe("signed in", () => {
     }
   });
   test("new group", async () => visit(page, "/new", "New group"));
+  test("manifest: screenshots and shortcut icons load at the sizes it states", async () => {
+    const manifest = await (await page.request.get("/manifest.webmanifest")).json();
+    expect(manifest.shortcuts.map((x: { url: string }) => x.url)).toEqual(["/?shortcut=result", "/?shortcut=scan"]);
+    for (const image of [...manifest.screenshots, ...manifest.shortcuts.flatMap((x: { icons: unknown[] }) => x.icons)] as { src: string; sizes: string }[]) {
+      const response = await page.request.get(image.src);
+      expect(response.status(), image.src).toBe(200);
+      const png = await response.body();
+      // A PNG's width and height are bytes 16 to 24.
+      expect(`${png.readUInt32BE(16)}x${png.readUInt32BE(20)}`, image.src).toBe(image.sizes);
+    }
+  });
+  test("shortcut: Enter a result opens the live group's result sheet", async () => {
+    await page.goto("/?shortcut=result");
+    await expect(page).toHaveURL(new RegExp(`/groups/${seed.group}\\?tab=tonight$`), { timeout: 20_000 });
+    await expect(page.getByRole("dialog").getByRole("button", { name: "Save", exact: true })).toBeVisible();
+  });
+  test("shortcut: Scan a QR code opens the scanner", async () => {
+    await page.goto("/?shortcut=scan");
+    await expect(page.getByRole("dialog", { name: /^Scan/ })).toBeVisible({ timeout: 20_000 });
+  });
   test("global", async () => visit(page, "/global", "Global"));
   test("sharing is set up: the server says so and Share buttons show", async () => {
     // The key is read per request: CI builds without it and only the server gets it.

@@ -89,7 +89,15 @@ function MyGroups({ userId, publicGroups }: { userId: string; publicGroups?: Rea
         setSavedAt(null);
         saveOffline(userId, "groups", list);
         // With only one group, open it directly (once per visit, so My groups stays reachable).
-        if (list.length === 1 && !params.has("all") && !sessionStorage.getItem("gamenight-opened")) {
+        // The app icon's "Enter a result" shortcut: the live group (or the only one), ready to enter a result.
+        if (params.get("shortcut") === "result") {
+          const target = list.find((g) => g.live) ?? (list.length === 1 ? list[0] : null);
+          if (target) {
+            router.replace(`/groups/${target.id}?tab=tonight${target.live ? "&enter=1" : ""}`);
+            return;
+          }
+        }
+        if (list.length === 1 && !params.has("all") && !params.has("shortcut") && !sessionStorage.getItem("gamenight-opened")) {
           sessionStorage.setItem("gamenight-opened", "1");
           router.replace(`/groups/${list[0].id}`);
         }
@@ -183,7 +191,7 @@ function MyGroups({ userId, publicGroups }: { userId: string; publicGroups?: Rea
               <Icon name="plus" />
               Create group
             </Link>
-            <ScanQr label="Scan QR" className="btn min-h-13 px-3 whitespace-nowrap max-[359px]:px-2 max-[359px]:text-sm" />
+            <ScanQr startOpen={params.get("shortcut") === "scan"} label="Scan QR" className="btn min-h-13 px-3 whitespace-nowrap max-[359px]:px-2 max-[359px]:text-sm" />
           </div>
         </div>
         <div className="flex min-w-0 flex-col gap-6 empty:hidden">{publicGroups}</div>
