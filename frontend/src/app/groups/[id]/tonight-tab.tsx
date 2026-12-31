@@ -25,6 +25,7 @@ import type { Match, Mode, Size } from "@/lib/game/types";
 import { useSharingConfigured } from "@/lib/share";
 import { db } from "@/lib/supabase";
 import { StreakChip, useGroupContext } from "./context";
+import { YearCard } from "./year/year-card";
 import { MatchSheet, PickPlayersSheet, type MatchDraft } from "./match-form";
 import { ReadyToPlay } from "./ready-panel";
 import { useFlip } from "./use-flip";
@@ -54,6 +55,7 @@ export function TonightTab() {
     return (
       <div className="flex flex-col gap-5">
         <SeasonCardReady />
+        <YearCard />
         <LiveSession />
       </div>
     );
@@ -61,6 +63,7 @@ export function TonightTab() {
   return (
     <div className="flex flex-col gap-5 lg:grid lg:grid-cols-2 lg:items-start">
       <SeasonCardReady />
+      <YearCard />
       <NoSession />
       <ReadyToPlay />
     </div>

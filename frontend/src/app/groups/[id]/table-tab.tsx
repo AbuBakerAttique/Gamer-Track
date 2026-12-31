@@ -13,6 +13,7 @@ import { CardTableView } from "./card-games";
 import { StreakChip, TitleChips, sizeKey, useGroupContext } from "./context";
 import { PublicPageCard } from "./public-page";
 import { useFlip } from "./use-flip";
+import { YearCard } from "./year/year-card";
 
 type Metric = "rating" | "points";
 
@@ -24,6 +25,7 @@ export function TableTab() {
   const game = games.find((g) => g.id === gameId);
   return (
     <>
+      <YearCard />
       {games.length > 0 && (
         <div className="-mx-4 flex gap-2 overflow-x-auto px-4" role="group" aria-label="Game">
           {[{ id: "football", label: "⚽ FIFA / EA FC" }, ...games.map((g) => ({ id: g.id, label: `${gameEmoji(g.name)} ${g.name}` }))].map((g) => (
