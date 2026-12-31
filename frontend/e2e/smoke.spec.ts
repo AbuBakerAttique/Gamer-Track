@@ -291,6 +291,7 @@ test.describe("signed in", () => {
   test("group: a card game table", async () => visit(page, `/groups/${seed.group}?tab=table`, "UNO"));
   test("player page", async () => visit(page, `/groups/${seed.group}/players/${seed.guest}`, "Hamza"));
   test("invite", async () => visit(page, `/groups/${seed.group}/invite`, "Invite players"));
+  test("year in review", async () => visit(page, `/groups/${seed.group}/year?year=${new Date().getUTCFullYear()}`, "The awards"));
   test("offline: a result entered with no connection waits, then is sent once (#46)", async ({ browser }, info) => {
     const phone = await signedInPage(browser, info.project.use);
     const count = async () => (await admin.from("matches").select("id", { count: "exact", head: true }).eq("group_id", seed.group)).count ?? 0;
