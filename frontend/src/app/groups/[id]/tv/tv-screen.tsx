@@ -350,6 +350,9 @@ function TvActions({
 }) {
   const big =
     "min-h-[clamp(3rem,7vh,5rem)] gap-[1vh] rounded-full px-[3vh] text-[clamp(1rem,2.6vh,2rem)]";
+  // Random match and Change players: smaller, side by side, so they stay inside the card.
+  const small =
+    "min-h-[clamp(2.5rem,5.5vh,4rem)] gap-[1vh] rounded-full px-[2.2vh] text-[clamp(0.9rem,2vh,1.5rem)]";
   return (
     <div className="flex flex-wrap items-center gap-[2vh] pt-[1vh]">
       {onResult && (
@@ -365,17 +368,17 @@ function TvActions({
       {onRandom && (
         <button
           type="button"
-          className={`btn ${big}`}
+          className={`btn ${small}`}
           disabled={busy}
           onClick={onRandom}
         >
-          <Icon name="shuffle" size={28} />
+          <Icon name="shuffle" size={22} />
           {busy ? "Drawing…" : "Random match"}
         </button>
       )}
       {onChange && (
-        <button type="button" className={`btn ${big}`} disabled={busy} onClick={onChange}>
-          <Icon name="swap" size={28} />
+        <button type="button" className={`btn ${small}`} disabled={busy} onClick={onChange}>
+          <Icon name="swap" size={22} />
           Change players
         </button>
       )}
