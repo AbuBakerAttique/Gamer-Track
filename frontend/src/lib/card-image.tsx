@@ -5,7 +5,7 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { ImageResponse } from "next/og";
 import { APP_NAME } from "./brand";
-import type { Card, PlayerCard, RankCard, RecapCard, ResultCard, SeasonCard, SharedCard } from "./game/cards";
+import type { Card, PlayerCard, RankCard, RecapCard, ResultCard, SeasonCard, SharedCard, YearCard } from "./game/cards";
 import { monthName, ordinal, shortDate } from "./format";
 
 export const CARD_SIZE = { width: 1200, height: 630 };
@@ -65,6 +65,7 @@ function Frame({ groupName, link, card }: { groupName: string; link: string; car
         {card.kind === "result" && <Result card={card} />}
         {card.kind === "recap" && <Recap card={card} />}
         {card.kind === "season" && <Season card={card} />}
+        {card.kind === "year" && <Year card={card} />}
       </div>
       <div style={{ display: "flex", justifyContent: "space-between", fontSize: 22, color: MUTED }}>
         <span>{link}</span>
@@ -114,6 +115,7 @@ function subtitle(card: Card) {
   if (card.kind === "result") return `${card.size} · ${shortDate(card.playedAt)} · ${card.halfLength} min halves`;
   if (card.kind === "recap") return `Game night · ${shortDate(card.startedAt)}`;
   if (card.kind === "season") return `${monthName(card.season)} season`;
+  if (card.kind === "year") return "The year in review";
   return "";
 }
 
@@ -231,6 +233,53 @@ function Season({ card }: { card: SeasonCard }) {
             {t.rival && <span style={{ fontSize: 22, color: MUTED }}>{`Rival: ${t.rival.name}, ${t.rival.played} played, ${t.rival.won}-${t.rival.drawn}-${t.rival.lost}`}</span>}
           </div>
         ))}
+      </div>
+    </div>
+  );
+}
+
+const count = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+const oneLine = { overflow: "hidden", whiteSpace: "nowrap", textOverflow: "ellipsis" } as const;
+
+/** The group's year: the big number, the totals, four awards and the rivalry of the year. */
+function Year({ card }: { card: YearCard }) {
+  const totals = [
+    count(card.matches, "match", "matches"),
+    count(card.goals, "goal"),
+    count(card.nights, "game night"),
+    card.cardGames ? count(card.cardGames, "card game") : count(card.players, "player"),
+  ];
+  const r = card.rivalry;
+  return (
+    <div style={{ display: "flex", gap: 40, alignItems: "stretch" }}>
+      <div style={{ display: "flex", flexDirection: "column", width: 340, justifyContent: "center" }}>
+        <span style={{ fontSize: 132, fontWeight: 900, fontStyle: "italic", letterSpacing: "-0.05em", color: GOLD, lineHeight: 1 }}>{String(card.year)}</span>
+        <div style={{ display: "flex", flexDirection: "column", gap: 6, marginTop: 24, fontSize: 28 }}>
+          {totals.map((t, i) => (
+            <span key={i} style={{ fontWeight: i === 0 ? 700 : 400, color: i === 0 ? TEXT : MUTED }}>
+              {t}
+            </span>
+          ))}
+        </div>
+      </div>
+      <div style={{ display: "flex", flexDirection: "column", flex: 1, gap: 16, justifyContent: "center" }}>
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 16 }}>
+          {card.awards.map((a) => (
+            <div key={a.id} style={{ display: "flex", flexDirection: "column", width: 340, gap: 4, background: SURFACE, borderRadius: 24, padding: "16px 22px" }}>
+              <span style={{ fontSize: 18, color: MUTED, textTransform: "uppercase" }}>{a.title}</span>
+              <span style={{ fontSize: 32, fontWeight: 900, ...oneLine }}>{a.names}</span>
+              <span style={{ fontSize: 22, color: a.id === "scorer" || a.id === "wins" ? GOLD : TEXT, fontWeight: 700 }}>{a.value}</span>
+            </div>
+          ))}
+        </div>
+        {r && (
+          <div style={{ display: "flex", flexDirection: "column", gap: 2, fontSize: 22 }}>
+            <span style={{ fontSize: 18, color: MUTED, textTransform: "uppercase" }}>Rivalry of the year</span>
+            <span style={{ fontWeight: 700, ...oneLine }}>
+              {`${r.a} ${r.winsA}-${r.winsB} ${r.b}${r.draws ? `, ${count(r.draws, "draw")}` : ""} · ${count(r.played, "meeting")}`}
+            </span>
+          </div>
+        )}
       </div>
     </div>
   );

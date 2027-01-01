@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useMemo } from "react";
+import { ShareCardButton } from "@/components/share-card";
 import { SignedIn } from "@/components/signed-in";
 import { Empty, Icon, Screen, TopBar } from "@/components/ui";
 import { plural, shortDate } from "@/lib/format";
@@ -79,6 +80,9 @@ function Review() {
         <p className="text-muted">
           Every result your group saved this year, apart from any still disputed. {review.busiestNight && `The busiest night was ${shortDate(review.busiestNight.date)}, with ${plural(review.busiestNight.matches, "match", "matches")}.`}
         </p>
+        <div>
+          <ShareCardButton title={`${view.name}: ${year} in review`} label="Share our year" request={() => ({ kind: "year", groupId: view.id, year })} />
+        </div>
       </header>
 
       <section className="grid grid-cols-2 gap-3 md:grid-cols-4" aria-label="The year in numbers">

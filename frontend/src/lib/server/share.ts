@@ -7,13 +7,14 @@
 import { createClient } from "@supabase/supabase-js";
 import { countryName } from "../countries";
 import { DataError, gameData } from "../data";
-import { recapCard, resultCard, seasonCard, type Card } from "../game/cards";
+import { recapCard, resultCard, seasonCard, yearCard, type Card } from "../game/cards";
 import { globalTable, type GlobalData } from "../game/global";
 
 /** What the phone asks for. */
 export type ShareRequest =
   | { kind: "result" | "recap"; groupId: string; ref: string }
   | { kind: "season"; groupId: string; season: string; playerId: string }
+  | { kind: "year"; groupId: string; year: number }
   | { kind: "player" | "rank" };
 
 export type ShareConfig = { url: string; publishableKey: string; secretKey: string };
@@ -40,6 +41,11 @@ export function parseShareRequest(body: unknown): ShareRequest {
     case "season":
       if (UUID.test(str("groupId")) && SEASON.test(str("season")) && UUID.test(str("playerId"))) {
         return { kind: "season", groupId: str("groupId"), season: str("season"), playerId: str("playerId") };
+      }
+      break;
+    case "year":
+      if (UUID.test(str("groupId")) && Number.isInteger(b.year) && (b.year as number) >= 2000 && (b.year as number) <= 2100) {
+        return { kind: "year", groupId: str("groupId"), year: b.year as number };
       }
       break;
     case "player":
@@ -102,10 +108,18 @@ export async function createShare(config: ShareConfig, accessToken: string, requ
   // Group cards: reading the group as the caller proves they are in it.
   const group = request as Exclude<ShareRequest, { kind: "player" | "rank" }>;
   const data = await read.group(group.groupId, userId);
-  if (!data || !data.players.some((p) => p.userId === userId && !p.removedAt)) throw new DataError("Group not found", 404);
+  const me = data?.players.find((p) => p.userId === userId && !p.removedAt);
+  if (!data || !me) throw new DataError("Group not found", 404);
   let card: Card | null;
   let ref: string;
-  if (group.kind === "season") {
+  let kind: string = group.kind;
+  if (group.kind === "year") {
+    // Stored as a season card for month "00", which the database's season rules already take:
+    // the month is always over, and the player is the sharer's own. No database change needed.
+    card = yearCard(data, group.year);
+    kind = "season";
+    ref = `${group.year}-00:${me.id}`;
+  } else if (group.kind === "season") {
     card = seasonCard(data, group.season, group.playerId);
     ref = `${group.season}:${group.playerId}`;
   } else {
@@ -113,5 +127,5 @@ export async function createShare(config: ShareConfig, accessToken: string, requ
     ref = group.ref;
   }
   if (!card) throw new DataError("There is nothing to share yet", 404);
-  return save("create_share_for", { g: group.groupId, kind: group.kind, ref, card });
+  return save("create_share_for", { g: group.groupId, kind, ref, card });
 }

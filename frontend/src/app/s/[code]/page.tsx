@@ -82,7 +82,8 @@ async function Shared({ params }: { params: PageProps<"/s/[code]">["params"] }) 
         ) : (
           card.kind !== "result" &&
           card.kind !== "recap" &&
-          card.kind !== "season" && (
+          card.kind !== "season" &&
+          card.kind !== "year" && (
             <Link href={`/u/${card.username}`} className="btn-primary">
               See @{card.username}
               <Icon name="arrow" />
