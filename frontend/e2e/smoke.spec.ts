@@ -291,7 +291,22 @@ test.describe("signed in", () => {
   test("group: a card game table", async () => visit(page, `/groups/${seed.group}?tab=table`, "UNO"));
   test("player page", async () => visit(page, `/groups/${seed.group}/players/${seed.guest}`, "Hamza"));
   test("invite", async () => visit(page, `/groups/${seed.group}/invite`, "Invite players"));
-  test("year in review", async () => visit(page, `/groups/${seed.group}/year?year=${new Date().getUTCFullYear()}`, "The awards"));
+  test("year in review, shared as a card the server saves and draws", async () => {
+    const year = new Date().getUTCFullYear();
+    await visit(page, `/groups/${seed.group}/year?year=${year}`, "The awards");
+    await page.getByRole("button", { name: "Share our year" }).click();
+    const sheet = page.getByRole("dialog", { name: `Smoke FC: ${year} in review` });
+    const image = sheet.getByRole("img", { name: `Smoke FC: ${year} in review` });
+    await expect(image).toBeVisible({ timeout: 20_000 });
+    const src = await image.getAttribute("src");
+    const png = await page.request.get(src!);
+    expect(png.status()).toBe(200);
+    const body = await png.body();
+    expect(`${body.readUInt32BE(16)}x${body.readUInt32BE(20)}`).toBe("1200x630");
+    // The link anyone can open shows the card, titled for the year.
+    const code = src!.match(/\/s\/([^/]+)\/image/)![1];
+    await visit(page, `/s/${code}`, `Smoke FC: ${year} in review`);
+  });
   test("offline: a result entered with no connection waits, then is sent once (#46)", async ({ browser }, info) => {
     const phone = await signedInPage(browser, info.project.use);
     const count = async () => (await admin.from("matches").select("id", { count: "exact", head: true }).eq("group_id", seed.group)).count ?? 0;

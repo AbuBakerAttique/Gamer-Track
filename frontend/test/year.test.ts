@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import type { GroupData, Match, Player, Session } from "../src/lib/game/types";
 import { MIN_FOR_WIN_RATE, offerReview, reviewYear, yearInReview } from "../src/lib/game/year";
+import { YEAR_CARD_AWARDS, cardSummary, yearCard } from "../src/lib/game/cards";
+import { parseShareRequest } from "../src/lib/server/share";
 import { match, one, session } from "./helpers";
 
 const player = (id: string): Player => ({
@@ -139,5 +141,39 @@ describe("year in review", () => {
     assert.equal(offerReview(data, "2027-02-01T12:00:00Z"), null);
     assert.equal(offerReview(data, "2026-11-30T12:00:00Z"), null);
     assert.equal(offerReview(group([]), "2026-12-31T12:00:00Z"), null);
+  });
+});
+
+describe("year card", () => {
+  test("carries the totals, the first awards with names and the rivalry, and fits the share size limit", () => {
+    const ms = [
+      one("a", "b", 3, 1, at("2026-03-05T20:00:00Z")),
+      one("b", "a", 2, 1, at("2026-04-05T20:00:00Z")),
+      one("a", "b", 4, 0, at("2026-05-05T20:00:00Z")),
+      match(["a", "c"], ["b", "d"], 1, 1, at("2026-06-05T20:00:00Z")),
+    ];
+    const card = yearCard(group(ms), 2026)!;
+    assert.equal(card.kind, "year");
+    assert.deepEqual([card.matches, card.goals, card.players], [4, 13, 4]);
+    assert.equal(card.awards.length, YEAR_CARD_AWARDS);
+    assert.deepEqual(card.awards[0], { id: "scorer", title: "Top scorer", names: "A", value: "9 goals" });
+    assert.deepEqual(card.rivalry, { a: "A", b: "B", played: 3, winsA: 2, winsB: 1, draws: 0 });
+    assert.equal(cardSummary({ card, groupName: "Hostel 4B" }), "Hostel 4B: 2026 in review");
+    // create_share refuses cards over 8000 bytes.
+    assert.ok(JSON.stringify(card).length < 8000);
+  });
+
+  test("ties name everyone, and a year with nothing played has no card", () => {
+    const card = yearCard(group([one("a", "b", 2, 2, at("2026-03-05T20:00:00Z"))]), 2026)!;
+    assert.equal(card.awards[0].names, "A & B");
+    assert.equal(card.rivalry, null);
+    assert.equal(yearCard(group([one("a", "b", 2, 2, at("2026-03-05T20:00:00Z"))]), 2025), null);
+  });
+
+  test("the share request for a year is checked before it reaches the database", () => {
+    const groupId = "11111111-2222-4333-8444-555555555555";
+    assert.deepEqual(parseShareRequest({ kind: "year", groupId, year: 2026 }), { kind: "year", groupId, year: 2026 });
+    for (const year of ["2026", 2026.5, 1999, 2101, null]) assert.throws(() => parseShareRequest({ kind: "year", groupId, year }));
+    assert.throws(() => parseShareRequest({ kind: "year", groupId: "nope", year: 2026 }));
   });
 });

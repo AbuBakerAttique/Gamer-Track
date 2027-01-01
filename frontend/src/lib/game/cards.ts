@@ -7,6 +7,7 @@ import { START, adjusted, byTime, replay, seasonOf, sizeOf, toTable } from "./ra
 import { resultFor, streakSet } from "./streaks";
 import type { EarnedBadge, GroupData, Match, Player, Side, Size, Title } from "./types";
 import { Stats } from "./views";
+import { yearInReview } from "./year";
 import { monthName, shortDate } from "../format";
 
 type SizeLabel = "1v1" | "2v2";
@@ -91,7 +92,25 @@ export type PlayerCard = {
 /** Global rank card (story-sized): where the player stands, worldwide or in their country. */
 export type RankCard = { kind: "rank"; username: string; rank: number; of: number; scope: string; rating: number };
 
-export type Card = ResultCard | RecapCard | SeasonCard | PlayerCard | RankCard;
+/**
+ * A group's year in review, for the group chat. Saved as a season share with the month "00"
+ * (ref "YYYY-00:<sharer's player id>"), so the database's existing season rules take it.
+ */
+export type YearCard = {
+  kind: "year";
+  year: number;
+  matches: number;
+  goals: number;
+  nights: number;
+  cardGames: number;
+  players: number;
+  /** The first few awards, in the review's order. */
+  awards: { id: string; title: string; names: string; value: string }[];
+  /** Rivalry of the year, 1v1, with at least 2 meetings. */
+  rivalry: { a: string; b: string; played: number; winsA: number; winsB: number; draws: number } | null;
+};
+
+export type Card = ResultCard | RecapCard | SeasonCard | PlayerCard | RankCard | YearCard;
 
 /** What share_card returns to anyone with the link. */
 export type SharedCard = { kind: Card["kind"]; groupId: string | null; groupName: string; publicPage: boolean; card: Card; updatedAt: string };
@@ -433,6 +452,29 @@ export function cardSummary(shared: Pick<SharedCard, "card" | "groupName">): str
   if (c.kind === "player") return `@${c.username} on ${shared.groupName}: rating ${c.rating}`;
   if (c.kind === "rank") return `@${c.username} is ${c.rank} of ${c.of} (${c.scope})`;
   if (c.kind === "recap") return `${shared.groupName} game night, ${shortDate(c.startedAt)}: ${c.matches} ${c.matches === 1 ? "match" : "matches"}`;
+  if (c.kind === "year") return `${shared.groupName}: ${c.year} in review`;
   return `${c.name}'s ${monthName(c.season)} season in ${shared.groupName}`;
 }
 
+
+/** Awards shown on a year card: the image has room for four. */
+export const YEAR_CARD_AWARDS = 4;
+
+/** The group's year as a card, or null when nothing was played that year. */
+export function yearCard(data: GroupData, year: number): YearCard | null {
+  const review = yearInReview(data, year);
+  if (!review.matches && !review.cardGames && !review.chainGames) return null;
+  const name = names(data);
+  const r = review.rivalry;
+  return {
+    kind: "year",
+    year,
+    matches: review.matches,
+    goals: review.goals,
+    nights: review.nights,
+    cardGames: review.cardGames,
+    players: review.players.length,
+    awards: review.awards.slice(0, YEAR_CARD_AWARDS).map((a) => ({ id: a.id, title: a.title, names: join(a.playerIds.map(name)), value: a.value })),
+    rivalry: r ? { a: name(r.a), b: name(r.b), played: r.played, winsA: r.winsA, winsB: r.winsB, draws: r.draws } : null,
+  };
+}
