@@ -48,19 +48,20 @@ Taken on a local test run, 24 December 2026, in the current look: black and whit
 
 ### Game night
 - **Sessions.** An admin starts the night, ticks who is here and picks how turns work. Players with an account can mark themselves present.
-- **Turn queue** with four rules: *winner stays on* (the winner sits out after a set number of wins, 3 by default), *fair rotation* (fewest matches, then longest wait, then a new opponent, then a close rating), *round robin* and *random* (any players who are here, drawn again after each result; hidden until migration `20261224200000_random_turns.sql` is in production, see `RANDOM_MODE_READY` in `tonight-tab.tsx`). An admin can also tap **Random match** on a live session to draw the next match at random, under any rule. Every suggestion says why, e.g. "Hamza won the last match and stays on. Ali has waited longest."
-- **Skip** or **change players** by hand. In 2v2 the app picks the split with the smallest rating gap.
-- **Enter a result in seconds:** the players are already filled in. Clubs, half length (3 to 6 minutes) and a penalty shootout winner are optional.
+- **Turn queue** with four rules: *winner stays on* (the winner sits out after a set number of wins, 3 by default), *fair rotation* (fewest matches, then longest wait, then a new opponent, then a close rating), *round robin* and *random* (any players who are here, drawn again after each result). An admin can also tap **Random match** on a live session to draw the next match at random, under any rule. Every suggestion says why, e.g. "Hamza won the last match and stays on. Ali has waited longest."
+- **Skip** or **change players** by hand, on the Tonight tab or on the TV (when someone is on a call or has gone). The change shows on every phone and the TV. In 2v2 the app picks the split with the smallest rating gap; with only four players in winner stays on, partners change each match.
+- **Enter a result in seconds:** the players are already filled in. Clubs and half length (3 to 6 minutes) are optional. A level score asks whether it went to penalties, and then for the **penalty score** (e.g. 4-3), which decides the winner. History and the TV show "won on penalties 4-3".
 - **Score from a photo:** photograph the full-time screen and the score and clubs fill in. Read on the phone with Tesseract.js; the photo is not uploaded and it costs nothing.
-- **TV mode** (`/groups/<id>/tv`): who is on, who is next, tonight's results and the table on a big screen.
+- **TV mode** (`/groups/<id>/tv`): who is on, who is next, tonight's results and the table on a big screen. Admins can enter the result, draw a random match or change players from the TV.
 - **Live on every phone** through Supabase Realtime, and the last data stays readable offline.
 
 ### Tables and ratings
-- **Rating table** (start 0; every goal scored +1, every goal conceded −1, the same for both sides whatever their rating) and a **Goal Points** table (win 3, draw 1, plus 1 per goal). Separate for 1v1 and 2v2.
+- **Rating table**: everyone starts at 0; **+5 for every goal you score, +10 for a win, −10 for a loss** (a draw is just the goals; a shootout does not change the rating). And a **Goal Points** table (win 3, draw 1, plus 1 per goal). Separate for 1v1 and 2v2.
+- The table shows played, W-D-L, **Goals** (total goals scored), goal difference and rating.
 - Goals are adjusted for half length, so 6-minute halves and 4-minute halves compare fairly.
 - **Monthly seasons.** Ratings start again at 0 on the 1st. Past months, champions and an all-time table are kept, and every player gets a **season card** (rating, record, best win, biggest rival).
 - Ratings, tables, streaks and badges are never stored: they are worked out from match history, so editing or deleting a match fixes everything at once.
-- The **How points work** page (trophy in the menu, `/rules`) explains it all with examples.
+- The **How points work** page (trophy in the menu, `/rules`) explains it all as short lists.
 
 ### Streaks, badges and titles
 - **Streaks:** wins in a row, unbeaten, and weeks in a row with a match.
@@ -74,7 +75,7 @@ Taken on a local test run, 24 December 2026, in the current look: black and whit
 - **Roles:** admin and member; more than one admin; merge a guest typed twice; remove and restore players.
 - **Confirm and dispute:** a result counts at once and confirms itself after 24 hours. A disputed result leaves the table until an admin settles it.
 - **Friends:** add by QR code or username, then add a friend straight into a group.
-- **Chain Five:** a board-and-card game the group plays online, each player on their own phone (the Chain Five tab). 2 to 12 players, up to 3 on their own or 2 to 3 teams; play a card, place a chip, make lines of five; Jacks are wild or take a chip off. The database deals, keeps every hand secret and checks each move (migration `20261225120000_chain_five.sql`; the tab says so until it is in production).
+- **Chain Five:** a board-and-card game the group plays online, each player on their own phone (the Chain Five tab). 2 to 12 players, up to 3 on their own or 2 to 3 teams; play a card, place a chip, make lines of five; Jacks are wild or take a chip off. The database deals, keeps every hand secret and checks each move Points: +5 a line of five, +5 for a win, −5 for a loss, in a monthly and an all-time table, and a global Chain Five table. It is **off for new groups**: an admin turns it on in Settings (a FIFA-only group never sees it).
 - **Other games:** an admin adds Ludo, Carrom, Chess, UNO, Teen Patti, Rung, Spades, Tekken... or any name. Only the finishing order is saved, and each game has its own rating table.
 
 ### Sharing and going public
@@ -139,7 +140,7 @@ Main flows, step by step (full list in [PLAN.md](PLAN.md#user-flows)):
 1. **First game night.** Ali signs in, creates "Hostel 4B", types six names as guests, starts a session with the five who are here and picks winner stays on. The app says "Ali v Hamza". After each match Ali enters the score; the table updates and the next match appears. At the end he shares the recap card in the group chat. Only Ali has an account.
 2. **A friend joins.** Ali shares the invite link. Hamza opens it, signs in, picks "Hamza" from "Are you one of these players?" and his guest history becomes his.
 3. **A wrong score.** Bilal sees 4-1 for a match that ended 2-1, taps "That's wrong" and sets 2-1. The match leaves the table until an admin settles it; ratings are worked out again.
-4. **End of the month.** The champion is recorded, everyone gets a season card, and ratings start again at 1000.
+4. **End of the month.** The champion is recorded, everyone gets a season card, and ratings start again at 0.
 5. **Online.** A player taps "Ready to play" (lasts 3 hours) and gets a suggested opponent. One player enters the score and the other confirms it.
 6. **Global.** A player turns on a public profile, challenges someone from the global table, sees their PSN ID once accepted, plays, and both confirm the score.
 
@@ -261,7 +262,7 @@ A guest is a `players` row with no `user_id`. Claiming a guest sets its `user_id
 
 | Folder | What it is |
 |---|---|
-| `frontend/src/app/` | Pages: `/` (landing or My groups), `/groups/<id>` (Tonight, Table, Matches, Players, Badges, Settings), `/groups/<id>/tv`, `/join/<code>`, `/friends`, `/global`, `/u/<username>`, `/badges`, `/rules`, `/account`, public `/s/<code>` and `/p/<id>` |
+| `frontend/src/app/` | Pages: `/` (landing or My groups), `/groups/<id>` (Tonight, Table, Matches, Players, Chain Five, Badges, Settings), `/groups/<id>/tv`, `/join/<code>`, `/friends`, `/global`, `/u/<username>`, `/badges`, `/rules`, `/account`, public `/s/<code>` and `/p/<id>` |
 | `frontend/src/lib/game/` | Ratings, Goal Points, the turn queue, streaks and badges, worked out from match history |
 | `frontend/src/lib/game/badge-info.ts` | Every badge and title, with its icon and how to earn it |
 | `frontend/src/lib/game/card-games.ts` | Other games (UNO, Rung...): finishing-order results and one rating table per game |
