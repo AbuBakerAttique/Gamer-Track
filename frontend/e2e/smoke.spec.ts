@@ -305,17 +305,6 @@ test.describe("signed in", () => {
     expect(`${body.readUInt32BE(16)}x${body.readUInt32BE(20)}`).toBe("1200x630");
     // The link anyone can open shows the card, titled for the year.
     const code = src!.match(/\/s\/([^/]+)\/image/)![1];
-    // TEMPORARY: find the hydration mismatch that only shows in CI.
-    const strip = (h: string) => h.replace(/<script[\s\S]*?<\/script>/g, "").replace(/<style[\s\S]*?<\/style>/g, "");
-    const all: string[] = [];
-    page.on("console", (m) => all.push(`${m.type()}: ${m.text()}`));
-    page.on("pageerror", (e) => all.push(`pageerror: ${e.message}`));
-    const serverHtml = strip(await (await page.request.get(`/s/${code}`)).text());
-    await page.goto(`/s/${code}`);
-    await page.waitForTimeout(3000);
-    const controlled = await page.evaluate(() => !!navigator.serviceWorker?.controller);
-    const clientHtml = strip(await page.evaluate(() => document.documentElement.outerHTML));
-    console.log(`DEBUG-418 controlled=${controlled}\nCONSOLE:\n${all.join("\n")}\nSERVER:\n${serverHtml}\nCLIENT:\n${clientHtml}\nEND-DEBUG-418`);
     await visit(page, `/s/${code}`, `Smoke FC: ${year} in review`);
   });
   test("offline: a result entered with no connection waits, then is sent once (#46)", async ({ browser }, info) => {
