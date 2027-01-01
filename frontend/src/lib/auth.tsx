@@ -1,7 +1,7 @@
 "use client";
 
 import type { Session } from "@supabase/supabase-js";
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import type { Profile } from "./game/types";
 import { clearOffline, loadOffline, offline, saveOffline } from "./offline-store";
 import { db, supabase, supabaseConfigured } from "./supabase";
@@ -208,8 +208,22 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 
+const noSubscribe = () => () => {};
+
+/**
+ * True while React is matching a part of the page to the HTML the server sent. React uses the
+ * server value (true) then, and the client value (false) for everything drawn afterwards.
+ */
+const useHydrating = () => useSyncExternalStore(noSubscribe, () => false, () => true);
+
 export function useAuth(): Auth {
   const auth = useContext(AuthContext);
+  const hydrating = useHydrating();
   if (!auth) throw new Error("useAuth outside AuthProvider");
-  return auth;
+  // The server never knows who is signed in (the session is in the browser), so it draws every
+  // page signed out. Parts of a page that stream in late (the rail, the tab bar) can hydrate
+  // after the sign-in has loaded here: seeing it then would draw what the server didn't and
+  // break hydration (React error 418). While hydrating, answer as the server did; the real
+  // answer follows straight after.
+  return hydrating ? { ...auth, ready: !supabaseConfigured, session: null, userId: null, profile: null, profileError: false } : auth;
 }
