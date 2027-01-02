@@ -1,4 +1,5 @@
 import { flushPush, pushConfig } from "@/lib/server/push";
+import { reportServerError } from "@/lib/server/report";
 
 /**
  * POST /api/push with the user's access token (Authorization: Bearer <token>). Sends the
@@ -14,7 +15,7 @@ export async function POST(request: Request) {
     return Response.json(await flushPush(config, token));
   } catch (e) {
     if (e instanceof Error && e.message === "unauthorized") return Response.json({ error: "Sign in to continue" }, { status: 401 });
-    console.error("push flush failed", e);
+    await reportServerError(e, "push flush failed", "/api/push");
     return Response.json({ error: "Notifications could not be sent." }, { status: 500 });
   }
 }

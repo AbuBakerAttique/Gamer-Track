@@ -140,6 +140,23 @@ export class DataError extends Error {
   }
 }
 
+/** One error in the error reports, over the days asked for. */
+export type ErrorSummary = {
+  fingerprint: string;
+  source: "data" | "page" | "server";
+  message: string;
+  code: string;
+  path: string;
+  detail: string;
+  version: string;
+  count: number;
+  /** Times today (UTC); null when not today. */
+  today: number | null;
+  days: number;
+  first_seen: string;
+  last_seen: string;
+};
+
 /** What a match form sends. */
 export type MatchFields = Pick<Match, "sideA" | "sideB" | "goalsA" | "goalsB" | "halfLength" | "clubA" | "clubB" | "penaltyWinner" | "penaltiesA" | "penaltiesB">;
 
@@ -158,9 +175,18 @@ const matchArgs = (m: MatchFields) => ({
 
 const STATUS: Record<string, DataError["status"]> = { P0002: 404, "42501": 403, "23505": 409, "22023": 400, PGRST301: 401 };
 
+/** Told of every unexpected database error: the browser sets it to report them (ErrorReporter). */
+let unexpected: ((error: { message: string; code: string }) => void) | null = null;
+export function onUnexpectedDataError(listener: typeof unexpected) {
+  unexpected = listener;
+}
+
 function check<T>(result: { data: T; error: { code?: string; message: string } | null }): T {
   if (result.error) {
     const status = STATUS[result.error.code ?? ""] ?? 500;
+    // With a code, the database answered and refused: a real fault, such as a missing table.
+    // Without one the request never got an answer (no connection), which isn't the app's fault.
+    if (status === 500 && result.error.code) unexpected?.({ message: result.error.message, code: result.error.code });
     const message = status === 500 ? "Something went wrong. Check your connection and try again." : result.error.message;
     if (message === "Sign in to continue") throw new DataError(message, 401, result.error.code ?? "");
     throw new DataError(message, status, result.error.code ?? "");
@@ -414,6 +440,10 @@ export function gameData(db: SupabaseClient, options: { afterNotify?: () => void
       rpc("set_global_profile", { public_profile: publicProfile, country, psn_id: psnId }),
     globalData: () => rpc<GlobalData>("global_data"),
     myChallenges: () => rpc<Challenge[]>("my_challenges"),
+    /** Whether this account can see error reports (public.app_admins). False on a database without them. */
+    isAppAdmin: () => rpc<boolean>("is_app_admin").catch((e: DataError) => (e.code === "PGRST202" ? false : Promise.reject(e))),
+    /** The errors of the last few days, for app admins. */
+    errorSummary: (days = 7) => rpc<ErrorSummary[]>("error_summary", { days }),
     sendChallenge: (username: string, halfLength: number) => rpc<string>("send_challenge", { username, half_length: halfLength }),
     respondChallenge: (id: string, accept: boolean) => rpc("respond_challenge", { challenge_id: id, accept }),
     cancelChallenge: (id: string) => rpc("cancel_challenge", { challenge_id: id }),

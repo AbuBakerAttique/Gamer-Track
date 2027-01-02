@@ -1,6 +1,7 @@
 import { connection } from "next/server";
 import { DataError } from "@/lib/data";
 import { createShare, parseShareRequest, shareConfig } from "@/lib/server/share";
+import { reportServerError } from "@/lib/server/report";
 
 /**
  * GET /api/share returns {"configured": true} when this server can make cards, so pages can
@@ -27,7 +28,7 @@ export async function POST(request: Request) {
     return Response.json({ code });
   } catch (e) {
     if (e instanceof DataError) return Response.json({ error: e.message }, { status: e.status });
-    console.error("share failed", e);
+    await reportServerError(e, "share failed", "/api/share");
     return Response.json({ error: "The card could not be made. Try again." }, { status: 500 });
   }
 }

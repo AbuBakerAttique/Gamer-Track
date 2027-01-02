@@ -1471,3 +1471,40 @@ describe("Chain Five", () => {
 function BOARD_CELLS(card: string) {
   return CHAIN_BOARD.flatMap((c, i) => (c === card ? [i] : []));
 }
+
+describe("error reports", () => {
+  test("anyone can report, the same error counts up, and only app admins can read them", async () => {
+    const visitor = createClient(url, publishable, { auth: { persistSession: false } });
+    const ali = await user("ali");
+    const boss = await user("boss");
+    assert.ifError((await admin.from("app_admins").insert({ user_id: boss.id })).error);
+    const message = `table missing ${stamp}`;
+    const report = { source: "data", message, code: "PGRST205", path: "/groups/:id", detail: "", version: "abc1234" };
+    assert.ifError((await visitor.rpc("report_error", report)).error);
+    assert.ifError((await ali.db.rpc("report_error", report)).error);
+    assert.ifError((await ali.db.rpc("report_error", { ...report, path: "/friends" })).error);
+    // Not a known source: ignored. A long message is cut short.
+    assert.ifError((await ali.db.rpc("report_error", { ...report, source: "nope" })).error);
+    assert.ifError((await ali.db.rpc("report_error", { ...report, message: `${message} ${"x".repeat(500)}` })).error);
+
+    // Nobody reads the table directly, and only admins get the summary.
+    assert.deepEqual((await ali.db.from("error_reports").select("*")).data ?? [], []);
+    assert.deepEqual((await ali.db.from("app_admins").select("*")).data ?? [], []);
+    await refused(ali.data.errorSummary(), 403);
+    assert.equal(await ali.data.isAppAdmin(), false);
+    assert.equal(await boss.data.isAppAdmin(), true);
+
+    const mine = (await boss.data.errorSummary(1)).filter((r) => r.message.startsWith(message));
+    const group = mine.find((r) => r.path === "/groups/:id" && r.message === message)!;
+    assert.equal(group.count, 2);
+    assert.equal(group.today, 2);
+    assert.equal(group.version, "abc1234");
+    assert.equal(group.source, "data");
+    assert.ok(mine.some((r) => r.path === "/friends" && r.count === 1));
+    const long = mine.find((r) => r.message.length > message.length)!;
+    assert.equal(long.message.length, 300);
+    assert.equal(mine.length, 3);
+    assert.equal((await admin.from("error_reports").select("last_user").eq("fingerprint", group.fingerprint).single()).data!.last_user, ali.id);
+    await admin.from("error_reports").delete().like("message", `${message}%`);
+  });
+});
