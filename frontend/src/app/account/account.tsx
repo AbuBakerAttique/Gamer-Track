@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { SignedIn } from "@/components/signed-in";
 import { ErrorNote, Icon, Screen, Sheet, TopBar, useAction } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
@@ -56,6 +56,7 @@ function AccountScreen() {
             </span>
             <Icon name="arrow" className="text-muted" />
           </Link>
+          <ProblemsLink />
         </div>
 
         <div className="flex flex-col gap-5">
@@ -69,6 +70,31 @@ function AccountScreen() {
         </div>
       </div>
     </Screen>
+  );
+}
+
+/** App admins only: a way to the error reports. Nothing for everyone else. */
+function ProblemsLink() {
+  const [admin, setAdmin] = useState(false);
+  useEffect(() => {
+    let live = true;
+    db()
+      .isAppAdmin()
+      .then((yes) => live && setAdmin(yes), () => {});
+    return () => {
+      live = false;
+    };
+  }, []);
+  if (!admin) return null;
+  return (
+    <Link href="/admin/errors" className="card flex min-h-11 items-center gap-3 transition active:scale-[0.99]">
+      <Icon name="list" size={20} className="text-accent" />
+      <span className="flex flex-1 flex-col">
+        <span className="font-bold">Problems</span>
+        <span className="text-sm text-muted">Errors anyone hit in the app lately</span>
+      </span>
+      <Icon name="arrow" className="text-muted" />
+    </Link>
   );
 }
 

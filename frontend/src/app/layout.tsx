@@ -4,6 +4,7 @@ import "./globals.css";
 import { Suspense } from "react";
 import { AppShell } from "@/components/app-shell";
 import { PwaBoot } from "@/components/app-setup";
+import { ErrorReporter } from "@/components/error-reporter";
 import { FirstNamePrompt } from "@/components/first-name-prompt";
 import { FriendAlerts } from "@/components/friend-alerts";
 import { PullToRefresh } from "@/components/pull-refresh";
@@ -79,6 +80,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
               <FirstNamePrompt />
             </Suspense>
             <PwaBoot />
+            <ErrorReporter />
             <PullToRefresh />
             {children}
           </AppShell>

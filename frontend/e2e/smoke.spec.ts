@@ -307,6 +307,25 @@ test.describe("signed in", () => {
     const code = src!.match(/\/s\/([^/]+)\/image/)![1];
     await visit(page, `/s/${code}`, `Smoke FC: ${year} in review`);
   });
+  test("problems: only app admins see error reports, and a crash in the page is reported", async () => {
+    await visit(page, "/admin/errors", "Only app admins can see this");
+    const message = `smoke crash ${Date.now().toString(36)}`;
+    const saved = () => admin.from("error_reports").select("count, path, source").eq("message", message);
+    try {
+      expect((await admin.from("app_admins").insert({ user_id: seed.userId })).error).toBeNull();
+      // A crash nobody catches, on a group page: it lands in the reports, with the route.
+      await visit(page, `/groups/${seed.group}?tab=table`, "Smoke FC");
+      await page.evaluate((m) => setTimeout(() => { throw new Error(m); }), message);
+      await expect.poll(async () => (await saved()).data).toEqual([{ count: 1, path: "/groups/:id", source: "page" }]);
+      await visit(page, "/admin/errors", "Problems");
+      await expect(page.getByRole("list", { name: "Errors" }).getByText(message, { exact: true })).toBeVisible();
+      await visit(page, "/account", "Account");
+      await expect(page.getByRole("link", { name: /Problems/ })).toBeVisible();
+    } finally {
+      await admin.from("app_admins").delete().eq("user_id", seed.userId);
+      await admin.from("error_reports").delete().eq("message", message);
+    }
+  });
   test("offline: a result entered with no connection waits, then is sent once (#46)", async ({ browser }, info) => {
     const phone = await signedInPage(browser, info.project.use);
     const count = async () => (await admin.from("matches").select("id", { count: "exact", head: true }).eq("group_id", seed.group)).count ?? 0;
